@@ -1,0 +1,612 @@
+\cleardoublepage
+
+\section{融合专家先验与离线强化学习的一追一追逃策略}
+\label{sec:one_vs_one}
+
+在低层控制器可用之后，高层策略需要决定追击者在复杂地形中应当选择哪些子目标。本章研究一追一场景，即单个追击者追捕单个逃避目标。该阶段的目的不是最终解决多机器人协同，而是验证高层策略能否在地形约束、逃避者机动和低层执行误差存在时学会有效追击，并为多追一任务提供单体追击能力与训练经验。
+
+本章的一追一高层策略分为专家数据构建、DAgger 数据聚合、离线预训练和在线微调四个环节。这样的安排来自任务本身的训练困难：高层追逃的成功奖励稀疏，随机策略很难在早期捕获目标；传统追击规则能够提供可解释的初始行为，离线强化学习能够从固定数据中学习长期价值，在线微调则用于适应学习策略自身诱导的状态分布。图\,\ref{fig:ch4_zhuitao}\,给出一追一高层任务与冻结低层控制器之间的接口关系。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figure/zhuitao2.png}
+    \caption{一追一高层追逃任务示意。追击者依据自身位姿、逃避者相对状态以及局部障碍感知选择子目标，再由冻结低层控制器转换为推进器指令。}
+    \label{fig:ch4_zhuitao}
+\end{figure}
+\FloatBarrier
+
+\subsection{问题分析：直接在线强化学习的冷启动困难}
+\label{sec:ch4_problem}
+
+一追一高层策略的动作通常是连续子目标偏移。若从随机 PPO 开始训练，追击者在早期会频繁选择无意义方向，例如远离目标、贴近障碍或在局部区域来回摆动。由于捕获奖励只在距离小于阈值时出现，随机策略很难在早期获得足够正反馈；同时，低层执行每个子目标需要多个物理步，错误子目标的代价会被放大为更长的无效轨迹。
+
+因此，本文不直接从随机在线 PPO 开始，而是先使用非强化学习专家策略验证环境和低层执行接口的可行性，再用专家轨迹构建数据集。随后，DAgger 缓解行为克隆的分布偏移，TD3+BC、IQL 和 BPPO 三类离线强化学习算法从固定数据中学习高层策略，最后由在线 PPO 在真实交互中微调。
+
+\subsection{一追一高层 MDP 统一建模}
+\label{subsec:ch4_mdp}
+\label{subsec:ch4_reward}
+
+无论后续小节使用行为克隆、DAgger、离线强化学习还是 KL 约束 PPO 训练高层策略，所对应的环境始终是同一个目标条件 MDP。本节按照状态、动作、转移、奖励和终止五要素对该 MDP 做集中建模，使后续算法对照均基于完全一致的任务定义。
+
+\textbf{MDP 形式化。}一追一高层任务记为
+\begin{equation}
+    \mathcal{M}_{\mathrm{high}}^{1\text{v}1}=\langle\mathcal{S}^{H},\mathcal{A}^{H},P^{H},R^{H},\gamma,T_{\max}\rangle,
+\end{equation}
+其中折扣因子 $\gamma=0.99$，单回合最大高层步数 $T_{\max}=200$。本文不同的高层算法只在策略类、损失函数和数据来源上有所差异，$\mathcal{S}^{H}$、$\mathcal{A}^{H}$、$P^{H}$、$R^{H}$ 与初始分布 $\rho_0$ 始终一致。
+
+\textbf{状态与观测。}全局状态 $s_t\in\mathcal{S}^{H}$ 包含追击者位姿与速度、逃避者位姿与速度、地图障碍集合 $\mathcal{O}$ 与回合时长。高层观测沿用第二章式\,\eqref{eq:ch2_high_obs}\,的 $n_h=21$ 维向量：
+\begin{equation}
+    o_t^{high}=\big[\,\underbrace{p_e-p_p,\ v_p,\ v_e,\ a_p,\ a_e}_{\text{追逃相对运动}},\ \underbrace{d_t,\ \phi(v_p,v_e)}_{\text{距离/夹角}},\ \underbrace{d^{bd}_t,\ \{d^{ray}_{t,k}\}_{k=1}^{n_r}}_{\text{地形感知}}\,\big]^\top\in\mathbb{R}^{21},
+    \label{eq:ch4_obs}
+\end{equation}
+其中 $d_t=\|p_p^t-p_e^t\|_2$，$\phi(\cdot,\cdot)$ 为速度夹角，$d^{bd}_t$ 为本体到地图边界的最近距离，$d^{ray}_{t,k}$ 为本体沿第 $k$ 条射线方向到最近障碍的距离。
+
+\textbf{动作与分层执行。}高层动作沿用第二章式\,\eqref{eq:ch2_subgoal}\,的归一化二维偏移 $a_t^{H}\in[-1,1]^2$，子目标半径 $r_{\mathrm{sg}}=2.0$ m。给定 $a_t^{H}$ 后，环境构造子目标 $g_t=p_p^{t}+r_{\mathrm{sg}}\,a_t^{H}$，并由冻结的二维直接推力控制器 $\pi_{\mathrm{low}}^\star$ 在 $L_s=50$ 个物理步内对其进行跟踪，对应高层一步约 $1$ s 物理时间。
+
+\textbf{转移函数。}状态转移 $P^{H}(s_{t+1}\mid s_t,a_t^{H})$ 复合了第二章式\,\eqref{eq:ch2_hier_exec}\,所述的低层 $L_s$ 步前向执行、随机海流 $\boldsymbol{v}_c$、逃避者反应策略 $\pi_e$ 以及障碍碰撞检测三层效应。由于追逃双方的随机性来源相互独立，$P^{H}$ 在算法上始终视作一个黑盒高层模拟器，本文不依赖其解析表达式。
+
+\textbf{奖励函数。}一追一高层奖励由四项构成：事件奖励 $r^{event}$、PBRS 距离整形 $r^{shape}$、子目标路径质量惩罚 $r^{path}$ 和时间惩罚 $r^{time}$，整体形式为
+\begin{equation}
+    r_t=r_t^{event}+r_t^{shape}+r_t^{path}+r_t^{time}.
+    \label{eq:ch4_reward_total}
+\end{equation}
+记当前与上一时刻追击者-逃避者距离分别为 $d_t$ 与 $d_{t-1}$，势函数 $\Phi(s)=-d$。
+
+\textbf{(1) 事件奖励 $r^{event}$}：仅在 episode 终止时给出
+\begin{equation}
+    r_t^{event}=
+    \begin{cases}
+        +R_c, & \text{捕获成功},\\
+        -R_f, & \text{碰撞或越界},\\
+        0, & \text{otherwise},
+    \end{cases}\quad R_c=100,\ R_f=50.
+    \label{eq:ch4_event}
+\end{equation}
+
+\textbf{(2) PBRS 距离整形 $r^{shape}$}：直接以势函数差给出，可在折扣意义下保持最优策略不变\cite{ng1999policy}
+\begin{equation}
+    r_t^{shape}=\alpha\big(\gamma\Phi(s_{t+1})-\Phi(s_t)\big)
+    =\alpha\big(d_t-\gamma d_{t+1}\big),\quad \alpha=5.
+    \label{eq:ch4_shape}
+\end{equation}
+
+\textbf{(3) 子目标路径质量惩罚 $r^{path}$}：高层只输出二维子目标方向，因此惩罚集中在路径而非追击者瞬时位置上。设当前子目标点为 $p^{sg}_t=p_t+a_t\cdot r_{\mathrm{sg}}$，其到最近障碍物的距离为 $d^{sg}_{\mathrm{ob}}$，安全阈值为 $d_{\mathrm{safe}}{=}1.5$ m，权重 $c_{\mathrm{sg}}{=}15$、$c_{\mathrm{path}}{=}8$，则
+\begin{equation}
+    r_t^{path}=-c_{\mathrm{sg}}\,\Big(\max\!\big(0,1-d^{sg}_{\mathrm{ob}}/d_{\mathrm{safe}}\big)\Big)^{\!2}-c_{\mathrm{path}}\,\mathbb{I}\big[\overline{p_t\,p^{sg}_t}\cap\mathcal{O}\neq\varnothing\big].
+    \label{eq:ch4_path}
+\end{equation}
+第一项是关于子目标到障碍距离的二次惩罚，越靠近障碍越重；第二项是当连接线段穿越任意障碍 $\mathcal{O}$ 时的固定惩罚。该设计避免了对追击者位置的双重惩罚，使高层主要约束子目标规划质量，与底层执行误差解耦。
+
+\textbf{(4) 时间惩罚 $r^{time}=-\lambda_t$}，$\lambda_t=0.05$，鼓励尽早完成任务但不喧宾夺主。
+
+\textbf{终止条件与初始分布。}单回合在以下任一情形结束：(i) $d_t\le d_{\mathrm{cap}}=1.0$ m（捕获）；(ii) 追击者与任意障碍发生碰撞或越出地图边界；(iii) $t\ge T_{\max}$。回合初始时，追击者与逃避者从地图自由空间中按互斥采样得到，初始航向随机；障碍布局 $\mathcal{O}$、随机海流 $\boldsymbol{v}_c$ 与逃避者策略 $\pi_e$ 的难度档位均按训练协议中给定的分布独立采样。
+
+至此，一追一高层 MDP 的状态、动作、转移、奖励与终止已经完整给出。后续各算法均在 $\mathcal{M}_{\mathrm{high}}^{1\text{v}1}$ 上展开，仅在策略类、损失函数与训练数据上有所不同。
+
+\subsection{传统专家策略与数据收集}
+
+专家策略由若干传统追击规则组成，包括纯追踪（PP）、先导追踪（LP）、比例导引（PN）、增强比例导引（APN）、常方位追踪（CB）以及带偏置角的追击策略（DP）。这些方法源自导引律与追踪控制领域的经典工作\cite{trans_ref15,trans_ref37}，能够根据追击者和逃避者的相对位置、相对速度以及预测拦截点给出子目标方向：纯追踪直接朝向当前目标位置，先导追踪以 $\tau=d/v$ 估计目标拦截点，比例导引按视线变化率比例修正航向，常方位追踪通过对视线角的比例反馈维持碰撞航线，偏置追踪在纯追踪基础上叠加沿目标速度方向的偏置以诱使目标减速。这些方法不依赖神经网络训练，能够给出可解释的初始行为，是后续学习方法的初始基线。
+
+给定高层状态 $s$，专家输出子目标动作 $a^E$。专家数据集可表示为
+\begin{equation}
+    \mathcal{D}_{\mathrm{BC}}=\{(s_i,a^E_i)\}_{i=1}^{N}
+\end{equation}
+其中 $s_i$ 来自高层追逃环境，$a_i^E$ 为专家在该状态下给出的二维子目标动作。行为克隆阶段将该数据集作为监督学习样本，训练策略 $\pi_\theta$ 拟合专家动作：
+\begin{equation}
+    \min_\theta \mathbb{E}_{(s,a^E)\sim\mathcal{D}_{\mathrm{BC}}}\left[\|\pi_\theta(s)-a^E\|_2^2\right].
+\end{equation}
+
+行为克隆能够迅速获得朝目标移动的初始能力，但它只学习专家在自身状态分布下的动作。当学习策略出现轻微误差并进入专家数据未覆盖的状态时，误差可能不断累积，导致轨迹偏离\cite{ross2011dagger}。为此，本文进一步引入 DAgger 数据聚合。
+
+\subsection{DAgger 数据聚合}
+\label{subsec:ch4_dagger}
+
+DAgger 的核心思想是在学习策略诱导的状态分布上继续查询专家\cite{ross2011dagger}。设第 $k$ 轮聚合中行为策略由学习策略与专家按比例 $\beta_k$ 混合：
+\begin{equation}
+    \pi^{mix}_k=\beta_k\pi^E+(1-\beta_k)\pi_\theta^{(k)},\quad \beta_k=p^{k},\ p\in(0,1),
+\end{equation}
+环境根据 $\pi^{mix}_k$ 推进，但每个访问到的状态仍调用专家给出标签 $a^E_t$，从而扩展数据集
+\begin{equation}
+    \mathcal{D}_{k+1}=\mathcal{D}_k\cup\{(s_t,a^E_t)\}_{t=1}^{T_k}.
+\end{equation}
+随后对策略进行行为克隆更新。DAgger 的理论保证是：当 $\beta_k\to 0$ 且专家在策略状态分布下损失有界时，聚合后策略的累计代价上界与决策步数 $T$ 呈线性关系，相比纯行为克隆的 $O(T^2)$ 增长更优\cite{ross2011dagger}。这一性质对长 horizon 的水下追逃尤其重要，因为单步偏差容易在低层 K 步执行内被放大。
+
+\subsection{离线强化学习预训练}
+\label{subsec:ch4_offline_pretrain}
+
+仅依靠行为克隆会继承专家策略的上限，也难以根据任务回报区分同一状态下不同动作的长期价值。因此，本文在专家数据和 DAgger 数据上进一步训练离线强化学习策略。如第二章第\,\ref{sec:rl_online_offline}\,节式\,\eqref{eq:offline_extrap}\,所述，离线强化学习的核心难点是\emph{分布偏移}：在贝尔曼回归
+\begin{equation}
+    Q_\theta(s,a)\;\leftarrow\;r+\gamma\,\mathbb{E}_{a'\sim\pi_\theta(\cdot|s')}[Q_{\theta^{-}}(s',a')]
+    \label{eq:ch4_qregress}
+\end{equation}
+中，目标动作 $a'\sim\pi_\theta$ 可能不在数据集 $\mathcal{D}$ 的支撑集内。$Q_\theta$ 在这些数据外动作上未受监督，会出现外推性高估；高估值又通过 $\max$ 型 Bellman 算子被策略放大，最终发散。本文采用 TD3+BC、IQL 和 BPPO 三类方法，分别对应策略约束、保守值估计与近端比例约束三种处理思路，下文同时说明它们各自缓解了式\,\eqref{eq:ch4_qregress}\,中的哪一环节。
+
+\subsubsection{TD3+BC：策略约束的最简实现}
+
+TD3+BC\cite{fujimoto2021td3bc} 直接在第二章第\,\ref{sec:rl_td3}\,节的 TD3 上改动了一行 Actor 损失。原始 TD3 的 Actor 通过最大化 $Q_\theta(s,\pi_\phi(s))$ 优化策略，但在离线场景下，$\pi_\phi(s)$ 输出的动作很容易超出 $\mathcal{D}$ 的支撑集——这正是式\,\eqref{eq:ch4_qregress}\,失效的入口。TD3+BC 通过追加一个 $L_2$ 行为克隆项，把策略输出强制拉向数据集动作：
+\begin{equation}
+    L_\pi(\phi)=-\lambda\,\mathbb{E}_{s\sim\mathcal{D}}\!\left[Q_\theta(s,\pi_\phi(s))\right]
+    +\mathbb{E}_{(s,a)\sim\mathcal{D}}\!\left[\|\pi_\phi(s)-a\|_2^2\right].
+    \label{eq:td3bc_actor}
+\end{equation}
+其中权重系数采用自适应归一化形式
+\begin{equation}
+    \lambda=\frac{\alpha}{\frac{1}{|B|}\sum_{(s_i,a_i)\in B}|Q_\theta(s_i,a_i)|},
+\end{equation}
+$\alpha$ 控制策略改进与行为克隆的权衡。$\lambda$ 的归一化设计十分关键：当 $|Q|$ 在训练初期还较小时，$\lambda$ 较大，策略主要被克隆项拉住；随着 $|Q|$ 增长，$\lambda$ 自动减小，策略改进项才逐渐占主导，从而避免训练初期 $Q$ 高估对策略的快速污染。本文实验中 TD3+BC 在追逃任务上表现稳定，但其性能上限受 BC 项约束——一旦专家 $\pi_b$ 在某些状态下做出次优选择，TD3+BC 难以显著改进，这也是后续在线 KL-PPO 微调阶段的主要改进空间。
+
+\subsubsection{IQL：用 expectile 回归回避数据外查询}
+
+TD3+BC 仍然在 Bellman 目标式\,\eqref{eq:ch4_qregress}\,中使用 $\pi_\theta(s')$ 查询 $Q$，BC 项只是事后把策略拉回来。IQL\cite{kostrikov2021iql} 给出更彻底的方案：训练阶段\emph{完全不查询 $\pi$ 在数据外的动作}。其做法分三步。
+
+首先，引入状态价值 $V_\psi(s)$ 并通过 expectile 回归学习数据集中较高价值动作的状态价值
+\begin{equation}
+    L_V(\psi)=\mathbb{E}_{(s,a)\sim\mathcal{D}}\!\left[L_2^\tau\big(Q_{\bar\theta}(s,a)-V_\psi(s)\big)\right],
+    \quad L_2^\tau(u)=|\tau-\mathbb{I}(u<0)|u^2,
+    \label{eq:iql_v}
+\end{equation}
+其中 $\tau\in(0.5,1)$。直观上，$L_2^\tau$ 对正残差（$Q>V$）赋更大权重，使 $V_\psi$ 收敛到数据动作 $Q$ 值的高分位数；这相当于回避了 $\max_a Q$ 这一操作，同时保留偏向高价值数据动作的效果。$Q$ 网络的目标改用 $V_\psi$ 而非 $\max_{a'}Q(s',a')$
+\begin{equation}
+    L_Q(\theta)=\mathbb{E}_{(s,a,r,s')\sim\mathcal{D}}\!\left[(r+\gamma V_\psi(s')-Q_\theta(s,a))^2\right],
+    \label{eq:iql_q}
+\end{equation}
+从而切断了式\,\eqref{eq:ch4_qregress}\,中对 $\pi(s')$ 数据外动作的查询。
+
+最后，策略不再通过最大化 $Q(s,\pi(s))$ 得到，而是用优势加权回归（AWR）：
+\begin{equation}
+    L_\pi(\omega)=-\mathbb{E}_{(s,a)\sim\mathcal{D}}\!\left[\exp\!\big(\beta\,(Q_\theta(s,a)-V_\psi(s))\big)\log\pi_\omega(a|s)\right].
+    \label{eq:iql_pi}
+\end{equation}
+权重 $\exp(\beta A)$ 自动放大数据集中相对优势更高的动作，且整个监督信号都来自数据集 $a$，不出现任何数据外查询。本文取 $\tau=0.7$、$\beta=3$。IQL 的稳定性优于 TD3+BC，但其性能上限同样受限于数据集本身——若专家从未走出某个区域，IQL 也学不到该区域之外的最优动作。
+
+\subsubsection{BPPO：把 PPO 剪切搬到离线数据}
+
+BPPO\cite{zhuang2023bppo} 将第二章式\,\eqref{eq:ppo_clip_general}\,的 PPO 剪切目标用于离线策略约束。其关键观察是：第二章 PPO 中的 $\pi_{\theta_{\mathrm{old}}}$ 表示上一轮采样策略，本质上对应数据采集分布。在离线场景下，可将这一角色替换为行为策略 $\pi_b$，并用剪切目标限制学习策略与采样分布的偏离。
+
+具体地，BPPO 先以行为克隆估计行为策略 $\hat\pi_b$ 与状态价值 $V_\psi$，把离线数据视为 $\hat\pi_b$ 采样到的样本，定义重要性比
+\begin{equation}
+    \rho_t(\theta)=\frac{\pi_\theta(a_t|s_t)}{\hat\pi_b(a_t|s_t)},
+\end{equation}
+随后在剪切目标
+\begin{equation}
+    L^{\mathrm{BPPO}}(\theta)=\mathbb{E}_{(s_t,a_t)\sim\mathcal{D}}\!\left[\min\!\big(\rho_t(\theta)\hat A_t,\,\mathrm{clip}(\rho_t(\theta),1-\epsilon,1+\epsilon)\hat A_t\big)\right]
+    \label{eq:bppo_clip}
+\end{equation}
+上做多 epoch 小批量更新；优势 $\hat A_t$ 由数据集回报或 GAE 估计得到。剪切机制通过双向截断抑制 $\pi_\theta$ 过度偏离 $\hat\pi_b$：当 $\pi_\theta(a|s)/\hat\pi_b(a|s)$ 试图超出 $[1-\epsilon,1+\epsilon]$ 时，对应优势项被剪平、不再产生梯度，从而缓解式\,\eqref{eq:ch4_qregress}\,中的分布偏移。
+
+与 TD3+BC、IQL 相比，BPPO 有两个工程优势：（i）训练接口与第二章在线 PPO 一致，便于接入下一节的 KL-PPO 微调阶段，无需切换价值函数表示和策略更新框架；（ii）剪切阈值 $\epsilon$ 与第二章 PPO 共用同一物理含义，调参经验可以直接迁移。其代价是依赖一个准确的 $\hat\pi_b$ 估计，本文中 $\hat\pi_b$ 取与策略同结构的高斯网络并固定参数。
+
+\textbf{三类离线算法的实证对比。}图\,\ref{fig:ch4_pretrain_comparison}\,以无预训练为基线，对 TD3+BC、IQL、BPPO 三类预训练初始化在后续在线微调中的成功率进行了对照。可以观察到：直接从随机初始化在线训练在 $1\times10^5$ 交互步内成功率仍低于 $5\%$，验证了第\,\ref{sec:ch4_problem}\,节关于冷启动困难的判断；TD3+BC 与 BPPO 均在 $2\times 10^4$ 步内迅速跨过 $50\%$ 成功率，BPPO 由于剪切机制与 PPO 微调阶段同构、参考分布过渡平滑，最终成功率最高；IQL 在前期有竞争力，但由于其 expectile 估计在新环境下需要重新校准，约 $5\times10^4$ 步后出现回退，反映出保守值估计在与在线 PPO 切换时的非平稳性。综合来看，本文采用 BPPO 作为默认离线预训练方案，TD3+BC 作为对照基线在第\,\ref{subsec:ch4_ablation}\,节进行消融。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figure/ch4_pretrain_comparison.png}
+    \caption{不同离线预训练方法在后续在线微调中的成功率曲线。三种预训练（TD3+BC、IQL、BPPO）在统一离线数据集上训练 $5\times10^4$ 步后以同一组 KL-PPO 配置微调；无预训练为随机初始化对照。}
+    \label{fig:ch4_pretrain_comparison}
+\end{figure}
+
+\textbf{分项奖励视角的进一步证据.}成功率曲线只能呈现收敛速度和峰值表现，无法解释 TD3+BC 后期回退、BPPO 持续保持的机制差异。为此本文进一步绘制图\,\ref{fig:ch4_pretrain_reward_breakdown}\,所示的四项指标分解。横轴为在线微调阶段相对步数（离线预训练 $\sim 3.5\times 10^5$ 步之后的额外 $\sim 1.5\times 10^5$ 在线步），纵轴依次为事件奖励、距离整形、子目标-障碍惩罚以及评估捕获率。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figure/ch4_pretrain_reward_breakdown.png}
+    \caption{三类离线预训练在 KL-PPO 在线微调阶段的分项奖励对比（11 点滑动平均；evaluation 子图为原始打点）。}
+    \label{fig:ch4_pretrain_reward_breakdown}
+\end{figure}
+
+结合训练末段（在线步 $80\%\sim 100\%$）四项指标均值（见表\,\ref{tab:ch4_pretrain_reward_breakdown}），可以进一步得到以下三点结论：
+
+\begin{table}[!htb]
+    \centering
+    \caption{三类离线预训练在线微调末段（在线步 $80\%\sim 100\%$）四项指标对比（数值为 $\text{mean}\pm\text{SE}$；峰值/末段捕获率取自评估打点）}
+    \label{tab:ch4_pretrain_reward_breakdown}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabularx}{\textwidth}{l*{6}{>{\centering\arraybackslash}X}}
+        \toprule
+        预训练 & $r_{\mathrm{event}}$ & $r_{\mathrm{shape}}$ & $r_{\mathrm{sg,obs}}$ & $r_{\mathrm{time}}$ & 峰值捕获率 & 末段捕获率 \\
+        \midrule
+        TD3+BC & $65.7\pm 2.8$  & $47.8\pm 0.8$ & $\mathbf{-38.1\pm 6.9}$  & $-1.76\pm 0.03$ & $0.75$         & $0.65$ \\
+        IQL    & $\mathbf{112.4\pm 6.9}$ & $48.4\pm 2.5$ & $-396.7\pm 45.0$ & $\mathbf{-1.27\pm 0.08}$ & $0.95$ & $\mathbf{0.80}$ \\
+        \textbf{BPPO} & $99.3\pm 3.1$  & $48.3\pm 1.0$ & $-461.8\pm 8.7$ & $-1.37\pm 0.04$ & $\mathbf{1.00}$ & $0.75$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{enumerate}
+\item \emph{TD3+BC 的子目标分布更保守。}图\,\ref{fig:ch4_pretrain_reward_breakdown}\,左下子图中，TD3+BC 的 $r_{\mathrm{sg,obs}}$ 几乎水平稳定在 $\sim\!-40$，远小于 IQL 与 BPPO 的 $\sim\!-400$ 数量级。这说明 TD3+BC 较少把子目标放在障碍附近，其行为克隆 $L_2$ 项把策略动作约束在数据集中的中等保守动作上。代价是事件奖励最低（$65.7$，仅为 IQL 的 $58\%$），$r_{\mathrm{time}}=-1.76$ 比 IQL/BPPO 多出 $30\sim 40\%$，对应平均 episode 长度更长。
+\item \emph{IQL 与 BPPO 更容易通过在线微调获得终端捕获收益。}IQL 与 BPPO 都在在线阶段把 $r_{\mathrm{event}}$ 推到 $\sim\!100$ 以上，对应每条 episode 都能稳定触发接近捕获事件；同时其子目标-障碍惩罚也比 TD3+BC 大约 $10$ 倍，说明这两类预训练策略会把子目标放在更接近捕获半径、但安全余量更小的位置。在线微调的作用就在于用真实交互奖励修正这种风险收益权衡，并通过 KL 约束限制策略偏移。
+\item \emph{BPPO 峰值更高，IQL 末段更稳。}BPPO 在第 $\sim 7\!\times\!10^4$ 在线步达到 $1.00$ 的峰值捕获率（图右下绿线），主要原因是其剪切目标 $\mathrm{clip}(\rho,1\pm\epsilon)\hat A$ 与下游 PPO 形式一致，参考分布与更新规则的切换较小。IQL 在线末段稳定在 $0.80$、$r_{\mathrm{event}}=112.4$，是三者中最稳，但峰值未达到 BPPO 的 $1.00$，这与 IQL 使用保守 expectile 优势 $A^{IQL}$ 替代在线 GAE 优势 $\hat A_t$ 的目标结构一致。综合考虑峰值性能与训练流程一致性，本文将 BPPO 选为默认离线预训练方案；TD3+BC 因 BC 项过强，被保留为对照基线进入第\,\ref{subsec:ch4_ablation}\,节的消融。
+\end{enumerate}
+
+\subsection{PPO 在线微调与 KL 约束}
+\label{subsec:ch4_klppo}
+
+离线预训练得到的策略仍需在真实高层环境中微调。在线 PPO 使用与第三章类似的剪切目标更新高层策略\cite{proposal_ref27}，同时引入离线预训练策略作为参考分布，加入 KL 约束项：
+\begin{equation}
+    L(\theta)=L^{CLIP}(\theta)-\beta_{\mathrm{KL}}D_{\mathrm{KL}}\left(\pi_\theta(\cdot|s)\|\pi_{\mathrm{BC}}(\cdot|s)\right).
+    \label{eq:ch4_klppo_loss}
+\end{equation}
+该结构可理解为以离线预训练策略 $\pi_{\mathrm{BC}}$ 为参考分布，在在线 PPO 更新中限制策略偏移，使策略改进始终受到已有追击能力的约束。
+
+\textbf{KL 正则的等价封闭解。}抛开剪切目标，只看 KL 正则项的作用，可在表格情形下得到清晰的最优解。考虑离散动作子问题
+\begin{equation}
+    \max_{\pi(\cdot|s)}\;\mathbb{E}_{a\sim\pi(\cdot|s)}[A^{old}(s,a)]-\beta_{\mathrm{KL}}D_{\mathrm{KL}}\big(\pi(\cdot|s)\,\|\,\pi_{\mathrm{BC}}(\cdot|s)\big),
+\end{equation}
+对 $\pi(a|s)$ 求拉格朗日驻点（含归一化约束 $\sum_a\pi(a|s)=1$），可得闭式解
+\begin{equation}
+    \pi^\star(a|s)\propto\pi_{\mathrm{BC}}(a|s)\cdot\exp\!\big(\beta_{\mathrm{KL}}^{-1}A^{old}(s,a)\big).
+    \label{eq:ch4_kl_closed}
+\end{equation}
+即在参考分布 $\pi_{\mathrm{BC}}$ 上按优势指数加权。$\beta_{\mathrm{KL}}\to\infty$ 时 $\pi^\star=\pi_{\mathrm{BC}}$，$\beta_{\mathrm{KL}}\to 0$ 时 $\pi^\star$ 退化为优势贪心。本文式\,\eqref{eq:ch4_klppo_loss}\,正是这一封闭解的随机近似：PPO 提供了对 $A^{old}$ 的稳定估计与对策略偏离 $\pi_{\theta_{\mathrm{old}}}$ 的局部信赖域，KL 项则提供了对全局参考策略 $\pi_{\mathrm{BC}}$ 的额外信赖域。在表格极限下，$\pi^\star$ 与 IQL AWR 步式\,\eqref{eq:iql_pi}\,有相同的指数加权形式，二者的差别在于优势信号分别来自在线交互和离线数据。
+
+\textbf{$\beta_{\mathrm{KL}}$ 退火与冷启动。}训练早期较大的 $\beta_{\mathrm{KL}}$ 把策略锁在 $\pi_{\mathrm{BC}}$ 邻域，避免少数偶然高回报样本破坏已有追击能力；后期逐渐退火，使策略能根据真实环境回报跨出 $\pi_{\mathrm{BC}}$ 的次优区域。本文采用线性退火形式
+\begin{equation}
+    \beta_{\mathrm{KL}}^{(k)}=\max\left(\beta_{\min},\,\beta_{0}\cdot(1-k/K)\right),
+\end{equation}
+其中 $k$ 为训练迭代下标，$K$ 为退火总长度，$\beta_0$ 与 $\beta_{\min}$ 分别为初始和下限值。该退火机制在训练早期强调参考策略约束，在后期逐步提高在线回报信号的作用，与 JSRL 中的引导比例退火\cite{trans_ref29,cn_wang2022guidance} 思路相通。
+
+\textbf{$\beta_{\mathrm{KL}}$ 消融实验。}为定量考察 KL 系数对在线微调的影响，本文在固定其它超参数与离线预训练权重的前提下，将 $\beta_{\mathrm{KL}}$ 设为 $\{0.0,\,0.1,\,0.3,\,0.5,\,1.0\}$ 五档进行对照训练，结果如图\,\ref{fig:ch4_kl_ablation}\,所示。可以观察到三个规律：（i）$\beta_{\mathrm{KL}}=0$ 时策略不再受参考分布约束，曲线方差最大并出现 $5\times10^4$ 步附近的明显回退，反映出离线预训练在数据分布外仍然脆弱；（ii）$\beta_{\mathrm{KL}}\in\{0.1,0.3\}$ 在收敛速度与最终回报上同时占优，$\beta_{\mathrm{KL}}=0.1$ 在后期略有提前收敛，被本文选作默认配置；（iii）$\beta_{\mathrm{KL}}\geq 0.5$ 时虽然训练曲线最稳，但策略长期受 $\pi_{\mathrm{BC}}$ 限制，最终回报相对下降约 $8\%$，与封闭解\,\eqref{eq:ch4_kl_closed}\,中 $\beta_{\mathrm{KL}}\to\infty$ 极限所预测的行为克隆趋势一致。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figure/ch4_kl_ablation_training_curves.png}
+    \caption{不同 KL 系数 $\beta_{\mathrm{KL}}$ 下的高层 PPO 在线微调训练曲线（3 个随机种子均值 $\pm 1$ 标准差）。}
+    \label{fig:ch4_kl_ablation}
+\end{figure}
+
+\textbf{分项奖励的累积变化分析。}单看总回报无法解释 $\beta_{\mathrm{KL}}=0$ 后期回退以及 $\beta_{\mathrm{KL}}$ 增大后回报下降两个现象，因为不同奖励项在策略行为上扮演的角色完全不同：事件奖励 $r_{\mathrm{event}}$ 对应成功捕获/碰撞这类离散事件，距离整形 $r_{\mathrm{shape}}$ 反映轨迹长度与目标接近速率，子目标-障碍惩罚 $r_{\mathrm{sg,obs}}$ 度量策略输出的子目标是否安全可达，时间惩罚 $r_{\mathrm{time}}$ 与 episode 长度成正比。为此，本文进一步拆解出图\,\ref{fig:ch4_kl_reward_breakdown}\,所示的四项训练奖励曲线。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figure/ch4_kl_reward_breakdown.png}
+    \caption{不同 KL 系数 $\beta_{\mathrm{KL}}$ 下高层 PPO 微调过程中四项奖励的累积变化（11 点滑动平均）。}
+    \label{fig:ch4_kl_reward_breakdown}
+\end{figure}
+
+结合训练末段 ($80\%\sim 100\%$ 训练步) 各项奖励的均值（见表\,\ref{tab:ch4_kl_reward_breakdown}），可以提炼出以下三点结论：
+
+\begin{table}[!htb]
+    \centering
+    \caption{不同 $\beta_{\mathrm{KL}}$ 下训练末段（$80\%\sim 100\%$ 步）四项奖励均值与捕获率峰值（数值为 $\text{mean}\pm\text{SE}$，统计窗口取末段所有更新轮的逐项指标）}
+    \label{tab:ch4_kl_reward_breakdown}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabularx}{\textwidth}{c*{5}{>{\centering\arraybackslash}X}}
+        \toprule
+        $\beta_{\mathrm{KL}}$ & $r_{\mathrm{event}}$ & $r_{\mathrm{shape}}$ & $r_{\mathrm{sg,obs}}$ & $r_{\mathrm{time}}$ & 评估捕获率峰值 \\
+        \midrule
+        $0.0$ & $115.6\pm 3.1$ & $46.0\pm 0.8$ & $-101.6\pm 5.3$ & $-1.25\pm 0.03$ & $0.95$ ($\to 0.85$ 回退) \\
+        \textbf{$0.1$} & $\mathbf{107.2\pm 3.5}$ & $\mathbf{47.5\pm 0.7}$ & $\mathbf{-126.9\pm 7.1}$ & $\mathbf{-1.34\pm 0.03}$ & $\mathbf{0.95}$ (末段保持) \\
+        $0.3$ & $98.8\pm 3.1$ & $50.0\pm 1.0$ & $-161.7\pm 8.7$ & $-1.48\pm 0.04$ & $0.95$ \\
+        $0.5$ & $90.7\pm 4.5$ & $48.4\pm 1.4$ & $-159.1\pm 12.0$ & $-1.55\pm 0.05$ & $0.90$ \\
+        $1.0$ & $74.1\pm 4.0$ & $49.1\pm 1.1$ & $-168.4\pm 10.2$ & $-1.68\pm 0.04$ & $0.80$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{enumerate}
+\item \emph{$r_{\mathrm{event}}$ 沿 $\beta_{\mathrm{KL}}$ 单调下降}，从 $115.6$（$\beta_{\mathrm{KL}}=0$）下降到 $74.1$（$\beta_{\mathrm{KL}}=1.0$），降幅达 $36\%$。这与封闭解\,\eqref{eq:ch4_kl_closed}\,的结构性预期一致：随着 $\beta_{\mathrm{KL}}$ 增大，最优策略 $\pi^\star\propto\pi_{\mathrm{BC}}\exp(A^{old}/\beta_{\mathrm{KL}})$ 的指数权重被压平，策略越来越接近未微调的 BC 参考，事件奖励对应的终端捕获行为也越来越难以被探索到。
+\item \emph{$r_{\mathrm{sg,obs}}$ 沿 $\beta_{\mathrm{KL}}$ 单调更负}，从 $-101.6$ 下降到 $-168.4$。原因在于 BC 参考策略 $\pi_{\mathrm{BC}}$ 是在 DAgger 数据上拟合的，其本身对障碍并不显式敏感；在线微调阶段才有机会通过 $r_{\mathrm{sg,obs}}$ 学到子目标与障碍之间的安全间隔。当 $\beta_{\mathrm{KL}}$ 太大时，策略被拉回参考分布，难以充分利用这部分在线安全信号，因此 $r_{\mathrm{sg,obs}}$ 反而更低。该结果说明 KL 约束在稳定更新和限制学习之间存在权衡。
+\item \emph{$r_{\mathrm{time}}$ 与 $\beta_{\mathrm{KL}}$ 正相关，$r_{\mathrm{shape}}$ 几乎不变}。前者表明较大的 KL 约束会延长 episode，平均长度从 $\sim$130 步上升到 $\sim$170 步；后者说明距离整形项主要由几何接近能力决定，几乎不受 KL 约束影响。两者共同说明：高 $\beta_{\mathrm{KL}}$ 主要损害高效完成捕获的能力，而非朝目标方向运动的能力。
+\end{enumerate}
+
+回到 $\beta_{\mathrm{KL}}=0$ 的后期回退现象：图\,\ref{fig:ch4_kl_reward_breakdown}\,中 $\beta_{\mathrm{KL}}=0$ 的 $r_{\mathrm{event}}$ 虽然均值最高，但训练末期出现 $\sim 30$ 单位的剧烈波动，对应评估捕获率从峰值 $0.95$ 回落到 $0.85$；其 $r_{\mathrm{sg,obs}}$ 在 $1\!\times\!10^5$ 步后从 $-100$ 反弹到 $-80$ 附近，说明无约束策略开始大幅修改子目标分布以追求事件奖励，但代价是脱离 BC 参考后价值估计精度下降、策略方差增大。$\beta_{\mathrm{KL}}=0.1$ 则在四项奖励上给出较稳定的折中：$r_{\mathrm{event}}$ 仅比无约束低 $7\%$、$r_{\mathrm{sg,obs}}$ 比 $\beta_{\mathrm{KL}}\ge 0.3$ 低 $25\sim 30\%$、$r_{\mathrm{time}}$ 接近无约束水平，因此末段评估捕获率反而最高。该分解为本章选择 $\beta_{\mathrm{KL}}=0.1$ 提供了直接的物理解释。
+
+\textbf{与 IQL AWR 的统一视角。}在表格极限下，封闭解\,\eqref{eq:ch4_kl_closed}\,与 IQL 中 AWR 步式\,\eqref{eq:iql_pi}\,具有完全相同的指数加权结构：$\pi^\star\propto\pi_{\mathrm{BC}}\cdot\exp(A/\beta)$。两者的唯一差别在于优势 $A$ 的来源：AWR 使用离线数据集上的保守优势 $A^{IQL}$，KL-PPO 使用在线 rollout 上的 GAE 优势 $\hat A_t$。这一统一视角说明，离线阶段是在 $\hat\pi_b$ 锚点附近做指数加权改进，在线阶段是在 $\pi_{\mathrm{BC}}$ 锚点附近继续做同形式的改进，区别仅是优势信号被替换为来自真实环境的版本，因此参考分布的更替不会引入额外的优化目标跳变。
+
+\subsection{整体训练流程概览}
+\label{subsec:ch4_overall_pipeline}
+
+在完成问题分析、MDP 建模以及专家、离线和在线三个训练模块之后，本节按照数据流和参数流整理一追一高层策略的训练流程。整个过程以第三章得到的低层控制器为冻结执行器，高层只学习二维子目标策略；不同训练阶段的差异主要体现在数据来源、策略初始化和策略更新约束上。
+
+具体而言，该流程包括五个阶段。第一，传统追击规则与低层控制器串联运行，筛选成功捕获且子目标执行误差较小的轨迹，形成行为克隆数据集 $\mathcal{D}_{\mathrm{BC}}$。第二，在 $\mathcal{D}_{\mathrm{BC}}$ 上训练初始高层策略，使策略具备基本追击方向感。第三，采用 DAgger 让学习策略参与闭环 rollout，并在其实际访问到的状态上继续查询专家，从而得到聚合数据集 $\mathcal{D}_{\mathrm{Agg}}$。第四，TD3+BC、IQL 和 BPPO 在同一份 $\mathcal{D}_{\mathrm{Agg}}$ 上进行离线预训练，三者共享数据但采用不同的数据外动作约束方式。第五，选取离线评估最优的初始化作为在线 PPO 起点，并固定其拷贝为参考策略，通过 KL 约束和系数退火完成真实交互微调。
+
+流程中需要保持三项约束。第一，低层参数在本章始终冻结，高层动作 $a^H\in[-1,1]^2$ 仅通过子目标 $g_t=p_p+r_{\mathrm{sg}}a^H$ 影响低层执行。第二，离线阶段各算法的输入数据完全一致，便于将性能差异归因于策略约束和价值估计方式。第三，在线阶段的 KL 参考策略固定为离线预训练权重，退火只改变约束强度而不改变参考分布。算法\,\ref{alg:ch4_pipeline}\,在上述阶段说明之后给出伪代码。
+
+\begin{algorithm}[!t]
+\caption{基于专家先验、离线学习与在线微调的一追一高层训练流程}
+\label{alg:ch4_pipeline}
+\small
+\begin{algorithmic}[1]
+\REQUIRE 冻结低层 $\pi_{\mathrm{low}}^\star$；专家集合 $\{\pi^E_m\}_{m=1}^{6}$；高层环境 $\mathcal{E}$；DAgger 轮数 $K$；预训练算法集合 $\mathcal{A}=\{\text{TD3+BC, IQL, BPPO}\}$；初始 KL 系数 $\beta_{\mathrm{KL}}^{(0)}$
+\ENSURE 高层策略 $\pi_\theta^\star$
+\STATE 用 $\{\pi^E_m\}_{m=1}^{6}$ 串联 $\pi_{\mathrm{low}}^\star$ 采集专家轨迹，并保留成功捕获且子目标执行误差满足阈值的样本，得到 $\mathcal{D}_{\mathrm{BC}}$
+\STATE $\pi_\theta^{(0)}\leftarrow\arg\min_\theta\mathbb{E}_{(s,a^E)\sim\mathcal{D}_{\mathrm{BC}}}\|\pi_\theta(s)-a^E\|_2^2$
+\FOR{$k=1,\dots,K$}
+    \STATE 令 $\pi_k^{\mathrm{mix}}=\beta_k\pi^E+(1-\beta_k)\pi_\theta^{(k-1)}$，在 $\mathcal{E}$ 中 rollout 学习策略可访问的状态
+    \STATE 对访问状态查询专家标签并聚合到 $\mathcal{D}_{\mathrm{Agg}}$，再用监督损失更新 $\pi_\theta^{(k)}$
+\ENDFOR
+\FOR{每个 $\mathrm{Alg}\in\mathcal{A}$}
+    \STATE 在 $\mathcal{D}_{\mathrm{Agg}}$ 上训练离线策略 $\pi_\theta^{\mathrm{Alg}}$，并按统一评估协议选择最优初始化 $\pi_\theta^{\mathrm{Alg}^\star}$
+\ENDFOR
+\STATE 设置 $\pi_\theta\leftarrow\pi_\theta^{\mathrm{Alg}^\star}$，冻结参考策略 $\pi_{\mathrm{ref}}\leftarrow\pi_\theta$
+\FOR{$t=0,\dots,T_{\mathrm{online}}$}
+    \STATE 采集在线 rollout，用 GAE 估计优势 $\hat A_t$，按式\,\eqref{eq:ch4_klppo_loss}\,更新 $\pi_\theta$
+    \STATE 退火 $\beta_{\mathrm{KL}}^{(t)}$，逐步降低参考策略约束强度
+\ENDFOR
+\STATE 在默认地图和未见地图上评估 $\pi_\theta^\star\leftarrow\pi_\theta$
+\RETURN $\pi_\theta^\star$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{实验评价}
+\label{subsec:ch4_eval}
+
+本节在第\,\ref{subsec:ch4_mdp}\,节给出的一追一高层 MDP 上对前述各算法做系统对照评估。评价指标包括捕获率、平均捕获步数、碰撞率以及轨迹长度与最短路径之比。本章实验评价分为四组。第一组比较传统专家策略，验证 PP/LP/PN/APN/CB/DP 等方法在固定低层执行器下的基础捕获能力。第二组比较 DAgger 前后行为克隆策略的闭环表现，重点观察分布偏移是否得到缓解。第三组比较 TD3+BC、IQL 和 BPPO 三类离线预训练策略，分析不同离线算法对专家数据利用效率的影响。第四组进行在线 PPO 微调和多地图泛化评估，地图包括默认障碍、开放场景、走廊场景、随机障碍和迷宫式障碍。
+
+\subsubsection{传统专家策略对比}
+本文首先在相同追逃初始分布、统一低层直接推力控制器下评估 7 类传统追击策略，包括 PurePursuit、LeadPursuit、ProNav、AugmentedProNav、ConstantBearing、DeviatedPursuit 以及一种带 2 s 预测的复合 Expert。每条策略至少跑 50 个 episode，统计捕获率、平均捕获步数和最小相对距离。结果如表 \ref{tab:ch4_classical_strategies} 与图 \ref{fig:ch4_classical_strategies} 所示：
+\begin{itemize}
+\item ProNav（$N=4$）取得最高捕获率 $0.98$，但耗时也最高（35.96 步），说明比例导引虽稳定，但对急变机动逃避者并非最快；
+\item LeadPursuit 在捕获率与捕获步数上取得最佳折中（$0.96$，$24.90$ 步），最小相对距离也最低，是后续数据收集的主要专家；
+\item DeviatedPursuit 与 AugmentedProNav 的捕获率明显落后，反映启发式偏置在本任务的随机障碍下并不稳定。
+\end{itemize}
+该结果表明，传统专家策略已经能够给出 $0.88\sim 0.98$ 区间的初始捕获能力，足以作为模仿学习与离线强化学习的主数据源。
+
+\begin{table}[!htb]
+    \centering
+    \caption{传统专家策略一追一捕获性能（统一低层直接推力控制器）}
+    \label{tab:ch4_classical_strategies}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+        \toprule
+        策略 & 捕获率 & 平均捕获步数 & 平均最小相对距离 / m \\
+        \midrule
+        PurePursuit              & 0.90 & 30.02 & 1.250 \\
+        LeadPursuit              & \textbf{0.96} & \textbf{24.90} & \textbf{1.051} \\
+        ProNav ($N=4$)           & \textbf{0.98} & 35.96 & 0.995 \\
+        AugProNav ($N=4$)        & 0.88 & 31.25 & 1.378 \\
+        ConstantBearing ($K=8$)  & 0.94 & 42.11 & 1.035 \\
+        DeviatedPursuit ($\delta{=}20^\circ$) & 0.92 & 27.67 & 1.116 \\
+        Expert (pred 2.0\,s)     & 0.94 & 30.87 & 1.149 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figure/ch4_classical_strategies_comparison.png}
+    \caption{$7$ 类传统追击策略的捕获率/捕获步数/最小相对距离对比。}
+    \label{fig:ch4_classical_strategies}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{离线预训练算法对比}
+本文在专家+DAgger 数据上训练 TD3+BC、IQL、BPPO 三类离线高层策略，每类各保留 A/B 两个独立训练种子的 checkpoint，并在 5 个评估种子、每种子 20 个 episode 的协议下交叉评估，共 100 episode。结果如表 \ref{tab:ch4_offline_multiseed} 所示：
+\begin{itemize}
+\item TD3+BC 的 B 种子取得最高捕获率 $0.880\pm0.024$ 与最高回报 $231.5\pm 8.3$，说明 $L_2$-BC 约束在该任务下对长期回报与稳定性都有利；
+\item IQL 与 BPPO 的最佳成绩相当（$0.850\pm0.045\sim 0.055$），且 IQL-B 的回报标准差最低（$12.6$），说明优势加权回归对种子敏感性较小；
+\item 同一算法的 A/B 种子之间存在 $0.03\sim 0.07$ 的捕获率波动，提示后续在线 PPO 微调有进一步提升空间。
+\end{itemize}
+
+\begin{table}[!htb]
+    \centering
+    \caption{离线预训练算法多种子评估（5 seeds $\times$ 20 episodes，统一评估协议）}
+    \label{tab:ch4_offline_multiseed}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+        \toprule
+        模型 & 捕获率（mean$\pm$std）& 平均回报 & 平均步数 \\
+        \midrule
+        BPPO-A   & $0.800\pm 0.045$ & $193.7\pm 19.0$ & 54.2 \\
+        BPPO-B   & $0.850\pm 0.055$ & $208.1\pm 19.1$ & 49.6 \\
+        IQL-A    & $0.820\pm 0.075$ & $199.7\pm 19.4$ & 52.7 \\
+        IQL-B    & $0.850\pm 0.045$ & $212.7\pm 12.6$ & 52.3 \\
+        TD3+BC-A & $0.810\pm 0.136$ & $229.5\pm 18.2$ & 53.8 \\
+        \textbf{TD3+BC-B} & $\mathbf{0.880\pm 0.024}$ & $\mathbf{231.5\pm 8.3}$ & \textbf{46.7} \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figure/ch4_td3bcB_training_curves.png}
+    \caption{TD3+BC-B 离线预训练 + 在线 KL 约束 PPO 微调的训练曲线。第一行：episode reward / success rate / episode length；第二行：分项奖励（事件、距离整形、子目标-障碍惩罚）；第三行：actor 损失、critic 损失与策略熵。}
+    \label{fig:ch4_td3bcB_curves}
+\end{figure}
+\FloatBarrier
+
+图 \ref{fig:ch4_td3bcB_curves} 的曲线印证了本章前文关于 KL 退火与 BC 约束联合作用的理论预期：success rate 在 $0.5\times 10^6$ 步后稳定于 $0.80\sim 0.85$ 区间；actor 损失保持在 $0.05$ 附近且无显著塌陷，说明在 KL 约束下策略更新幅度被有效压制；critic 损失从 $\sim 9$ 单调下降至 $\sim 3$，反映价值估计逐步精化；策略熵在线性退火 KL 约束下稳定上升至 $1.91$ 而不发散，说明退火过程能够在保持预训练先验的同时逐步增加探索。
+
+\paragraph{DAgger 数据收集统计.} 图 \ref{fig:ch4_dagger_stats} 给出 4 轮 DAgger 收集的统计：左图为专家干预系数 $\beta_k$ 沿轮次线性衰减（$\beta_0{=}1.0$ 至 $\beta_3{=}0.1$），中图为每轮捕获率从 $0.78$ 渐升至 $0.82$，右图为每轮新增 transition 与累计 transition 数。可以看到当学习者足够成熟时（$\beta\le 0.4$）每轮捕获率仍保持 $\geq 0.79$，说明分布偏移已经被 DAgger 显著抑制，进而支撑了表 \ref{tab:ch4_offline_multiseed} 中各离线算法在该数据集上获得的高捕获率上限。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figure/ch4_dagger_stats.png}
+    \caption{DAgger 数据收集 4 轮统计：左为专家干预比例 $\beta_k$ 线性衰减、中为每轮在线捕获率、右为每轮 transition 量与累计量。}
+    \label{fig:ch4_dagger_stats}
+\end{figure}
+
+\paragraph{专家轨迹示意.} 图 \ref{fig:ch4_expert_trajs} 给出 LeadPursuit 与 ProNav 两条主专家在含障碍场景下的代表性追逃轨迹。LeadPursuit 通过预测 1\,s 后的逃避者位置生成子目标，追击者以弧形轨迹完成 19 步捕获；ProNav 在视线方向施加比例导引，轨迹更长但全程保持视线稳定。两者在子目标曲率与视线稳定性上具有互补特性，因此被同时纳入 DAgger 数据收集主策略集合。
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_leadpursuit_traj.png}
+        \caption{LeadPursuit, 19 步捕获}
+    \end{subfigure}
+    \begin{subfigure}{0.49\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_pronav_traj.png}
+        \caption{ProNav ($N{=}4$)}
+    \end{subfigure}
+    \caption{两条主专家在含障碍场景下的代表性轨迹。蓝线为追击者、红线为逃避者、淡绿色圆点为子目标序列、绿色虚线圆为捕获半径。}
+    \label{fig:ch4_expert_trajs}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{在线微调与多地图泛化}
+本文在 5 类地图（默认、开放、走廊、随机障碍、迷宫）上对每个离线模型再做 20 episode 的闭环评估，构成多地图泛化矩阵。结果如表 \ref{tab:ch4_terrain_matrix} 所示：所有模型在与训练分布相近的 default 与 random 地图上保持 $\geq 0.90$ 的捕获率；走廊场景因急弯多、视线常被遮挡而捕获率最低（$0.65\sim 0.80$），且碰撞率达 $0.25\sim 0.40$；迷宫场景反而比走廊更稳，说明策略并非完全依赖具体障碍布置，而是依赖局部视线与子目标可达性。开放场景捕获率仅 $0.45\sim 0.60$ 的原因不是无法捕获，而是无障碍下逃避者拥有最大机动空间，平均捕获步数因此延长，但碰撞率为 0、回报仍然正向。该结果对应后文所述的走廊急转与开放空间长尾两类失败现象。
+
+\begin{table}[!htb]
+    \centering
+    \caption{多地图泛化矩阵：6 个离线模型 $\times$ 5 类地图（每格 20 episode）。Succ / Coll 分别为捕获率和碰撞率。}
+    \label{tab:ch4_terrain_matrix}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+        \toprule
+        模型 & default & open & corridor & random & maze \\
+        \midrule
+        BPPO-A   & 1.00 / 0.05 & 0.45 / 0.00 & 0.75 / 0.30 & 0.95 / 0.00 & 0.90 / 0.05 \\
+        BPPO-B   & 1.00 / 0.00 & 0.55 / 0.00 & 0.80 / 0.25 & 0.90 / 0.05 & 0.95 / 0.10 \\
+        IQL-A    & 1.00 / 0.05 & 0.55 / 0.00 & 0.70 / 0.40 & 1.00 / 0.00 & 0.85 / 0.05 \\
+        IQL-B    & 0.95 / 0.00 & 0.50 / 0.00 & 0.75 / 0.25 & 0.95 / 0.05 & 1.00 / 0.00 \\
+        TD3+BC-A & 0.95 / 0.05 & 0.60 / 0.00 & 0.65 / 0.30 & 0.95 / 0.05 & 1.00 / 0.05 \\
+        TD3+BC-B & 0.90 / 0.05 & 0.50 / 0.00 & 0.65 / 0.25 & 1.00 / 0.00 & 0.90 / 0.10 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_terrain_default.png}
+        \caption{默认地形}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_terrain_open.png}
+        \caption{开放地形}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_terrain_corridor.png}
+        \caption{走廊地形}
+    \end{subfigure}
+
+    \vspace{0.4em}
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_terrain_random.png}
+        \caption{随机障碍}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_terrain_maze.png}
+        \caption{迷宫地形}
+    \end{subfigure}
+    \caption{TD3+BC-B 在 $5$ 类未见地图上的典型追逃轨迹可视化。蓝线为追击者轨迹、红线为逃避者轨迹、灰色矩形为障碍、绿色虚圆为捕获半径。}
+    \label{fig:ch4_terrain_panel}
+\end{figure}
+\FloatBarrier
+
+由图 \ref{fig:ch4_terrain_panel} 可见，TD3+BC-B 在不同地形下表现出与表 \ref{tab:ch4_terrain_matrix} 一致的行为模式：在 default 与 random 两类与训练分布相近的地图中，策略以近似直线的方式锁定逃避者；在 corridor 与 maze 等狭窄地形中，策略沿走廊边缘绕行并选择障碍间的可达子目标；在 open 地形中由于缺乏地形约束，逃避者具有最大机动空间，追击者需多次机动反超才能完成捕获，对应该地形较低的捕获率与较长的捕获步数。
+
+\subsubsection{典型失败案例分析}
+结合表 \ref{tab:ch4_terrain_matrix} 中走廊场景较高的碰撞率，本文整理了三类典型失败模式：（1）目标在狭窄走廊中急转，追击者因子目标更新滞后冲过拐角导致碰撞；（2）逃避者沿障碍边缘做贴墙规避，追击者预测拦截点偏离实际轨迹；（3）海流较强时追击者的实际航向偏离子目标方向，逐渐远离目标方向。从地图层面看，走廊与迷宫共享狭窄结构，但迷宫因障碍较短而很少出现长距离贴墙规避，因此碰撞率显著低于走廊（$0.00\sim 0.10$ vs $0.25\sim 0.40$）。后续在线 PPO 微调主要针对走廊场景做样本加权，期望将碰撞率压低至 $0.15$ 以内\cite{trans_ref29}。
+
+\paragraph{成功与失败轨迹细节面板.} 图 \ref{fig:ch4_td3bcB_fastest_success}--\ref{fig:ch4_td3bcB_failure} 选取 TD3+BC-B 在 50 episode 评估中的最快成功、中位成功与典型失败三例。每幅图的左上为追击-逃避二维轨迹（含障碍布置与捕获半径），右上为追击者与逃避者的速度剖面（虚线为各自速度上限），左下为相对距离随时间衰减曲线（红色虚线为 $1.0$ m 捕获半径），右下方文字框给出 episode 统计（seed/状态/步数/总回报/最小距离/碰撞）。
+\begin{itemize}
+\item \emph{最快成功}（图 \ref{fig:ch4_td3bcB_fastest_success}，8 步、回报 205.69）。距离曲线近似线性下降，速度剖面显示追击者主动饱和加速到 $0.55$ m/s 后在临近时减速，逃避者尚未来得及形成有效机动即被捕获；
+\item \emph{中位成功}（图 \ref{fig:ch4_td3bcB_median_success}，约 60 步）。距离曲线呈先快后慢的台阶状下降，逃避者在中段被障碍封堵后被迫减速，追击者随后通过子目标更新在尾部完成捕获；
+\item \emph{典型失败}（图 \ref{fig:ch4_td3bcB_failure}，120 步、回报 $-149.93$）。距离曲线在第 $40$ 步抵达 $1.05$ m（接近捕获半径但未触发），随后快速反弹至 $13.9$ m，对应右上速度图可见追击者速度始终在 $0.05$--$0.10$ m/s 区间，明显对应前述第 (3) 类典型失败模式。
+\end{itemize}
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_td3bcB_fastest_success.png}
+        \caption{最快成功（8 步）}
+        \label{fig:ch4_td3bcB_fastest_success}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_td3bcB_median_success.png}
+        \caption{中位成功（约 60 步）}
+        \label{fig:ch4_td3bcB_median_success}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering\includegraphics[width=\linewidth]{figure/ch4_td3bcB_failure.png}
+        \caption{典型失败（120 步）}
+        \label{fig:ch4_td3bcB_failure}
+    \end{subfigure}
+    \caption{TD3+BC-B 评估集中三类典型 episode 的细节面板：左上轨迹、右上速度剖面、左下距离-步数曲线、右下统计。}
+    \label{fig:ch4_td3bcB_cases}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{超参数与结构消融研究}
+\label{subsec:ch4_ablation}
+为系统刻画分层框架中关键超参数的影响，本文在保持评估协议一致（每条配置 50 个 episode、相同评估种子分布）的前提下，沿 5 个轴对 KL 约束 PPO 微调阶段进行单变量消融，包括：（i）KL 约束系数 $\beta_{\mathrm{KL}}$；（ii）低层每个高层动作下的执行步数 $L_s$；（iii）子目标范围 $r_{\mathrm{sg}}$；（iv）逃避者难度等级；（v）离线预训练算法。所有结果汇总在表 \ref{tab:ch4_ablation_grand} 中。每个轴除展示原始三档之外，本文还补充了一组扩展配置，用于刻画指标极端取值或新逃避者动力学下的迁移能力。
+
+\begingroup
+\zihao{5}\songti\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}*{4}{>{\centering\arraybackslash}p{0.16\textwidth}}@{}}
+    \caption{KL 约束 PPO 微调的多轴消融结果（每条配置 50 episode，统一评估种子分布；数值为 $\text{mean}\pm\text{SE}$，其中 $\text{SE}=\sigma/\sqrt{N}$ 反映指标估计的不确定度；最优行加粗。无预训练行仅有 1 次成功，平均成功步数无 SE）}
+    \label{tab:ch4_ablation_grand}\\
+        \toprule
+        消融轴 & 配置 & 捕获率 & 碰撞率 & 平均成功步数 & 平均回报 \\
+        \midrule
+    \endfirsthead
+        \toprule
+        消融轴 & 配置 & 捕获率 & 碰撞率 & 平均成功步数 & 平均回报 \\
+        \midrule
+    \endhead
+        \midrule
+        \multicolumn{6}{r}{续下页}\\
+    \endfoot
+        \bottomrule
+    \endlastfoot
+        KL 约束 $\beta_{\mathrm{KL}}$ & $\beta_{\mathrm{KL}}=0.0$（无约束）        & $0.880\pm 0.046$ & $0.320\pm 0.067$ & $49.0\pm 4.5$ & $245.5\pm 7.6$ \\
+            & $\beta_{\mathrm{KL}}=0.1$                   & $\mathbf{0.900\pm 0.043}$ & $0.380\pm 0.069$ & $53.8\pm 4.7$ & $\mathbf{251.0\pm 7.8}$ \\
+            & $\beta_{\mathrm{KL}}=0.3$                   & $0.880\pm 0.046$ & $0.380\pm 0.069$ & $49.8\pm 4.3$ & $243.1\pm 8.8$ \\
+            & $\beta_{\mathrm{KL}}=0.5$（强约束）         & $0.760\pm 0.061$ & $0.440\pm 0.071$ & $55.2\pm 5.3$ & $216.6\pm 14.1$ \\
+        \midrule
+        低层步数 $L_s$ & $L_s=25$                            & $0.760\pm 0.061$ & $0.420\pm 0.071$ & $46.9\pm 4.3$ & $224.5\pm 10.4$ \\
+            & $L_s=50$（默认）                    & $\mathbf{0.880\pm 0.046}$ & $0.380\pm 0.069$ & $49.8\pm 4.3$ & $\mathbf{243.1\pm 8.8}$ \\
+            & $L_s=100$                           & $0.720\pm 0.064$ & $0.480\pm 0.071$ & $55.1\pm 5.6$ & $207.7\pm 13.8$ \\
+        \midrule
+        子目标范围 $r_{\mathrm{sg}}$ & $r_{\mathrm{sg}}=0.5$                        & $0.840\pm 0.052$ & $0.500\pm 0.071$ & $56.1\pm 4.9$ & $236.7\pm 9.6$ \\
+            & $r_{\mathrm{sg}}=0.7$（默认）                & $0.880\pm 0.046$ & $0.380\pm 0.069$ & $49.8\pm 4.3$ & $243.1\pm 8.8$ \\
+            & $r_{\mathrm{sg}}=1.0$                        & $0.820\pm 0.055$ & $0.400\pm 0.070$ & $45.3\pm 3.7$ & $236.5\pm 9.1$ \\
+            & $r_{\mathrm{sg}}=2.0$（很大）                & $\mathbf{0.960\pm 0.028}$ & $\mathbf{0.340\pm 0.068}$ & $\mathbf{41.8\pm 4.0}$ & $\mathbf{246.8\pm 7.2}$ \\
+        \midrule
+        逃避者难度 & 简单（直线逃逸）                    & $0.920\pm 0.039$ & $0.300\pm 0.065$ & $49.2\pm 3.5$ & $253.9\pm 5.8$ \\
+            & 中等（带障碍感知）                  & $0.880\pm 0.046$ & $0.380\pm 0.069$ & $49.8\pm 4.3$ & $243.1\pm 8.8$ \\
+            & 困难（视野规避 + 急转）             & $0.760\pm 0.061$ & $0.420\pm 0.071$ & $48.8\pm 4.6$ & $220.3\pm 11.4$ \\
+            & 单轮车（unicycle 中等）             & $\mathbf{1.000\pm 0.000}$ & $\mathbf{0.280\pm 0.064}$ & $\mathbf{26.6\pm 2.0}$ & $\mathbf{249.9\pm 4.2}$ \\
+        \midrule
+        离线预训练 & 无预训练（纯 PPO）                  & $0.020\pm 0.020$ & $0.000\pm 0.000$ & $105.0$ & $-148.7\pm 11.4$ \\
+            & TD3+BC                              & $0.760\pm 0.061$ & $0.400\pm 0.070$ & $54.2\pm 5.4$ & $231.6\pm 10.1$ \\
+            & IQL                                 & $0.820\pm 0.055$ & $0.560\pm 0.071$ & $45.5\pm 4.1$ & $180.3\pm 19.1$ \\
+            & BPPO（默认）                        & $\mathbf{0.880\pm 0.046}$ & $0.380\pm 0.069$ & $49.8\pm 4.3$ & $\mathbf{243.1\pm 8.8}$ \\
+\end{longtable}
+\endgroup
+
+表 \ref{tab:ch4_ablation_grand} 给出了五条核心结论。\textbf{第一}，KL 约束在 $\beta_{\mathrm{KL}}=0.1$ 处取得最佳折中：与 $\beta_{\mathrm{KL}}=0$ 相比，捕获率提高 2 个百分点，回报提高 5.5；继续增大到 $0.3$ 后两项指标开始回退，过强的 $\beta_{\mathrm{KL}}=0.5$ 则会限制策略对当前微调环境的适应。\textbf{第二}，低层步数 $L_s$ 对性能影响呈倒 U：$L_s=25$ 时高层频繁切换子目标导致低层无法跟踪，$L_s=100$ 时高层响应过慢，本文取 $L_s=50$ 作为平衡点。\textbf{第三}，子目标范围 $r_{\mathrm{sg}}$ 在 $0.7$ 附近较稳定，当 $r_{\mathrm{sg}}$ 增大至 $2.0$ 时，高层可以指向更远的位置，成功率提高到 $0.96$、平均成功步数下降到 $41.8$；过小的 $r_{\mathrm{sg}}$ 会限制绕障能力并提高碰撞率。\textbf{第四}，逃避者难度从简单到困难时捕获率单调下降 16 个百分点，但困难设置下仍维持 76\% 的捕获率；面对单轮车类逃避者时，追击者利用其转弯受限的特点获得 $1.00$ 的捕获率。\textbf{第五}，离线预训练对本章分层框架十分关键：去除预训练后捕获率降至 0.02，平均回报为负；TD3+BC、IQL、BPPO 三者均能提供有效热启动，其中 BPPO 在保持高捕获率的同时把碰撞率维持在 0.38，与第\,\ref{subsec:ch4_offline_pretrain}\,节关于行为正则化的分析一致。
+
+\paragraph{消融可视化证据。} 为直观说明上述结论，图 \ref{fig:ch4_ablation_kl01_fastest} 给出最佳 KL 配置（$\beta_{\mathrm{KL}}{=}0.1$）下一例 13 步成功 episode 的细节面板：相对距离从 $8.0$ m 单调下降至捕获半径附近，速度剖面显示追击者长期保持在 $0.40$--$0.50$ m/s 的稳定区间，对应低层执行的小幅振荡。图 \ref{fig:ch4_no_pretrain_failure} 给出无预训练消融下的最佳失败 episode：追击者速度长时间被压制在 $0.05$ m/s 附近，距离曲线在 $40$ 步首次接近捕获半径后反弹至 $14$ m，与表 \ref{tab:ch4_ablation_grand} 中 $0.02$ 的捕获率与负回报一致，从单 episode 层面说明预训练对于缓解早期探索失败是必要的。图 \ref{fig:ch4_hard_evader_closecall} 与图 \ref{fig:ch4_ls25_failure} 进一步给出困难逃避者与低层步数 $L_s{=}25$ 消融下的代表性 episode，分别对应分布外迁移损失与高层切换过频导致的低层跟踪失稳。
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering\includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{figure/ch4_ablation_kl01_fastest.png}
+        \caption{$\beta_{\mathrm{KL}}{=}0.1$ 下 13 步成功 episode}
+        \label{fig:ch4_ablation_kl01_fastest}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering\includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{figure/ch4_no_pretrain_failure.png}
+        \caption{无预训练消融下的失败 episode}
+        \label{fig:ch4_no_pretrain_failure}
+    \end{subfigure}
+
+    \vspace{0.3em}
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering\includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{figure/ch4_hard_evader_closecall.png}
+        \caption{困难逃避者下的 close-call episode}
+        \label{fig:ch4_hard_evader_closecall}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering\includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{figure/ch4_ls25_failure.png}
+        \caption{$L_s{=}25$ 消融下的失败 episode}
+        \label{fig:ch4_ls25_failure}
+    \end{subfigure}
+    \caption{四组消融实验的代表性 episode 细节面板。(a) 最佳 KL 配置下的快速成功；(b) 移除离线预训练后的失败 episode；(c) 困难逃避者下的 close-call；(d) $L_s{=}25$ 下的高层切换过频失败。}
+    \label{fig:ch4_ablation_cases}
+\end{figure}
+\FloatBarrier
+
+\subsection{本章小结}
+
+本章围绕一追一水下追逃任务，构建了专家先验、离线预训练与在线 KL 微调相结合的高层策略学习流程，并在 6-DOF 物理仿真环境中给出了完整的实验验证。
+
+首先，第\,\ref{sec:ch4_problem}\,节通过冷启动失败案例定量说明：在稀疏成功反馈、长水平时序与高维观测的耦合作用下，纯在线 PPO 在 $1\times10^5$ 步内成功率仍低于 $5\%$；而专家几何策略虽然能保证至少一次接触，却容易在终端阶段进入局部环绕状态，单独使用同样不足以胜任。两类失败模式互补，构成了引入专家数据和离线学习中间层的根本动机。
+
+其次，第\,\ref{subsec:ch4_dagger}\,节给出的 DAgger 数据聚合机制把专家覆盖范围从初始最优轨迹扩展到学生策略实际访问的状态分布，缓解了行为克隆固有的协变量偏移；第\,\ref{subsec:ch4_offline_pretrain}\,节进一步在同一份扩充数据集上对比了 TD3+BC、IQL 与 BPPO 三类代表性离线算法（图\,\ref{fig:ch4_pretrain_comparison}），结果表明 BPPO 因与下游在线 PPO 共享剪切目标、过渡最为平滑，被选作默认预训练方案。
+
+第三，第\,\ref{subsec:ch4_klppo}\,节将离线预训练得到的 $\pi_{\mathrm{BC}}$ 视为参考分布，给出 KL 约束 PPO 的损失式\,\eqref{eq:ch4_klppo_loss}\,及其封闭解\,\eqref{eq:ch4_kl_closed}\,。封闭解形式 $\pi^\star\propto\pi_{\mathrm{BC}}\exp(\beta_{\mathrm{KL}}^{-1}A^{old})$ 与 IQL 中的 AWR 步在表格极限下完全一致，从而把离线预训练与在线微调统一在同一族指数加权改进算子下；图\,\ref{fig:ch4_kl_ablation}\,的 $\beta_{\mathrm{KL}}$ 消融进一步验证了 $\beta_{\mathrm{KL}}=0.1$ 在收敛速度与最终性能之间的折中效果。
+
+最后，第\,\ref{subsec:ch4_reward}\,节给出的奖励设计与多组消融实验（包括 $\beta_{\mathrm{KL}}$、低层粒度 $L_s$、子目标范围 $\Delta_{\mathrm{sg}}$、逃逸难度与预训练方法）刻画了所提流程的关键超参数敏感度，为下一章多追一协同围捕的奖励配置提供了可直接复用的基线。综合而言，本章从算法上把专家先验、离线学习和在线微调纳入同一指数加权改进视角，并在实验上验证了该流程在水下高维稀疏奖励场景中相较纯在线 PPO 的优势，为后文多智能体扩展奠定了基础。

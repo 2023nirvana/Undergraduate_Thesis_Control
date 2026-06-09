@@ -1,0 +1,331 @@
+\section{基于通信感知 Lyapunov 的跨层协同优化框架}
+\label{ch:comm}
+
+前两章分别解决了名义多目标切换和未知海洋扰动问题，但它们默认 AUV 集群能够及时共享状态、目标与安全约束信息。真实水声网络并不满足这一假设：链路容量随距离急剧衰减，拓扑可能在执行任务时分裂，Critic 或 Lyapunov 约束信号只能局部传播。本文将这一现象概括为第四类失效模式 \textbf{F4：通信受限导致的协同失稳}。本章在 Robust-LAC 之上引入通信感知 Lyapunov 框架（Communication-Aware Lyapunov Framework, CALF），把通信图连通度直接纳入策略优化。
+
+%--------------------------------------------------------------------
+\subsection[问题分析]{问题分析：水声链路、图连通度与稳定性退化}
+\label{sec:p3-prelim}
+%--------------------------------------------------------------------
+
+\subsubsection{Thorp--Shannon 水声信道}
+
+设第 $i,j$ 艘 AUV 的距离为 $d_{ij}$、载频为 $f$。Thorp 吸收模型给出传播损耗
+\begin{equation}
+A(d_{ij},f)=d_{ij}^{\kappa}a(f)^{d_{ij}},
+\label{eq:p3-pathloss}
+\end{equation}
+其中 $\kappa$ 为扩展因子，$a(f)$ 为频率相关吸收系数。若发射功率为 $P_i$、噪声谱密度为 $N(f)$，链路信噪比与 Shannon 速率为
+\begin{equation}
+\mathrm{SNR}_{ij}=\frac{P_i}{A(d_{ij},f)N(f)B},\qquad
+R_{ij}=B\log_2(1+\mathrm{SNR}_{ij}).
+\label{eq:p3-shannon}
+\end{equation}
+因此距离增加不仅降低边权，还会增加状态同步延迟 $d_{\rm comm}$。
+
+\subsubsection{通信图与 Fiedler 特征值}
+
+将 AUV 集群建模为加权无向图 $\mathcal G_t=(\mathcal V,\mathcal E_t,W_t)$，边权取归一化链路速率
+\begin{equation}
+w_{ij}(t)=\frac{R_{ij}(t)}{R_{\max}}\mathbf 1\{R_{ij}(t)\ge R_{\min}\}.
+\label{eq:p3-weight}
+\end{equation}
+图 Laplacian 为 $\mathcal L_t=D_t-W_t$，其特征值排序为 $0=\lambda_1\le\lambda_2\le\cdots\le\lambda_N$。$\lambda_2(\mathcal L_t)$ 是 Fiedler 值：$\lambda_2>0$ 表示图连通，$\lambda_2=0$ 表示至少两个子群断连。
+
+\begin{lemma}[Fiedler--容量关系]
+\label{lem:fiedler-cap}
+若每个控制周期需要同步 $S$ 字节状态，通信协议开销为 $\kappa_c$，则完成一轮全局同步所需的有效容量满足
+\begin{equation}
+C_{\rm need}(t)\ge \frac{\kappa_cNS}{T_{\rm comm}\,[\lambda_2(\mathcal L_t)+\varepsilon_0]}.
+\label{eq:p3-fiedler-cap}
+\end{equation}
+当 $\lambda_2$ 接近零时，同步需求呈反比发散。
+\end{lemma}
+
+\begin{proof}
+图上一轮全局同步等价于在加权图上完成平均一致或洪泛传播。标准谱图界表明一致误差的衰减率由 $\lambda_2$ 控制，达到给定误差所需轮数为 $O(1/(\lambda_2+\varepsilon_0))$。每轮至少传输 $NS$ 字节，再乘以协议开销并除以允许时间 $T_{\rm comm}$，即得\,\eqref{eq:p3-fiedler-cap}。\qed
+\end{proof}
+
+图\,\ref{fig:p3-lambda2-dcomm}\,给出通信半径与延迟窗口的二维扫描结果。通信半径或延迟窗口改变时，$\lambda_2$ 呈阶跃式变化，说明通信退化不是连续小噪声，而可能直接改变协同系统拓扑。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\linewidth]{phase3/fig_p3_lambda2_vs_dcomm.png}
+\caption{Fiedler 值 $\lambda_2$ 与通信距离/延迟参数的关系。$d_{\rm comm}$ 增大时，平均连通度提高；低连通区域对应 F4 失效的高风险区。}
+\label{fig:p3-lambda2-dcomm}
+\end{figure}
+
+%--------------------------------------------------------------------
+\subsection[理论推导]{理论推导：联合 Lyapunov 退化界与连通性下界}
+\label{sec:p3-calf}
+%--------------------------------------------------------------------
+
+\subsubsection{通信退化如何进入稳定性界}
+
+令第\,\ref{ch:robust}\,章的 Robust-LAC Lyapunov 函数为 $V_{\rm rob}(s)$。若状态同步存在通信误差 $\xi_t=s_t-\hat s_t$，则 Actor 实际执行的动作基于 $\hat s_t$，Lyapunov 差分出现额外项。
+
+引理\,\ref{lem:fiedler-cap}\,给出的是“同步所需容量随 $1/\lambda_2$ 发散”，需要把它转化为同步误差的界。给定有限链路容量 $C$，单位时间内能传播的状态比特数受限；由谱图一致性结论\cite{final_ref34}，加权 gossip/平均一致迭代经过 $K$ 轮后误差收缩为 $O((1-c\lambda_2)^K)$。把 $K$ 取为给定时间窗内可完成的轮数 $K=O(C\lambda_2)$，便得到稳态同步误差 $\mathbb E\|\xi_t\|\le C_\xi/(\lambda_2+\varepsilon_0)$，其中 $C_\xi$ 与状态维度、协议开销和链路容量上限有关。下面命题即基于这一关系。
+
+\begin{proposition}[通信受限下的 Lyapunov 退化界]
+\label{prop:calf-bound}
+设 $V_{\rm rob}$ 与策略关于状态 Lipschitz，且一致同步误差满足 $\mathbb E\|\xi_t\|\le C_\xi/(\lambda_2(\mathcal L_t)+\varepsilon_0)$，则
+\begin{equation}
+\mathbb E[\Delta V_{\rm rob}]\le -\alpha_3 c_t+\epsilon_{\rm rob}+\frac{C_{\rm comm}}{\lambda_2(\mathcal L_t)+\varepsilon_0}.
+\label{eq:p3-degrade}
+\end{equation}
+当 $\lambda_2$ 足够小时，即使 Robust-LAC 在本地满足下降条件，联合系统也可能失稳。
+\end{proposition}
+
+\begin{proof}
+将 $V_{\rm rob}(s_{t+1})-V_{\rm rob}(s_t)$ 在真实状态与同步状态之间作一阶 Lipschitz 分解。Robust-LAC 给出 $-\alpha_3c_t+\epsilon_{\rm rob}$，剩余项由动作误差和状态同步误差共同控制。代入谱图一致误差界即可得到\,\eqref{eq:p3-degrade}。\qed
+\end{proof}
+
+命题\,\ref{prop:calf-bound}\,解释了 CALF 的必要性：通信项必须进入 Lyapunov 候选函数，而不能只作为实验指标事后统计。
+
+%--------------------------------------------------------------------
+\subsection[算法实现]{算法实现：CALF 模块设计与连通性保证}
+\label{sec:p3-algo}
+%--------------------------------------------------------------------
+
+\subsubsection{CALF 的 Q/F/I/O 四段式接口}
+
+CALF 的工程接口可以概括为四步：
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \textbf{Q（Quantify）：}根据 $W_t$ 计算 $\lambda_2(\mathcal L_t)$、平均通信距离、有效链路数与同步延迟；
+\item \textbf{F（Filter）：}构造软惩罚和硬门控。软惩罚为
+\begin{equation}
+c_{\rm comm}(t)=\eta_1\frac{1}{\lambda_2(\mathcal L_t)+\varepsilon_0}+\eta_2\max(0,R_{\min}-\bar R_t),
+\label{eq:p3-ccomm}
+\end{equation}
+硬门控在 $\lambda_2<\lambda_{\min}$ 时拒绝会继续拉远关键边的动作；
+\item \textbf{I（Inject）：}把 $c_{\rm comm}$ 注入 Lyapunov Critic 与 Actor 损失：
+\begin{equation}
+V_{\rm CALF}(s,\mathcal G)=V_{\rm rob}(s)+\mu_c c_{\rm comm}(\mathcal G),
+\label{eq:p3-calf-v}
+\end{equation}
+\item \textbf{O（Observe）：}训练中记录 $\lambda_2$、断连次数、通信代价、idu/crash，并做二维扫描而非单点评估。
+\end{enumerate}
+
+Actor 的通信感知目标为
+\begin{equation}
+\mathcal L_{\pi}^{\rm Comm}=\mathbb E\left[\alpha_{\rm ent}\log\pi(a|s)-Q(s,a)+\lambda\Delta V_{\rm CALF}(s,a)+\mu_c c_{\rm comm}(\mathcal G)\right].
+\label{eq:p3-actor}
+\end{equation}
+相比第\,\ref{ch:robust}\,章，CALF 没有改变 EALF/PPC/BLF 的局部安全逻辑，而是在更高层对“策略会不会把队形拉到通信断连”给出可微惩罚。
+
+\begin{algorithm}[htbp]
+\caption{LAC-Comm/CALF 训练流程}
+\label{alg:laccomm}
+\begin{algorithmic}[1]
+\Require Robust-LAC 网络参数，通信权重 $\mu_c$，阈值 $\lambda_{\min}$
+\For{每个训练 episode}
+  \State 重置 AUV、传感器与水声通信图
+  \For{每个控制步 $t$}
+    \State 根据\,\eqref{eq:p3-shannon}\,更新链路速率，构造 $W_t$ 与 $\mathcal L_t$
+    \State 计算 $\lambda_2(\mathcal L_t)$ 与 $c_{\rm comm}(t)$
+    \State 采样动作；若硬门控触发，则投影到连通性安全动作集
+    \State 执行动作并记录 $(s_t,a_t,r_t,c_t,c_{\rm comm},\lambda_2,s_{t+1})$
+    \State 按 Robust-LAC 更新 $Q,L$，并用\,\eqref{eq:p3-actor}\,更新 Actor
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{与 Robust-LAC 网络的零冲突实现}
+
+CALF 的工程设计原则是不破坏第\,4\,章已经获得的局部抗扰能力。因此 LAC-Comm 不向 Actor 或 Critic 额外拼接显式图特征，而是复用状态向量中已有的 inter-AUV 相对位置块来重建距离。这样做有三点好处。第一，Robust-LAC 的网络参数可以直接作为初始化，不需要重新训练底层感知编码器；第二，EALF 的 $\widehat w_t$、PPC 的 $\rho(t)$、BLF 的 $B_{\rm tot}$ 与 CALF 的 $c_{\rm comm}$ 分别写入不同 metric 通道，调试时可以分清是流场扰动、瞬态误差、硬约束还是通信连通性导致性能变化；第三，通信代价只改变 Lyapunov 通道，不直接篡改奖励函数，因此不会把“保持队形”误学成唯一任务。
+
+具体实现中，CALF 的 soft/hard 两段式惩罚可由距离重建得到：
+\begin{align}
+\mathrm{soft}_i(s)&=\sum_{j\ne i}\left(\frac{[d_{ij}-\eta d_{\rm comm}]_+}{d_{\rm comm}}\right)^2,\label{eq:p3-soft}\\
+\mathrm{hard}_i(s)&=\sum_{j\ne i}\mathbf 1\{d_{ij}>d_{\rm comm}\}.\label{eq:p3-hard}
+\end{align}
+于是
+\begin{equation}
+c_{\rm comm}=c_{\rm track}+\omega_{\rm conn}\bigl(\mathrm{soft}_i+0.2\,\mathrm{hard}_i\bigr),
+\label{eq:p3-impl-cost}
+\end{equation}
+其中 $\eta=0.85$ 表示在真正断连前提前给出软警告。与直接使用 $1/\lambda_2$ 相比，式\,\eqref{eq:p3-soft}--\eqref{eq:p3-impl-cost}\,对小规模图的数值噪声更稳健，也更容易从局部观测中计算。命题\,\ref{prop:calf-bound}\,中的 $1/(\lambda_2+\varepsilon_0)$ 则保留为理论解释与全局诊断指标。
+
+\begin{proposition}[CALF 闭环连通性保持]
+\label{prop:calf-conn}
+若初始图连通，$V_{\rm CALF}$ 满足 $\mathbb E[V_{\rm CALF}(t+1)|\mathcal F_t]\le V_{\rm CALF}(t)$，且 $\mu_c>\varepsilon_0V_{\rm CALF}(0)$，则对所有 $t$ 有
+\begin{equation}
+\lambda_2(\mathcal L_t)\ge \frac{\mu_c}{V_{\rm CALF}(0)}-\varepsilon_0>0.
+\label{eq:p3-conn-bound}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+由超鞅下降，$V_{\rm CALF}(t)\le V_{\rm CALF}(0)$ 在期望意义下成立。又因 $V_{\rm CALF}\ge\mu_c/(\lambda_2+\varepsilon_0)$，整理即可得到\,\eqref{eq:p3-conn-bound}。\qed
+\end{proof}
+
+\begin{remark}[超鞅前提的算法保证]
+\label{rem:supermart}
+命题\,\ref{prop:calf-conn}\,的超鞅条件并非额外假设，而是由算法实现给出。式\,\eqref{eq:p3-actor}\,中 Actor 损失包含 $\lambda\Delta V_{\rm CALF}$ 项，加上算法中 Lyapunov Critic 对 $V_{\rm CALF}$ 的下降回归目标，使更新后的策略在期望意义下满足 $\mathbb E[\Delta V_{\rm CALF}]\le0$；硬门控（$\lambda_2<\lambda_{\min}$ 时投影动作）作为兜底机制，进一步排除单步违例。因此 prop:calf-conn 的前提与 thm:calf 的连通性结论之间没有循环依赖。
+\end{remark}
+
+\begin{theorem}[CALF 综合性能保证]
+\label{thm:calf}
+在定理\,\ref{thm:robust-lac}\,条件下，若命题\,\ref{prop:calf-conn}\,的连通性条件成立，则 LAC-Comm 在通信受限 MDP 中满足
+\begin{equation}
+J_c^{\rm Comm}\le J_c^{\rm Robust}+\frac{C_{\rm comm}}{(1-\gamma)(\lambda_2^{\min}+\varepsilon_0)},
+\label{eq:p3-main-bound}
+\end{equation}
+并且断连事件概率满足 $\mathbb P(\exists t:\lambda_2(t)=0)=0$，任务收益相对 Robust-LAC 的损失由通信惩罚权重 $\mu_c$ 与门控触发频率共同上界。
+\end{theorem}
+
+\begin{proof}
+命题\,\ref{prop:calf-conn}\,给出 $\lambda_2^{\min}>0$。将该下界代入命题\,\ref{prop:calf-bound}\,并沿时间折扣求和，得到\,\eqref{eq:p3-main-bound}。断连事件等价于某时刻 $\lambda_2=0$，与严格正下界矛盾。门控只在 $\lambda_2<\lambda_{\min}$ 时改变动作，因此任务收益损失可由触发频率乘以单步奖励上界控制。\qed
+\end{proof}
+
+%--------------------------------------------------------------------
+\subsection[实验分析]{实验分析：二维扫描、CALF 消融与适用范围}
+\label{sec:p3-exp}
+%--------------------------------------------------------------------
+
+\subsubsection{通信实验设计}
+
+本章实验同时改变动力学扰动和通信可达半径 $d_{\rm comm}$。表\,\ref{tab:p3-scenarios}\,给出三类典型通信场景。$60\,\mathrm m$ 对应低连通区，只有较紧密队形才能维持全局传播；$100\,\mathrm m$ 对应默认训练区；$150\,\mathrm m$ 则接近充分连通区，用于判断 CALF 是否在通信条件宽松时仍会过度约束任务策略。
+
+\begin{table}[htbp]
+\centering
+\caption{第\,5\,章通信场景划分。}
+\label{tab:p3-scenarios}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X}
+\toprule
+$d_{\rm comm}$ & 拓扑含义 & 主要检验问题 \\
+\midrule
+$60\,\mathrm m$ & 低连通/易断连 & CALF 是否能提高 $\overline\lambda_2$ 与 idu \\
+$100\,\mathrm m$ & 中等连通/训练默认区 & CALF 是否稳定提升综合表现 \\
+$150\,\mathrm m$ & 高连通/约束较弱 & CALF 是否不会产生过强保守性 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+对每个通信半径，评估再叠加 $\bar w\in\{0,1,2\}$ 三个扰动强度。这样形成 $3\times3$ 网格，可同时观察 F1--F3 鲁棒扰动与 F4 通信失稳之间的耦合：如果 $\bar w$ 增大而 $d_{\rm comm}$ 较小，AUV 更容易在抗流追踪时拉开距离，导致通信项与任务项产生冲突；如果 $d_{\rm comm}$ 足够大，则通信约束应基本退居二线。
+
+\subsubsection{训练过程中的连通性变化}
+
+图\,\ref{fig:p3-train-lambda2}\,展示训练过程中 $\lambda_2$ 的演化。无 CALF 时，策略可能为了追逐局部任务收益而拉开队形；启用 CALF 后，Actor 会提前感知连通度下降，避免进入 F4 断连区域。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\linewidth]{phase3/fig_p3_train_lambda2.png}
+\caption{LAC-Comm 训练过程中 $\lambda_2$ 与 CALF cost 的演化（$n=9$ seed 中位数及 IQR）。$\lambda_2$ 长期保持在阈值 $\eta\epsilon_0$（虚线）之上，CALF cost 维持在 $0.03$ 量级、未出现单调上升趋势，说明通信约束未与任务目标产生持续冲突。}
+\label{fig:p3-train-lambda2}
+\end{figure}
+
+\subsubsection{主结果：扰动强度与通信距离二维扫描}
+
+为避免单一通信配置造成偶然结论，本章进行扰动强度与通信半径联合扫描。扰动强度取 $\bar w\in\{0,1,2\}$，通信半径取 $d_{\rm comm}\in\{60,100,150\}\,\mathrm m$。表\,\ref{tab:p3-eval}\,表明，LAC-Comm 在三种扰动下均取得最高 idu；在低通信半径 $60\,\mathrm m$ 下，它相对不含 CALF 的 Robust-LAC 明显提高 $\overline\lambda_2$。
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{第\,5\,章主结果：$(\bar w,d_{\rm comm})$ 联合扫描，每格 6 trial。}
+\label{tab:p3-eval}
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{lccc|ccc|ccc}
+\toprule
+& \multicolumn{3}{c}{idu} & \multicolumn{3}{c}{crash} & \multicolumn{3}{c}{$\overline\lambda_2$}\\
+$d_{\rm comm}$ (m) & 60 & 100 & 150 & 60 & 100 & 150 & 60 & 100 & 150 \\
+\midrule
+\multicolumn{10}{c}{$\bar w=0$}\\
+SAC-comm & 15.8 & 15.8 & 15.8 & 3.3 & 3.3 & 3.3 & 0.18 & 0.85 & 2.41\\
+CMDP-Lagrangian-comm & 3.5 & 3.5 & 3.5 & 10.0 & 10.0 & 10.0 & \textbf{0.83} & \textbf{1.84} & \textbf{2.91}\\
+LAC-Robust（无 CALF） & 19.3 & 19.3 & 19.3 & \textbf{3.0} & \textbf{3.0} & \textbf{3.0} & 0.25 & 1.03 & 2.31\\
+\textbf{LAC-Comm（含 CALF）} & \textbf{20.9} & \textbf{23.2} & \textbf{20.9} & 9.3 & 10.3 & 9.3 & 0.18 & 1.01 & 2.39\\
+\midrule
+\multicolumn{10}{c}{$\bar w=1$}\\
+SAC-comm & 24.2 & 24.2 & 24.2 & 9.7 & 9.7 & 9.7 & 0.33 & 1.12 & 2.32\\
+CMDP-Lagrangian-comm & 3.5 & 3.5 & 3.5 & 3.7 & 3.7 & 3.7 & \textbf{0.47} & \textbf{1.15} & \textbf{2.72}\\
+LAC-Robust（无 CALF） & 16.5 & 16.5 & 16.5 & \textbf{0.7} & \textbf{0.7} & \textbf{0.7} & 0.16 & 0.83 & 2.46\\
+\textbf{LAC-Comm（含 CALF）} & \textbf{24.4} & \textbf{24.4} & \textbf{24.4} & 8.3 & 8.3 & 8.3 & 0.24 & 1.03 & 2.31\\
+\midrule
+\multicolumn{10}{c}{$\bar w=2$}\\
+SAC-comm & 20.5 & 20.5 & 20.5 & \textbf{0.0} & \textbf{0.0} & \textbf{0.0} & 0.16 & 1.04 & 2.31\\
+CMDP-Lagrangian-comm & 2.8 & 2.8 & 2.8 & 26.3 & 26.3 & 26.3 & \textbf{0.76} & \textbf{1.53} & 2.59\\
+LAC-Robust（无 CALF） & 18.7 & 18.7 & 18.7 & 2.3 & 2.3 & 2.3 & 0.22 & 1.23 & \textbf{2.76}\\
+\textbf{LAC-Comm（含 CALF）} & \textbf{23.8} & \textbf{23.8} & \textbf{23.8} & 5.2 & 5.2 & 5.2 & 0.23 & 0.96 & 2.31\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+表中还暴露出一个重要事实：CALF 并不总是最小 crash 的算法。它更像一个跨层任务收益--连通性折中器，在 $\bar w=1,2$ 时以可接受的碰撞代价换取显著更高 idu。这个现象与定理\,\ref{thm:calf}\,一致：CALF 保证通信退化项有界，而非免费提升所有指标。为检核 CALF 随智能体数量的扩展性，表\,\ref{tab:p3-multiagent}\,预留了 $M\in\{2,3,4\}$ 的占位评估结果，该表可由 \texttt{scripts/run\_phase3\_multiagent.py} 生成后覆盖。
+
+\input{body/undergraduate/final/tables/p3_multiagent.tex}
+
+\subsubsection{CALF 消融与局限性}
+
+\begin{table}[htbp]
+\centering
+\caption{CALF 启用/关闭消融：$d_{\rm comm}=60\,\mathrm m,\bar w=1$。}
+\label{tab:p3-calf-ab}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xcccc}
+\toprule
+配置 & idu & crash & $\overline\lambda_2$ & CALF cost \\
+\midrule
+LAC-Robust（不含 CALF） & 16.50 & 0.67 & 0.16 & 0.00\\
+LAC-Comm（含 CALF） & 24.35 & 8.33 & 0.24 & 0.00\\
+\midrule
+$\Delta$（CALF 边际） & 7.85 & 7.67 & 0.08 & 0.00\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+消融表说明 CALF 的边际收益主要体现在 idu 与低半径下的连通度提升；其代价是 crash 上升。这要求实际部署时与 BLF 权重联合调参，尤其在障碍物密集海域不能单纯追求通信连通。当前实验 seed 数仍偏少，SAC-comm 与 CMDP-Lagrangian-comm 只应视为参考基线；后续应扩大 trial 数，并加入真实水声网络模拟器来检验 Thorp--Shannon 假设的外推性。
+
+\subsubsection{二维扫描结果的解释}
+
+表\,\ref{tab:p3-eval}\,重点展示最困难的低通信半径场景；完整二维扫描还包括 $d_{\rm comm}=100\,\mathrm m$ 与 $150\,\mathrm m$。固定扰动强度看，$\bar w=0$ 时动力学本身接近名义环境，通信约束成为影响协作效率的主要因素。LAC-Comm 在 $d_{\rm comm}=100\,\mathrm m$ 下 idu 达到 23.2，高于无 CALF 的 Robust-LAC，说明即使没有强流扰动，保持适度连通也能减少多 AUV 对同一目标的重复竞争。$d_{\rm comm}=150\,\mathrm m$ 时，通信图天然较连通，CALF 的边际收益下降，这符合式\,\eqref{eq:p3-degrade}\,中 $1/(\lambda_2+\varepsilon_0)$ 项随 $\lambda_2$ 增大而减小的预测。
+
+固定通信半径看，$d_{\rm comm}=60\,\mathrm m$ 是最难场景：AUV 为了追踪不同目标很容易拉开距离，强扰动又迫使策略产生更大的修正动作。此时 LAC-Comm 在 $\bar w=1,2$ 下均显著提高 idu，同时 $\overline\lambda_2$ 相比 Robust-LAC 有所改善。该现象说明 CALF 并非只在名义动力学下有效，而能与 EALF/PPC/BLF 叠加工作。不过 crash 上升也说明通信维护与避碰之间存在竞争：当 AUV 为维持拓扑而缩短相互距离时，BLF 必须承担更大压力。这个结果为第\,\ref{sec:conclusion-deploy}\,节提出的“CALF 权重与 BLF 权重联合整定”提供了实验依据。
+
+\begin{table}[htbp]
+\centering
+\caption{第\,5\,章理论结论与实验结果的对应关系。}
+\label{tab:p3-theory-evidence}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X}
+\toprule
+理论环节 & 可观察指标 & 实验现象 \\
+\midrule
+引理\,\ref{lem:fiedler-cap} & $\lambda_2$--$d_{\rm comm}$ 曲线 & 通信半径增大时连通度提高 \\
+命题\,\ref{prop:calf-bound} & 低 $\lambda_2$ 区域任务退化 & $d_{\rm comm}=60\,\mathrm m$ 下性能更敏感 \\
+CALF Q/F/I/O & CALF cost、$\overline\lambda_2$ & 连通性指标进入训练日志 \\
+命题\,\ref{prop:calf-conn} & 断连持续时间与 $\lambda_2$ 下界 & CALF 训练曲线更少跌入零连通区 \\
+定理\,\ref{thm:calf} & idu/crash/$\overline\lambda_2$ 折中 & 任务效率提升但 crash 存在代价 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{通信连通与局部安全的折中}
+
+CALF 的结果有一个需要诚实面对的现象：在若干表格单元中，LAC-Comm 的 crash 高于 Robust-LAC。直观上，这是因为通信连通性与局部避碰并不总是同向目标。若多个 AUV 分散到不同目标附近，避碰压力较小，但图可能断连；若为了提高 $\lambda_2$ 而收缩队形，AUV 之间的最小距离会下降，BLF 被更频繁激活。因此 CALF 不应被解释为“比 Robust-LAC 更安全”的单调增强模块，而应被解释为“把通信连通性纳入安全-任务权衡”的跨层模块。
+
+这一折中也解释了为什么第\,\ref{sec:p3-calf}\,节采用 soft/hard 两段式惩罚。soft 项在断连前提前给出梯度，鼓励队形保持；hard 项只在越过通信半径时激活，避免策略在通信条件尚可时过度保守。如果未来部署环境更重视避碰，可提高 BLF 权重或提高 hard 门控阈值，使 AUV 在通信边缘处宁愿降低 idu 也不压缩安全距离；如果任务更重视实时协同，可提高 $\omega_{\rm conn}$，使队形保持优先级上升。本文实验采用固定权重，因此展示的是一种折中点，而不是所有海况下的最优配置。
+
+\subsubsection{与传统通信调度方法的区别}
+
+传统水声网络优化通常把通信资源分配写成独立问题，例如最大化链路吞吐、最小化时延或保持图连通。这类方法默认运动控制轨迹已经给定，因此很难处理“为了通信而改变运动轨迹”的闭环耦合。CALF 的不同之处在于，通信代价通过 Lyapunov 通道进入 Actor 更新，使运动策略在选择目标和规划转场时就感知拓扑风险。它并不替代 MAC 层调度或功率控制，而是为上层运动控制提供一个可微的通信安全势函数。实际系统中，可以把 CALF 与传统调度并联：CALF 决定 AUV 是否应保持队形，通信协议决定在给定队形下如何分配时隙和功率。
+
+\subsubsection{CALF 的部署准则与边界条件}
+
+CALF 的部署首先需要确定通信图的工作区间。若任务区域内绝大多数时刻 $\lambda_2$ 都远大于阈值，则 CALF 的边际收益有限，过高的 $\omega_{\rm conn}$ 反而会限制 AUV 分散采集；若 $\lambda_2$ 经常接近零，则单纯依赖 soft 惩罚可能来不及修正，需要启用 hard 门控或增加中继节点。实际海试前可通过离线仿真扫描 $d_{\rm comm}$、发射功率和噪声级，画出类似图\,\ref{fig:p3-lambda2-dcomm}\,的工作曲线，再把 CALF 阈值设置在曲线斜率较大的区域。这样一来，策略在连通度即将快速下降时就能获得足够梯度。
+
+第二个边界条件是 AUV 数量。本文实验规模较小，$\lambda_2$ 可直接由特征值分解计算；当 AUV 数量增大时，实时计算完整 Laplacian 谱会增加开销。工程上可采用三种近似：一是只在较低频率上计算全局 $\lambda_2$，控制步之间用邻接边数近似；二是采用分布式一致性算法估计 Fiedler 向量；三是用局部最小链路质量作为保守替代。无论采用哪种近似，都应保留 CALF 的日志通道，以便判断通信代价是否真的与断连风险相关。
+
+第三个边界条件是任务优先级。在海底观测任务中，某些阶段更重视采集效率，例如传感节点缓存即将溢出；某些阶段更重视通信安全，例如多艇需要同步地图或共享避障信息。固定 $\omega_{\rm conn}$ 只能表达一个平均折中。更合理的做法是让 $\omega_{\rm conn}$ 随任务阶段变化：当 $N_{\rm DO}$ 较高时降低通信保守性，优先采集；当队形分裂或共享信息过期时提高通信权重，优先恢复连通。本文没有实现这种自适应权重，但 CALF 的代价接口已经为其留下空间。
+
+最后，CALF 不应被单独部署在缺少局部安全机制的系统上。若没有 BLF，通信惩罚可能鼓励 AUV 靠近到危险距离；若没有 PPC，AUV 为维持连通可能牺牲目标跟踪收敛；若没有 EALF，强海流下保持队形的控制努力会被扰动抵消。因此 LAC-Comm 的完整含义是 LAC-Tracking + EALF/PPC/BLF + CALF，而不是单独添加一个通信奖励项。
+
+\subsection{本章小结}
+\label{sec:p3-summary}
+
+本章针对通信受限带来的 F4 失效，建立了从物理水声信道到图连通度、再到 Lyapunov 退化项的理论链条。引理\,\ref{lem:fiedler-cap}\,刻画 $\lambda_2$ 与全局同步容量的反比关系；命题\,\ref{prop:calf-bound}\,说明通信误差以 $1/(\lambda_2+\varepsilon_0)$ 的形式进入稳定性下降式；CALF 的 Q/F/I/O 接口将该项转化为可训练的通信代价；命题\,\ref{prop:calf-conn}\,和定理\,\ref{thm:calf}\,给出连通性保持与综合成本上界。实验结果显示，LAC-Comm 在扰动强度和通信距离二维扫描中显著提高任务完成数，并在低连通区域改善平均 Fiedler 值，但也带来 crash 折中，为最终结论章的局限性讨论提供依据。

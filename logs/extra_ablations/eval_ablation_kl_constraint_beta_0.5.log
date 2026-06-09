@@ -1,0 +1,45 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Evaluating 50 episodes...
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Evaluated 10/50 episodes, success rate: 70.0%
+Evaluated 20/50 episodes, success rate: 80.0%
+Evaluated 30/50 episodes, success rate: 80.0%
+Evaluated 40/50 episodes, success rate: 80.0%
+Evaluated 50/50 episodes, success rate: 76.0%
+
+=== Evaluation Summary ===
+Success Rate: 38/50 (76.0%)
+Collision Rate: 22/50 (44.0%)
+Avg Steps (success): 55.2
+Avg Reward: 216.56
+
+Selecting 5 representative cases...
+  fastest_success: seed=10, SUCCESS, steps=13, min_dist=1.211
+  slowest_success: seed=0, SUCCESS, steps=116, min_dist=1.350
+  close_call: seed=43, SUCCESS, steps=49, min_dist=1.765
+  median_success: seed=14, SUCCESS, steps=51, min_dist=1.280
+  best_failure: seed=2, FAILED, steps=120, min_dist=1.104
+
+Generating visualizations...
+Generating visualization for fastest_success...
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_fastest_success.png
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_fastest_success.gif
+Generating visualization for slowest_success...
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_slowest_success.png
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_slowest_success.gif
+Generating visualization for close_call...
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_close_call.png
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_close_call.gif
+Generating visualization for median_success...
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_median_success.png
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_median_success.gif
+Generating visualization for best_failure...
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_best_failure.png
+  Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_best_failure.gif
+Saved: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals/best_eval_results.json
+
+Done! Visualizations saved to: checkpoints/ablation_kl_constraint_beta_0.5/eval_visuals

@@ -1,0 +1,9 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+[upd     1 step     2048] sr=0.00 rew=-709.30 ring=0.03 ep_len=300.0 uni=0.18 a_loss=-0.0111 c_loss=6.1695 ent=1.847 kl=0.0240 (57s)
+[upd     2 step     4096] sr=0.00 rew=-735.57 ring=0.08 ep_len=300.0 uni=0.15 a_loss=-0.0129 c_loss=7.2363 ent=1.865 kl=0.0216 (112s)
+[upd     3 step     6144] sr=0.00 rew=-681.92 ring=0.06 ep_len=300.0 uni=0.18 a_loss=-0.0158 c_loss=3.2257 ent=1.880 kl=0.0184 (167s)

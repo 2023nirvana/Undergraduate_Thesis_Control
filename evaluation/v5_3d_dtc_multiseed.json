@@ -1,0 +1,59 @@
+{
+  "per_seed": [
+    {
+      "checkpoint": "/root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust_seed142/checkpoints/best.pth",
+      "episodes": 30,
+      "mean_reward": 164.9406693883612,
+      "std_reward": 6.594493319028299,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09337174674861641,
+      "seed_tag": "v5_3d_direct_thrust_seed142"
+    },
+    {
+      "checkpoint": "/root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust_seed242/checkpoints/best.pth",
+      "episodes": 30,
+      "mean_reward": 164.8573831752697,
+      "std_reward": 6.788370232478378,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09301524878822447,
+      "seed_tag": "v5_3d_direct_thrust_seed242"
+    },
+    {
+      "checkpoint": "/root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust_seed342/checkpoints/best.pth",
+      "episodes": 30,
+      "mean_reward": 166.79714249907556,
+      "std_reward": 7.41957477832772,
+      "success_rate": 1.0,
+      "mean_final_error": 0.08859784008988342,
+      "seed_tag": "v5_3d_direct_thrust_seed342"
+    },
+    {
+      "checkpoint": "/root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust_seed42/checkpoints/best.pth",
+      "episodes": 30,
+      "mean_reward": 166.4708323248475,
+      "std_reward": 7.276126253428417,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09201293246333385,
+      "seed_tag": "v5_3d_direct_thrust_seed42"
+    },
+    {
+      "checkpoint": "/root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust_seed442/checkpoints/best.pth",
+      "episodes": 30,
+      "mean_reward": 166.81588512254248,
+      "std_reward": 7.329352432290413,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09133409873165692,
+      "seed_tag": "v5_3d_direct_thrust_seed442"
+    }
+  ],
+  "summary": {
+    "num_seeds": 5,
+    "episodes_per_seed": 30,
+    "success_rate_mean": 1.0,
+    "success_rate_std": 0.0,
+    "mean_reward_mean": 165.97638250201928,
+    "mean_reward_std": 0.8885666431953638,
+    "mean_final_error_mean": 0.09166637336434301,
+    "mean_final_error_std": 0.0016955335081339574
+  }
+}

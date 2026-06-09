@@ -1,0 +1,148 @@
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Device: cpu  ckpt: checkpoints/v5_td3bc_B/best.pth
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+  [default] ep=0 high=24 captured=True oob=False coll=False
+  [default] ep=1 high=30 captured=True oob=False coll=True
+  [default] ep=2 high=11 captured=True oob=False coll=False
+  [default] ep=3 high=102 captured=True oob=False coll=True
+  rendering 13 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep00_SUCCESS_h024.gif
+  frame 1/13
+  frame 1/13
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep00_SUCCESS_h024.gif
+  rendering 16 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep01_SUCCESS_h030.gif
+  frame 1/16
+  frame 1/16
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep01_SUCCESS_h030.gif
+  rendering 6 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep02_SUCCESS_h011.gif
+  frame 1/6
+  frame 1/6
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep02_SUCCESS_h011.gif
+  rendering 52 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep03_SUCCESS_h102.gif
+  frame 1/52
+  frame 1/52
+  frame 21/52
+  frame 41/52
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_default_ep03_SUCCESS_h102.gif
+
+  [open] ep=0 high=120 captured=False oob=False coll=False
+  [open] ep=1 high=27 captured=True oob=False coll=False
+  [open] ep=2 high=10 captured=True oob=False coll=False
+  [open] ep=3 high=120 captured=False oob=False coll=False
+  rendering 61 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep00_TIMEOUT_h120.gif
+  frame 1/61
+  frame 1/61
+  frame 21/61
+  frame 41/61
+  frame 61/61
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep00_TIMEOUT_h120.gif
+  rendering 14 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep01_SUCCESS_h027.gif
+  frame 1/14
+  frame 1/14
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep01_SUCCESS_h027.gif
+  rendering 6 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep02_SUCCESS_h010.gif
+  frame 1/6
+  frame 1/6
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep02_SUCCESS_h010.gif
+  rendering 61 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep03_TIMEOUT_h120.gif
+  frame 1/61
+  frame 1/61
+  frame 21/61
+  frame 41/61
+  frame 61/61
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_open_ep03_TIMEOUT_h120.gif
+
+  [corridor] ep=0 high=7 captured=True oob=False coll=False
+  [corridor] ep=1 high=26 captured=True oob=False coll=False
+  [corridor] ep=2 high=120 captured=False oob=False coll=True
+  [corridor] ep=3 high=120 captured=False oob=False coll=True
+  rendering 4 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep00_SUCCESS_h007.gif
+  frame 1/4
+  frame 1/4
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep00_SUCCESS_h007.gif
+  rendering 14 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep01_SUCCESS_h026.gif
+  frame 1/14
+  frame 1/14
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep01_SUCCESS_h026.gif
+  rendering 61 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep02_COLL_h120.gif
+  frame 1/61
+  frame 1/61
+  frame 21/61
+  frame 41/61
+  frame 61/61
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep02_COLL_h120.gif
+  rendering 61 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep03_COLL_h120.gif
+  frame 1/61
+  frame 1/61
+  frame 21/61
+  frame 41/61
+  frame 61/61
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_corridor_ep03_COLL_h120.gif
+
+  [random] ep=0 high=99 captured=True oob=False coll=True
+  [random] ep=1 high=32 captured=True oob=False coll=True
+  [random] ep=2 high=10 captured=True oob=False coll=False
+  [random] ep=3 high=119 captured=True oob=False coll=True
+  rendering 50 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep00_SUCCESS_h099.gif
+  frame 1/50
+  frame 1/50
+  frame 21/50
+  frame 41/50
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep00_SUCCESS_h099.gif
+  rendering 17 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep01_SUCCESS_h032.gif
+  frame 1/17
+  frame 1/17
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep01_SUCCESS_h032.gif
+  rendering 6 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep02_SUCCESS_h010.gif
+  frame 1/6
+  frame 1/6
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep02_SUCCESS_h010.gif
+  rendering 60 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep03_SUCCESS_h119.gif
+  frame 1/60
+  frame 1/60
+  frame 21/60
+  frame 41/60
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_random_ep03_SUCCESS_h119.gif
+
+  [maze] ep=0 high=12 captured=True oob=False coll=False
+  [maze] ep=1 high=107 captured=True oob=False coll=True
+  [maze] ep=2 high=35 captured=True oob=False coll=True
+  [maze] ep=3 high=65 captured=True oob=False coll=False
+  rendering 7 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep00_SUCCESS_h012.gif
+  frame 1/7
+  frame 1/7
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep00_SUCCESS_h012.gif
+  rendering 54 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep01_SUCCESS_h107.gif
+  frame 1/54
+  frame 1/54
+  frame 21/54
+  frame 41/54
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep01_SUCCESS_h107.gif
+  rendering 18 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep02_SUCCESS_h035.gif
+  frame 1/18
+  frame 1/18
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep02_SUCCESS_h035.gif
+  rendering 33 frames -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep03_SUCCESS_h065.gif
+  frame 1/33
+  frame 1/33
+  frame 21/33
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_v2_all/v5_td3bc_B_maze_ep03_SUCCESS_h065.gif
+

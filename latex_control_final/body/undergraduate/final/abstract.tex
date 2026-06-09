@@ -1,0 +1,58 @@
+\newcounter{b}
+\setcounter{b}{\value{page}}
+
+\newpage
+\thispagestyle{empty}  % 当前页无页眉页脚
+\mbox{}  % 插入一个空盒子确保页面是真的存在
+\newpage
+
+\setcounter{page}{\value{b}}  % 恢复页码
+\stepcounter{page}  % 递增页码以继续文档
+\begin{center}
+    \bfseries \zihao{3} 摘~要
+\end{center}
+
+水下机器人协同围捕是海洋国防、水下搜救等领域的核心技术需求之一。在实际应用中，追击方往往面临速度劣势与复杂水下环境的双重挑战，如何在非对称运动学约束下实现有效协同围捕，是多智能体强化学习领域亟待解决的重要问题。
+
+本文面向水下多机器人非对称追逃博弈问题，构建了一套基于分层深度强化学习的协同围捕策略框架。具体研究内容包括以下四个方面：
+
+第一，建立基于Fossen标准模型的六自由度水下机器人动力学模型，分析附加质量、非线性水动力阻尼、科氏力耦合等非线性因素，论证学习型控制方法在复杂水下动力学环境中的必要性与合理性。
+
+第二，设计并训练低层运动控制策略。以直接推力指令作为动作输出，采用近端策略优化（PPO）算法训练低层运动控制网络，实现稳定鲁棒的目标位置追踪与姿态维稳，为高层协同决策提供可靠执行器。
+
+第三，针对多追击者协同围捕问题，提出基于MAPPO（多智能体近端策略优化）与JSRL（跳跃启动强化学习）的分层框架。高层策略通过集中训练分散执行（CTDE）范式学习协同围捕策略；引入人工势场（APF）引导策略辅助初期探索，并设计课程式引导衰减机制，使策略能够从引导辅助中逐步独立。
+
+第四，设计面向围捕任务的GERD奖励函数，分别包含全局包围误差奖励、局部角度均匀性奖励与碰撞惩罚。在此基础上，开展消融实验，系统验证JSRL引导机制的必要性、引导衰减斜率参数的影响，以及算法在不同追击者数量（$N=3\sim6$）下的可扩展性。
+
+实验结果表明，所提方法在$N=3$的基础场景下，经过约200k步训练可达到约0.30的评估成功率，显著优于无引导的基线方法（成功率接近0）；随追击者数量增加，围捕效果进一步改善，验证了框架的良好可扩展性。与此同时，消融实验揭示了引导衰减斜率$k_s=2.0$为最优选择，过快（$k_s=3.0$）或过慢（$k_s=0.8$）的衰减均对最终性能产生负面影响。
+
+\textbf{关键词：}多智能体强化学习；追逃博弈；MAPPO；跳跃启动强化学习；水下机器人；协同围捕
+\newcounter{c}
+\setcounter{c}{\value{page}}
+
+\newpage
+\thispagestyle{empty}  % 当前页无页眉页脚
+\mbox{}  % 插入一个空盒子确保页面是真的存在
+\newpage
+
+\setcounter{page}{\value{c}}  % 恢复页码
+\stepcounter{page}  % 递增页码以继续文档
+\begin{center}
+    \bfseries \zihao{3} Abstract
+\end{center}
+
+Cooperative pursuit of underwater robots is one of the core technical demands in ocean defense and underwater search-and-rescue applications. In practice, pursuers often face dual challenges: kinematic disadvantages and complex underwater environments. How to achieve effective cooperative pursuit under asymmetric kinematic constraints is an important open problem in multi-agent reinforcement learning.
+
+This thesis addresses the asymmetric pursuit-evasion game for underwater multi-robot systems and proposes a hierarchical deep reinforcement learning framework for cooperative pursuit. The main contributions are as follows.
+
+First, a six-degree-of-freedom (6-DOF) underwater vehicle dynamics model based on the Fossen standard framework is established. The nonlinear effects of added mass, hydrodynamic damping, and Coriolis coupling are analyzed, justifying the adoption of learning-based control over traditional model-based approaches.
+
+Second, a low-level motion control policy is designed and trained. Using direct thrust commands as action outputs, a Proximal Policy Optimization (PPO)-based controller is trained to achieve stable and robust position tracking and attitude stabilization, serving as the reliable actuator for high-level cooperative decision-making.
+
+Third, a hierarchical framework combining Multi-Agent Proximal Policy Optimization (MAPPO) and Jump-Start Reinforcement Learning (JSRL) is proposed for the multi-pursuer cooperative pursuit problem. The high-level policy is trained under the Centralized Training with Decentralized Execution (CTDE) paradigm. An Artificial Potential Field (APF) guide policy is introduced to facilitate early exploration, with a curriculum-based decay mechanism enabling the policy to gradually become independent of guidance.
+
+Fourth, a Goal-oriented Encirclement Reward Design (GERD) incorporating global encirclement error, local angular uniformity, and collision penalties is formulated. Ablation studies are conducted to verify the necessity of the JSRL mechanism, the effect of the guide decay slope parameter, and the scalability of the algorithm across different pursuer counts ($N=3\sim6$).
+
+Experimental results demonstrate that the proposed method achieves approximately 0.30 evaluation success rate after around 200k training steps in the $N=3$ baseline scenario, significantly outperforming the no-guidance baseline (near-zero success rate). Performance further improves as the number of pursuers increases, validating the scalability of the framework. Ablation experiments identify $k_s=2.0$ as the optimal decay slope, with both faster ($k_s=3.0$) and slower ($k_s=0.8$) decay degrading final performance.
+
+\textbf{Keywords:} multi-agent reinforcement learning; pursuit-evasion game; MAPPO; jump-start reinforcement learning; underwater robots; cooperative pursuit 

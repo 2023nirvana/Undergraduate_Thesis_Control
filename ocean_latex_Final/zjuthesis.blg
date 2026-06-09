@@ -1,0 +1,19 @@
+[0] Config.pm:307> INFO - This is Biber 2.17
+[0] Config.pm:310> INFO - Logfile is 'zjuthesis.blg'
+[39] biber:340> INFO - === Tue May  5, 2026, 21:26:53
+[48] Biber.pm:418> INFO - Reading 'zjuthesis.bcf'
+[96] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[99] Biber.pm:972> INFO - Found 39 citekeys in bib section 1
+[99] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[108] Biber.pm:4383> INFO - Processing section 1
+[114] Biber.pm:4574> INFO - Looking for bibtex file 'body/ref.bib' for section 1
+[118] bibtex.pm:1713> INFO - LaTeX decoding ...
+[196] bibtex.pm:1518> INFO - Found BibTeX data source 'body/ref.bib'
+[541] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[542] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[542] Biber.pm:4203> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[542] Biber.pm:4209> INFO - No sort tailoring available for locale 'en-US'
+[558] bbl.pm:654> INFO - Writing 'zjuthesis.bbl' with encoding 'UTF-8'
+[593] bbl.pm:757> INFO - Output to zjuthesis.bbl
+[593] Biber.pm:130> WARN - BibTeX subsystem: /tmp/biber_tmp_UgKQ/e800e2552f53b910154f366d4c3730d7_38315.utf8, line 871, warning: 5 characters of junk seen at toplevel
+[593] Biber.pm:132> INFO - WARNINGS: 1

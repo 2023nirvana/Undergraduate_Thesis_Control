@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "ckpt": "checkpoints/marl_n3_ring_bc_resume/best.pth",
+    "low_ckpt": "low_near/v5_direct_thrust/checkpoints/best.pth",
+    "checkpoint_total_steps": 378880,
+    "checkpoint_best_eval_sr": 0.45,
+    "curriculum_progress": 0.18944,
+    "episodes_per_policy": 1
+  },
+  "learned": {
+    "episodes": 1,
+    "success_rate": 0.0,
+    "mean_high_steps": 300.0,
+    "mean_reward": 355.393185377121,
+    "mean_final_min_dist": 2.1573526728889645,
+    "mean_final_mean_dist": 3.216204886222112,
+    "mean_final_n_in_ring": 3.0,
+    "mean_final_angle_err": 2.0288612842559814,
+    "mean_final_uniformity": 0.5269735381982265,
+    "seeds": [
+      12000
+    ]
+  },
+  "ring": {
+    "episodes": 1,
+    "success_rate": 1.0,
+    "mean_high_steps": 137.0,
+    "mean_reward": 210.55603313446045,
+    "mean_final_min_dist": 2.8463428673654247,
+    "mean_final_mean_dist": 3.667822795690519,
+    "mean_final_n_in_ring": 3.0,
+    "mean_final_angle_err": 0.9914880394935608,
+    "mean_final_uniformity": 0.76702543572814,
+    "seeds": [
+      12000
+    ]
+  }
+}

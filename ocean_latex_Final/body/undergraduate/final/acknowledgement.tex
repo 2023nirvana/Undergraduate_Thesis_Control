@@ -1,0 +1,22 @@
+
+\newcounter{aaa}
+\setcounter{aaa}{\value{page}}
+
+\newpage
+\thispagestyle{empty}  % 当前页无页眉页脚
+\mbox{}  % 插入一个空盒子确保页面是真的存在
+\newpage
+
+\setcounter{page}{\value{aaa}}  % 恢复页码
+\stepcounter{page}  % 递增页码以继续文档
+\begin{center}
+    \bfseries \zihao{3} 致~谢
+\end{center}
+这里要写致谢11
+
+\begin{flushright}
+\textbf{}
+
+\textbf{}
+\end{flushright}
+

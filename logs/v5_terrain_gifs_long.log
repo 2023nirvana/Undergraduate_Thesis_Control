@@ -1,0 +1,145 @@
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+  [default] ep= 0 steps= 25 success=True coll=False oob=False
+  [default] ep= 1 steps= 31 success=True coll=False oob=False
+  [default] ep= 2 steps= 12 success=True coll=False oob=False
+  [default] ep= 3 steps=103 success=True coll=False oob=False
+  [default] ep= 4 steps= 24 success=True coll=False oob=False
+  [default] ep= 5 steps= 25 success=True coll=False oob=False
+  [default] ep= 6 steps=  9 success=True coll=False oob=False
+  [default] ep= 7 steps=121 success=False coll=False oob=False
+  [default] ep= 8 steps= 33 success=True coll=False oob=False
+  [default] ep= 9 steps= 18 success=True coll=False oob=False
+  [default] ep=10 steps=  9 success=True coll=False oob=False
+  [default] ep=11 steps= 33 success=True coll=False oob=False
+  [default] ep=12 steps= 42 success=True coll=False oob=False
+  [default] ep=13 steps= 26 success=True coll=False oob=False
+  [default] ep=14 steps= 27 success=True coll=False oob=False
+  >>> picked: SUCCESS(long) steps=103
+Generating GIF: 103 frames, skip=2, fps=15
+  Rendering 52 frames...
+    Frame 1/52
+    Frame 1/52
+    Frame 51/52
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_default_hard.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_default_hard_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_default_hard.gif
+
+  [open] ep= 0 steps=121 success=False coll=False oob=False
+  [open] ep= 1 steps= 28 success=True coll=False oob=False
+  [open] ep= 2 steps= 11 success=True coll=False oob=False
+  [open] ep= 3 steps=121 success=False coll=False oob=False
+  [open] ep= 4 steps=121 success=False coll=False oob=False
+  [open] ep= 5 steps= 13 success=True coll=False oob=False
+  [open] ep= 6 steps= 31 success=True coll=False oob=False
+  [open] ep= 7 steps=121 success=False coll=False oob=False
+  [open] ep= 8 steps= 10 success=True coll=False oob=False
+  [open] ep= 9 steps=  9 success=True coll=False oob=False
+  [open] ep=10 steps=  9 success=True coll=False oob=False
+  [open] ep=11 steps=121 success=False coll=False oob=False
+  [open] ep=12 steps=121 success=False coll=False oob=False
+  [open] ep=13 steps= 41 success=True coll=False oob=False
+  [open] ep=14 steps=121 success=False coll=False oob=False
+  >>> picked: SUCCESS(long) steps=41
+Generating GIF: 41 frames, skip=2, fps=15
+  Rendering 21 frames...
+    Frame 1/21
+    Frame 1/21
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_open_hard.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_open_hard_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_open_hard.gif
+
+  [corridor] ep= 0 steps=  8 success=True coll=False oob=False
+  [corridor] ep= 1 steps= 27 success=True coll=False oob=False
+  [corridor] ep= 2 steps=121 success=False coll=False oob=False
+  [corridor] ep= 3 steps=121 success=False coll=False oob=False
+  [corridor] ep= 4 steps= 34 success=True coll=False oob=False
+  [corridor] ep= 5 steps= 38 success=True coll=False oob=False
+  [corridor] ep= 6 steps= 70 success=True coll=False oob=False
+  [corridor] ep= 7 steps=103 success=True coll=False oob=False
+  [corridor] ep= 8 steps= 77 success=True coll=False oob=False
+  [corridor] ep= 9 steps=121 success=False coll=False oob=False
+  [corridor] ep=10 steps=  9 success=True coll=False oob=False
+  [corridor] ep=11 steps= 13 success=True coll=False oob=False
+  [corridor] ep=12 steps=121 success=False coll=False oob=False
+  [corridor] ep=13 steps=112 success=True coll=False oob=False
+  [corridor] ep=14 steps= 30 success=True coll=False oob=False
+  >>> picked: SUCCESS(long) steps=112
+Generating GIF: 112 frames, skip=2, fps=15
+  Rendering 57 frames...
+    Frame 1/57
+    Frame 1/57
+    Frame 51/57
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_corridor_hard.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_corridor_hard_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_corridor_hard.gif
+
+  [random] ep= 0 steps=100 success=True coll=False oob=False
+  [random] ep= 1 steps= 33 success=True coll=False oob=False
+  [random] ep= 2 steps= 11 success=True coll=False oob=False
+  [random] ep= 3 steps=120 success=True coll=False oob=False
+  [random] ep= 4 steps= 43 success=True coll=False oob=False
+  [random] ep= 5 steps= 76 success=True coll=False oob=False
+  [random] ep= 6 steps= 46 success=True coll=False oob=False
+  [random] ep= 7 steps= 20 success=True coll=False oob=False
+  [random] ep= 8 steps= 56 success=True coll=False oob=False
+  [random] ep= 9 steps= 13 success=True coll=False oob=False
+  [random] ep=10 steps= 41 success=True coll=False oob=False
+  [random] ep=11 steps= 53 success=True coll=False oob=False
+  [random] ep=12 steps= 34 success=True coll=False oob=False
+  [random] ep=13 steps= 36 success=True coll=False oob=False
+  [random] ep=14 steps= 27 success=True coll=False oob=False
+  >>> picked: SUCCESS(long) steps=120
+Generating GIF: 120 frames, skip=2, fps=15
+  Rendering 61 frames...
+    Frame 1/61
+    Frame 1/61
+    Frame 51/61
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_random_hard.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_random_hard_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_random_hard.gif
+
+  [maze] ep= 0 steps= 13 success=True coll=False oob=False
+  [maze] ep= 1 steps=108 success=True coll=False oob=False
+  [maze] ep= 2 steps= 36 success=True coll=False oob=False
+  [maze] ep= 3 steps= 66 success=True coll=False oob=False
+  [maze] ep= 4 steps= 13 success=True coll=False oob=False
+  [maze] ep= 5 steps= 14 success=True coll=False oob=False
+  [maze] ep= 6 steps= 79 success=True coll=False oob=False
+  [maze] ep= 7 steps=113 success=True coll=False oob=False
+  [maze] ep= 8 steps= 10 success=True coll=False oob=False
+  [maze] ep= 9 steps= 10 success=True coll=False oob=False
+  [maze] ep=10 steps=  9 success=True coll=False oob=False
+  [maze] ep=11 steps= 34 success=True coll=False oob=False
+  [maze] ep=12 steps= 72 success=True coll=False oob=False
+  [maze] ep=13 steps= 22 success=True coll=False oob=False
+  [maze] ep=14 steps= 23 success=True coll=False oob=False
+  >>> picked: SUCCESS(long) steps=113
+Generating GIF: 113 frames, skip=2, fps=15
+  Rendering 57 frames...
+    Frame 1/57
+    Frame 1/57
+    Frame 51/57
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_maze_hard.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_maze_hard_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB_long/v5_td3bc_B_maze_hard.gif
+

@@ -1,0 +1,4 @@
+[JSRL] enabled: rho0=0.5, ks=3.0, jsrl_episodes=10000
+[upd   321 step   328704] sr=0.33 rew=-400.92 ring=1.17 ang_err=3.31 ep_len=255.0 uni=0.28 a_loss=0.2895 c_loss=8.5858 ent=1.841 kl=0.0109 bc=0.8512 guide=0.50 (25s)
+  [eval] sr=0.00 ep_len=300.0 uni=0.17
+DONE. best_eval_sr=0.30

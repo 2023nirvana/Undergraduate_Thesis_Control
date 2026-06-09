@@ -1,0 +1,18 @@
+% TBD placeholder. Run scripts/run_phase3_multiagent.py and overwrite this file.
+% Multi-AUV scaling: M \in {2, 3, 4} at d_comm = 60 m, \bar w = 1.
+\begin{table}[htbp]
+\centering\small
+\caption{多 AUV 规模扩展实验（占位，实验运行后替换）。$d_{\rm comm}=60\,\mathrm m$，$\bar w=1$，每格 3 seed。$M=2$ 列复用第\,5\,章主表；$M=3,4$ 列待运行。}
+\label{tab:p3-multiagent}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X|ccc|ccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{idu} & \multicolumn{3}{c|}{crash} & \multicolumn{3}{c}{$\overline\lambda_2$} \\
+配置 & $M=2$ & $M=3$ & $M=4$ & $M=2$ & $M=3$ & $M=4$ & $M=2$ & $M=3$ & $M=4$ \\
+\midrule
+LAC-Robust（无 CALF）       & 16.5 & TBD & TBD & 0.7 & TBD & TBD & 0.16 & TBD & TBD \\
+\textbf{LAC-Comm（含 CALF）} & 24.4 & TBD & TBD & 8.3 & TBD & TBD & 0.24 & TBD & TBD \\
+\bottomrule
+\end{tabularx}
+\end{table}

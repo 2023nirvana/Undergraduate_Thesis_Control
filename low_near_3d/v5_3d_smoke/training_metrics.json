@@ -1,0 +1,38 @@
+[
+  {
+    "update": 1,
+    "steps": 4096,
+    "train_mean_reward": -0.25670585504033566,
+    "train_loss": 150.58807158470154,
+    "train_success_rate": 0.0,
+    "eval_mean_reward": NaN,
+    "eval_success_rate": NaN
+  },
+  {
+    "update": 2,
+    "steps": 8192,
+    "train_mean_reward": -0.25578725323574886,
+    "train_loss": 120.25067120790482,
+    "train_success_rate": 0.0,
+    "eval_mean_reward": -353.32102089169314,
+    "eval_success_rate": 0.0
+  },
+  {
+    "update": 3,
+    "steps": 12288,
+    "train_mean_reward": -0.2586638441592822,
+    "train_loss": 89.35008829832077,
+    "train_success_rate": 0.0,
+    "eval_mean_reward": -427.35133759209566,
+    "eval_success_rate": 0.0
+  },
+  {
+    "update": 4,
+    "steps": 16384,
+    "train_mean_reward": -0.24370540698283044,
+    "train_loss": 73.70851254463196,
+    "train_success_rate": 0.0,
+    "eval_mean_reward": -344.7962926364654,
+    "eval_success_rate": 0.0
+  }
+]

@@ -1,0 +1,107 @@
+\contentsline {section}{\numberline {1}绪论}{1}{section.0.0.1}%
+\contentsline {subsection}{\numberline {1.1}研究背景与意义}{1}{subsection.0.0.1.1}%
+\contentsline {subsubsection}{\numberline {1.1.1}复杂海洋动态环境对水下机器人的挑战}{1}{subsubsection.0.0.1.1.1}%
+\contentsline {subsubsection}{\numberline {1.1.2}水声协同受限与系统稳定性增强的迫切性}{1}{subsubsection.0.0.1.1.2}%
+\contentsline {subsection}{\numberline {1.2}相关工作}{2}{subsection.0.0.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}水下多AUV协同控制的主要方法}{2}{subsubsection.0.0.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}深度强化学习在水下控制中的应用}{3}{subsubsection.0.0.1.2.2}%
+\contentsline {subsubsection}{\numberline {1.2.3}多智能体强化学习与协同控制}{4}{subsubsection.0.0.1.2.3}%
+\contentsline {subsubsection}{\numberline {1.2.4}Lyapunov 稳定性保障方法的研究进展}{5}{subsubsection.0.0.1.2.4}%
+\contentsline {subsection}{\numberline {1.3}主要研究内容与创新点}{7}{subsection.0.0.1.3}%
+\contentsline {subsection}{\numberline {1.4}论文组织结构}{8}{subsection.0.0.1.4}%
+\contentsline {section}{\numberline {2}系统建模与理论基础}{9}{section.0.0.2}%
+\contentsline {subsection}{\numberline {2.1}协同数据采集系统与 AUV 运动学建模}{10}{subsection.0.0.2.1}%
+\contentsline {subsection}{\numberline {2.2}海洋动态环境与扰动建模}{11}{subsection.0.0.2.2}%
+\contentsline {subsection}{\numberline {2.3}水声通信与协同拓扑建模}{12}{subsection.0.0.2.3}%
+\contentsline {paragraph}{路径损耗与信道容量。}{12}{paragraph*.6}%
+\contentsline {paragraph}{时变拓扑与代数连通度。}{13}{paragraph*.7}%
+\contentsline {subsection}{\numberline {2.4}受约束马尔科夫决策过程}{13}{subsection.0.0.2.4}%
+\contentsline {paragraph}{CMDP 元组。}{13}{paragraph*.8}%
+\contentsline {paragraph}{状态空间。}{14}{paragraph*.9}%
+\contentsline {paragraph}{动作空间。}{14}{paragraph*.10}%
+\contentsline {paragraph}{转移核与初始分布。}{14}{paragraph*.11}%
+\contentsline {paragraph}{奖励与代价。}{14}{paragraph*.12}%
+\contentsline {paragraph}{折扣回报与折扣占据测度。}{15}{paragraph*.13}%
+\contentsline {paragraph}{CMDP 优化目标。}{15}{paragraph*.14}%
+\contentsline {subsection}{\numberline {2.5}实验协议与可复现性约定}{15}{subsection.0.0.2.5}%
+\contentsline {subsection}{\numberline {2.6}Lyapunov 稳定性与神经候选函数}{16}{subsection.0.0.2.6}%
+\contentsline {paragraph}{Lyapunov 稳定性的经典定义。}{16}{paragraph*.15}%
+\contentsline {paragraph}{Lyapunov 第二方法（直接法）。}{17}{paragraph*.16}%
+\contentsline {paragraph}{离散时间形式。}{17}{paragraph*.17}%
+\contentsline {paragraph}{随机闭环下的均值代价稳定性。}{17}{paragraph*.18}%
+\contentsline {paragraph}{神经候选 Lyapunov 函数。}{18}{paragraph*.19}%
+\contentsline {paragraph}{采样级 Lyapunov 下降条件。}{19}{paragraph*.20}%
+\contentsline {paragraph}{稳定性约束 Actor--Critic 更新。}{19}{paragraph*.21}%
+\contentsline {paragraph}{障碍 Lyapunov 函数（BLF）。}{21}{paragraph*.22}%
+\contentsline {paragraph}{预设性能控制（PPC）。}{22}{paragraph*.23}%
+\contentsline {subsection}{\numberline {2.7}本章小结}{23}{subsection.0.0.2.7}%
+\contentsline {section}{\numberline {3}基于分段 Lyapunov-Actor-Critic 的安全协同控制算法}{24}{section.0.0.3}%
+\contentsline {subsection}{\numberline {3.1}问题分析}{24}{subsection.0.0.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}单平衡点稳定性约束的适用前提}{24}{subsubsection.0.0.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}多目标切换下的结构性失效}{25}{subsubsection.0.0.3.1.2}%
+\contentsline {subsection}{\numberline {3.2}理论推导}{26}{subsection.0.0.3.2}%
+\contentsline {subsection}{\numberline {3.3}算法实现}{29}{subsection.0.0.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}目标访问过程与段边界定义}{36}{subsubsection.0.0.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}与单平衡点约束方法的逐项差异}{36}{subsubsection.0.0.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}网络结构与训练超参数}{36}{subsubsection.0.0.3.3.3}%
+\contentsline {subsection}{\numberline {3.4}实验分析}{37}{subsection.0.0.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}训练过程诊断：任务量、约束量与损失量的同步解释}{41}{subsubsection.0.0.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}失败基线的含义}{45}{subsubsection.0.0.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}与启发式路径规划和层级 RL 的关系}{46}{subsubsection.0.0.3.4.3}%
+\contentsline {subsection}{\numberline {3.5}本章小结}{47}{subsection.0.0.3.5}%
+\contentsline {section}{\numberline {4}面向未知海洋扰动的鲁棒 Lyapunov 强化学习方法}{48}{section.0.0.4}%
+\contentsline {subsection}{\numberline {4.1}问题分析}{48}{subsection.0.0.4.1}%
+\contentsline {subsubsection}{\numberline {4.1.1}三类物理扰动}{48}{subsubsection.0.0.4.1.1}%
+\contentsline {subsection}{\numberline {4.2}理论推导}{49}{subsection.0.0.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}EALF：环境感知 Lyapunov 滤波}{49}{subsubsection.0.0.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}PPC：规定性能包络}{50}{subsubsection.0.0.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}BLF：状态级正不变安全集}{50}{subsubsection.0.0.4.2.3}%
+\contentsline {subsection}{\numberline {4.3}算法实现}{51}{subsection.0.0.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}三模块接口与代价合成}{51}{subsubsection.0.0.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}主定理与四项性能保证}{52}{subsubsection.0.0.4.3.2}%
+\contentsline {subsection}{\numberline {4.4}实验分析}{53}{subsection.0.0.4.4}%
+\contentsline {subsubsection}{\numberline {4.4.1}系统级整体鲁棒性能}{53}{subsubsection.0.0.4.4.1}%
+\contentsline {paragraph}{实验环境与整体评估。}{53}{paragraph*.41}%
+\contentsline {paragraph}{极限测试：OOD泛化与时变扰动。}{56}{paragraph*.46}%
+\contentsline {subsubsection}{\numberline {4.4.2}模块机制提取与归因验证}{56}{subsubsection.0.0.4.4.2}%
+\contentsline {paragraph}{模块内部状态诊断。}{56}{paragraph*.50}%
+\contentsline {paragraph}{扰动源解耦与归因。}{59}{paragraph*.55}%
+\contentsline {paragraph}{理论预言的定量实测比对。}{61}{paragraph*.58}%
+\contentsline {subsubsection}{\numberline {4.4.3}工程局限性与综合探讨}{62}{subsubsection.0.0.4.4.3}%
+\contentsline {paragraph}{多维指标权衡。}{62}{paragraph*.61}%
+\contentsline {paragraph}{典型失败模式。}{62}{paragraph*.64}%
+\contentsline {paragraph}{超参数敏感规律。}{65}{paragraph*.66}%
+\contentsline {paragraph}{统计误差与解读边界。}{67}{paragraph*.68}%
+\contentsline {subsection}{\numberline {4.5}本章小结}{67}{subsection.0.0.4.5}%
+\contentsline {section}{\numberline {5}基于通信感知 Lyapunov 的跨层协同优化框架}{67}{section.0.0.5}%
+\contentsline {subsection}{\numberline {5.1}问题分析}{68}{subsection.0.0.5.1}%
+\contentsline {subsubsection}{\numberline {5.1.1}Thorp--Shannon 水声信道}{68}{subsubsection.0.0.5.1.1}%
+\contentsline {subsubsection}{\numberline {5.1.2}通信图与 Fiedler 特征值}{68}{subsubsection.0.0.5.1.2}%
+\contentsline {subsection}{\numberline {5.2}理论推导}{69}{subsection.0.0.5.2}%
+\contentsline {subsubsection}{\numberline {5.2.1}通信退化如何进入稳定性界}{69}{subsubsection.0.0.5.2.1}%
+\contentsline {subsection}{\numberline {5.3}算法实现}{70}{subsection.0.0.5.3}%
+\contentsline {subsubsection}{\numberline {5.3.1}CALF 的 Q/F/I/O 四段式接口}{70}{subsubsection.0.0.5.3.1}%
+\contentsline {subsubsection}{\numberline {5.3.2}与 Robust-LAC 网络的零冲突实现}{71}{subsubsection.0.0.5.3.2}%
+\contentsline {subsection}{\numberline {5.4}实验分析}{73}{subsection.0.0.5.4}%
+\contentsline {subsubsection}{\numberline {5.4.1}通信实验设计}{73}{subsubsection.0.0.5.4.1}%
+\contentsline {subsubsection}{\numberline {5.4.2}训练过程中的连通性变化}{73}{subsubsection.0.0.5.4.2}%
+\contentsline {subsubsection}{\numberline {5.4.3}主结果：扰动强度与通信距离二维扫描}{74}{subsubsection.0.0.5.4.3}%
+\contentsline {subsubsection}{\numberline {5.4.4}CALF 消融与局限性}{75}{subsubsection.0.0.5.4.4}%
+\contentsline {subsubsection}{\numberline {5.4.5}二维扫描结果的解释}{75}{subsubsection.0.0.5.4.5}%
+\contentsline {subsubsection}{\numberline {5.4.6}通信连通与局部安全的折中}{76}{subsubsection.0.0.5.4.6}%
+\contentsline {subsubsection}{\numberline {5.4.7}与传统通信调度方法的区别}{77}{subsubsection.0.0.5.4.7}%
+\contentsline {subsubsection}{\numberline {5.4.8}CALF 的部署准则与边界条件}{77}{subsubsection.0.0.5.4.8}%
+\contentsline {subsection}{\numberline {5.5}本章小结}{78}{subsection.0.0.5.5}%
+\contentsline {section}{\numberline {6}总结与展望}{79}{section.0.0.6}%
+\contentsline {subsection}{\numberline {6.1}研究工作总结}{79}{subsection.0.0.6.1}%
+\contentsline {subsection}{\numberline {6.2}主要创新点}{80}{subsection.0.0.6.2}%
+\contentsline {subsection}{\numberline {6.3}理论与实验闭环分析}{81}{subsection.0.0.6.3}%
+\contentsline {subsection}{\numberline {6.4}工程部署建议}{81}{subsection.0.0.6.4}%
+\contentsline {subsection}{\numberline {6.5}局限性与未来研究方向}{82}{subsection.0.0.6.5}%
+\contentsline {chapter}{\zihao {-4}\heiti 参考文献}{84}{Item.37}%
+\contentsline {section}{附录}{87}{section*.76}%
+\contentsline {subsection}{\numberline {A}一个附录}{87}{subsection.0.0.7.1}%
+\contentsline {subsection}{\numberline {B}另一个附录}{87}{subsection.0.0.7.2}%
+\contentsline {section}{作者简历}{89}{section*.78}%
+\contentsline {section}{本科生毕业论文（设计）任务书}{91}{section*.79}%
+\contentsline {section}{本科生毕业论文（设计）考核}{93}{section*.80}%

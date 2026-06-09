@@ -1,0 +1,84 @@
+{
+  "args": {
+    "episodes": 20,
+    "device": "cpu",
+    "ckpts": [
+      "v5_td3bc_B"
+    ],
+    "ckpt_tag": "best",
+    "terrains": [
+      "default",
+      "open",
+      "corridor",
+      "random",
+      "maze"
+    ],
+    "low_level_ckpt": "low_near/v5_direct_thrust/checkpoints/best.pth",
+    "world_size": 30.0,
+    "catch_radius": 1.0,
+    "subgoal_range": 0.7,
+    "low_steps": 50,
+    "max_steps": 6000,
+    "evader_mode": "medium",
+    "v_max_pursuer": 0.65,
+    "a_max_pursuer": 0.5,
+    "v_max_evader": 0.85,
+    "a_max_evader": 0.25,
+    "seed": 42,
+    "output": "evaluation/v5_terrain_results_td3bcB.json"
+  },
+  "results": {
+    "v5_td3bc_B": {
+      "default": {
+        "mean_reward": 256.4707777977321,
+        "std_reward": 42.771706885284416,
+        "success_rate": 0.95,
+        "mean_steps": 34.85,
+        "mean_cap_steps": 30.36842105263158,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.05,
+        "n_episodes": 20
+      },
+      "open": {
+        "mean_reward": 259.5938893490486,
+        "std_reward": 23.744619875378017,
+        "success_rate": 0.5,
+        "mean_steps": 70.15,
+        "mean_cap_steps": 20.3,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 20
+      },
+      "corridor": {
+        "mean_reward": 168.6407850367462,
+        "std_reward": 173.23767177084662,
+        "success_rate": 0.7,
+        "mean_steps": 74.35,
+        "mean_cap_steps": 54.785714285714285,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.25,
+        "n_episodes": 20
+      },
+      "random": {
+        "mean_reward": 261.0533848356132,
+        "std_reward": 37.19570758527918,
+        "success_rate": 1.0,
+        "mean_steps": 42.45,
+        "mean_cap_steps": 42.45,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 20
+      },
+      "maze": {
+        "mean_reward": 243.56243292010723,
+        "std_reward": 25.81989860240664,
+        "success_rate": 1.0,
+        "mean_steps": 38.6,
+        "mean_cap_steps": 38.6,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.05,
+        "n_episodes": 20
+      }
+    }
+  }
+}

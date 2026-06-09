@@ -1,0 +1,115 @@
+
+\chapter{低层运动控制策略}
+
+\section{引言}
+
+分层强化学习框架中，低层控制策略负责将高层输出的目标位置（子目标）转化为AUV的实际推力指令，实现精确、鲁棒的目标追踪与姿态稳定。低层策略的质量直接决定高层协同决策的可执行性：若低层无法稳定跟踪目标，高层规划的子目标序列将无法正确落实，协同行为也会因此崩溃。
+
+本章介绍低层运动控制策略的设计与训练，包括观测空间与动作空间的设计、奖励函数的构造，以及基于近端策略优化（PPO）算法的训练方法。
+
+\section{观测空间与动作空间设计}
+
+\subsection{低层观测空间}
+
+低层控制器的输入观测向量$\boldsymbol{o}_\text{low} \in \mathbb{R}^8$包含AUV完成目标追踪所需的相对运动信息，具体组成如下：
+
+\begin{itemize}
+    \item \textbf{相对位置}（3维）：目标位置与当前AUV位置之差，在机体坐标系下表示，即$\Delta\boldsymbol{p} = \boldsymbol{R}_n^b(\boldsymbol{p}_\text{goal} - \boldsymbol{p}_\text{current})$。将世界系相对位置投影到机体系有助于控制器直接利用机体轴向信息，减少姿态变化对观测的影响；
+    \item \textbf{线速度}（3维）：机体系下的当前线速度$(u, v, w)$，用于速度反馈控制；
+    \item \textbf{姿态角}（2维）：横滚角$\phi$与俯仰角$\theta$的正余弦编码，提供姿态信息以辅助稳定控制。
+\end{itemize}
+
+\subsection{动作空间}
+
+低层控制器输出直接推力指令$\boldsymbol{a}_\text{low} \in [-1, 1]^8$，经过缩放后映射为AUV推进系统的实际推力。8维动作对应AUV的3轴平移推力、3轴旋转推力矩以及2个辅助控制通道，覆盖全部六自由度运动。采用直接推力作为动作空间（DirectThrust）而非速度或加速度指令，有利于避免嵌套控制回路带来的额外延迟，使策略能够更直接地利用AUV的动力响应特性。
+
+\section{奖励函数}
+
+低层奖励函数$r_\text{low}$设计以位置追踪误差为核心，辅以姿态稳定和平稳性惩罚：
+
+\begin{equation}
+    r_\text{low} = r_\text{pos} + r_\text{att} + r_\text{smooth}
+\end{equation}
+
+\textbf{位置追踪奖励}：
+\begin{equation}
+    r_\text{pos} = -\alpha_p \|\boldsymbol{p}_\text{goal} - \boldsymbol{p}_\text{current}\|_2
+\end{equation}
+对目标位置与当前位置之间的欧式距离施加线性惩罚，驱使AUV向目标运动。当距离足够小时（$\|\cdot\|_2 < d_\text{reach}$），额外给予到达奖励$r_\text{reach}$。
+
+\textbf{姿态稳定奖励}：
+\begin{equation}
+    r_\text{att} = -\alpha_a (\phi^2 + \theta^2)
+\end{equation}
+对横滚角和俯仰角的偏离进行惩罚，促进水平姿态稳定，避免无效的旋转运动。
+
+\textbf{动作平滑惩罚}：
+\begin{equation}
+    r_\text{smooth} = -\alpha_s \|\boldsymbol{a}_t - \boldsymbol{a}_{t-1}\|_2^2
+\end{equation}
+对相邻时步动作的突变量施加惩罚，减少推力抖动，延长推进器寿命，并提升策略的可物理实现性。
+
+\section{近端策略优化（PPO）训练}
+
+\subsection{PPO算法基本原理}
+
+近端策略优化（Proximal Policy Optimization，PPO）\cite{schulman2017ppo}是当前最广泛使用的策略梯度算法之一，其核心思想是通过截断比率约束策略更新步长，防止策略更新过大导致训练崩溃。
+
+PPO的目标函数为：
+\begin{equation}
+    L^\text{CLIP}(\theta) = \mathbb{E}_t\left[\min\left(r_t(\theta)\hat{A}_t,\; \text{clip}(r_t(\theta),\, 1-\epsilon,\, 1+\epsilon)\hat{A}_t\right)\right]
+    \label{eq:ppo}
+\end{equation}
+其中$r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_\text{old}}(a_t|s_t)}$为新旧策略的概率比，$\hat{A}_t$为广义优势估计（GAE），$\epsilon$为截断超参数（通常取$0.2$）。通过截断操作，PPO限制了单次更新的策略变化幅度，在数据利用率与训练稳定性之间取得良好平衡。
+
+广义优势估计（GAE）\cite{schulman2015gae}定义为：
+\begin{equation}
+    \hat{A}_t = \sum_{l=0}^{T-t} (\gamma\lambda)^l \delta_{t+l}, \quad \delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)
+\end{equation}
+其中$\lambda \in [0,1]$为GAE参数，控制方差-偏差权衡；$\gamma$为折扣因子；$V(\cdot)$为值函数。
+
+\subsection{网络结构}
+
+低层控制器采用多层感知机（MLP）结构，Actor网络和Critic网络各自独立，均由两个隐藏层（各64个神经元）组成，激活函数为Tanh：
+
+\begin{equation}
+    \pi_\theta(a|o) = \mathcal{N}(\mu_\theta(o),\, \sigma^2\boldsymbol{I})
+\end{equation}
+其中均值$\mu_\theta(o)$由MLP输出，标准差$\sigma$为可学习参数向量（与状态无关）。Actor输出连续动作分布，通过采样获得推力指令，并经过$\tanh$压缩至$[-1, 1]$范围。
+
+\subsection{训练超参数}
+
+低层策略训练的主要超参数如\autoref{tab:low-level-hp}所示：
+
+\begin{table}[ht]
+    \centering
+    \caption{低层PPO训练超参数}
+    \label{tab:low-level-hp}
+    \begin{tabularx}{\linewidth}{|c|c|X<{\centering}|}
+        \hline
+        超参数 & 数值 & 说明 \\ \hline
+        学习率 & $3\times10^{-4}$ & Actor与Critic共用 \\ \hline
+        折扣因子$\gamma$ & 0.99 & 长期奖励权重 \\ \hline
+        GAE参数$\lambda$ & 0.95 & 方差-偏差权衡 \\ \hline
+        截断参数$\epsilon$ & 0.2 & PPO截断比率 \\ \hline
+        回放步数 & 2048 & 每次收集步数 \\ \hline
+        PPO更新轮次 & 10 & 每批数据的更新轮数 \\ \hline
+        小批量大小 & 256 & 梯度下降批量 \\ \hline
+        熵系数 & 0.01 & 鼓励探索 \\ \hline
+        隐藏层维度 & (64, 64) & Actor/Critic网络宽度 \\ \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{训练环境}
+
+低层控制器在单AUV三维追踪仿真环境中独立训练。每个训练回合，随机初始化AUV位置与姿态以及目标点位置，目标点保持静止。当AUV到达目标点附近（$\|\Delta\boldsymbol{p}\| < d_\text{reach}$）或超出时间步限制时，回合结束。通过大量回合的交互训练，控制器逐步学会从任意初始状态稳定趋近目标点，并在接近目标时保持平稳姿态。
+
+\section{低层策略性能}
+
+训练完成的低层控制策略（模型保存于\texttt{low\_near/v5\_direct\_thrust/checkpoints/best.pth}）在多组测试场景中均表现出良好的目标追踪能力。实验测试表明：在随机初始化条件下，低层控制器能够在较短时间内（约$10\sim15$ s）从任意初始位置稳定到达指定目标点，且姿态维持水平稳定，横滚角和俯仰角偏差通常在$5°$以内。
+
+训练好的低层策略被"冻结"（参数不再更新），作为高层协同追逃框架中的执行器模块加载。高层策略输出子目标坐标，低层策略将其转化为实时推力指令，实现了高层决策与低层执行的解耦，大幅降低了整体策略学习的难度。
+
+\section{本章小结}
+
+本章设计并训练了基于直接推力动作空间的低层AUV运动控制策略。通过PPO算法在仿真环境中训练，低层控制器学习了在六自由度非线性水下动力学模型上的稳定目标追踪行为。经过"冻结"处理的低层策略将作为高层多智能体追逃框架的执行器模块，为第四章的协同策略学习提供基础支撑。

@@ -1,0 +1,60 @@
+{
+  "checkpoint": "/root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust/checkpoints/best.pth",
+  "per_group": [
+    {
+      "episodes": 30,
+      "mean_reward": 166.12857928179042,
+      "std_reward": 7.279320217884976,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09201354888003035,
+      "group_index": 0,
+      "base_seed": 10000
+    },
+    {
+      "episodes": 30,
+      "mean_reward": 168.53182694161396,
+      "std_reward": 9.176699398875192,
+      "success_rate": 1.0,
+      "mean_final_error": 0.0910521970457978,
+      "group_index": 1,
+      "base_seed": 11000
+    },
+    {
+      "episodes": 30,
+      "mean_reward": 167.49488947944474,
+      "std_reward": 8.851426111925623,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09265431443438038,
+      "group_index": 2,
+      "base_seed": 12000
+    },
+    {
+      "episodes": 30,
+      "mean_reward": 165.76434361118112,
+      "std_reward": 6.63313735016662,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09087537104944463,
+      "group_index": 3,
+      "base_seed": 13000
+    },
+    {
+      "episodes": 30,
+      "mean_reward": 167.57178251813374,
+      "std_reward": 9.20058825937824,
+      "success_rate": 1.0,
+      "mean_final_error": 0.09318699497341659,
+      "group_index": 4,
+      "base_seed": 14000
+    }
+  ],
+  "summary": {
+    "num_groups": 5,
+    "episodes_per_group": 30,
+    "success_rate_mean": 1.0,
+    "success_rate_std": 0.0,
+    "mean_reward_mean": 167.0982843664328,
+    "mean_reward_std": 1.015506407650011,
+    "mean_final_error_mean": 0.09195648527661394,
+    "mean_final_error_std": 0.0008934115601188216
+  }
+}

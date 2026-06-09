@@ -160,7 +160,15 @@ class PursuitEnvDirectThrust(PursuitEnvRealAUVFixed):
                  v_max_pursuer=0.65,
                  a_max_pursuer=0.5,
                  v_max_evader=None,
-                 a_max_evader=None):
+                 a_max_evader=None,
+                 current_enabled=None,
+                 current_type=None,
+                 current_speed_min=0.0,
+                 current_speed_max=0.0,
+                 current_random_direction=True,
+                 current_angle=0.0,
+                 current_variation_amplitude=None,
+                 current_variation_frequency=None):
         # 先调用父类 __init__ 完成所有初始化
         super().__init__(
             nn_policy=nn_policy, device=device,
@@ -191,4 +199,12 @@ class PursuitEnvDirectThrust(PursuitEnvRealAUVFixed):
             thrust_scale=thrust_scale,
             init_velocity_range=0.0,
             seed=seed,
+            current_enabled=current_enabled,
+            current_type=current_type,
+            current_speed_min=current_speed_min,
+            current_speed_max=current_speed_max,
+            current_random_direction=current_random_direction,
+            current_angle=current_angle,
+            current_variation_amplitude=current_variation_amplitude,
+            current_variation_frequency=current_variation_frequency,
         )

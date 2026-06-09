@@ -1,0 +1,426 @@
+\cleardoublepage
+
+\section{基于 MAPPO 与引导残差策略的多追一协同围捕}
+\label{sec:multi_agent}
+
+前两章分别完成了 AUV 低层运动控制器和一追一高层追逃策略的构建。低层控制器关注局部子目标到达，一追一策略关注单个追击者在复杂地形中的持续接近与捕获。然而，真实水下追逃任务往往并非单体追击问题。当逃避目标速度较高、机动空间较大或能够利用障碍物改变航向时，单个追击者即使具备较好的追踪能力，也只能从目标后方持续跟随，难以形成稳定捕获。从微分对策的 Apollonius 圆分析也可以得出同样的结论：在追击者速度劣势下，单体追击的可达占优区域受限，多追击者协同是弥补速度劣势的必要途径\cite{proposal_ref7,trans_ref42}。因此，本章将研究对象扩展为多个追击 AUV 对单个逃避目标的协同围捕。
+
+多追一任务的核心不只是缩短单个追击者与目标的距离，而是多个追击者需要在目标周围形成互补方位，使逃避者的可逃逸方向被逐步压缩。围捕、合围和包围控制问题在控制学界已有系统研究：基于距离的合围控制\cite{trans_ref13}、模型预测控制下的多无人机包围\cite{trans_ref14} 等方法证明了几何站位与动力学执行的耦合关系。在学习方法侧，深度强化学习已被用于多智能体围捕、避障与协同追击\cite{trans_ref17,trans_ref18,trans_ref21,trans_ref37}。本章在此基础上强调两点：一方面，追击者应当利用障碍物、狭窄区域和目标运动趋势形成战术位置；另一方面，策略仍需满足前文建立的 AUV 动力学约束，不能将高层决策简化为无物理意义的几何点移动。
+
+为利用目标运动趋势和局部地形信息，本文在多追一框架中加入目标短时外推、地形风险代价、环形槽位分配和残差策略学习。与完全端到端的地形预测网络相比，本文采用轻量级目标运动外推和槽位代价函数来表达地形与预测信息；这种实现更易于与 MAPPO\cite{trans_ref31} 和 JSRL\cite{trans_ref29} 结合，也便于在有限训练时间内获得稳定可视化结果。为此，本文在不改变低层控制器接口和环境动力学的前提下，采用集中训练分散执行（CTDE）框架\cite{trans_ref31,trans_ref32,cn_zhao2022mauv}，并引入环形槽位引导、地形预测引导以及引导残差策略\cite{gou2025policyguided}，以提高多智能体学习的样本效率和围捕成功率。
+
+在每个高层决策时刻，追击者首先构造局部观测和训练用全局状态；随后依据逃避者速度外推短时参考位置，并在该位置附近生成围捕槽位；槽位分配结果形成规则引导动作，与 MAPPO Actor 输出的学习动作按残差形式组合，最终由低层控制器执行。下游执行结果再通过环境反馈进入下一时刻观测。这样的组织方式把几何站位计算与神经网络策略修正分开处理：前者由可解释的代价函数和槽位分配完成，后者在此基础上学习对低层执行误差和局部观测偏差的补偿。
+
+\subsection{多追一协同围捕问题描述}
+
+设场景中包含 $N$ 个追击者和 1 个逃避者。第 $i$ 个追击者的位置、速度和航向分别记为 $p_i$、$v_i$ 和 $\psi_i$，逃避者对应状态记为 $p_e$、$v_e$ 和 $\psi_e$。环境中存在若干静态障碍物，障碍集合记为 $\mathcal{O}$。本文实验中采用 $N=3$，即三个追击 AUV 协同围捕一个逃避目标。追击者高层策略输出二维子目标偏移，随后由第三章训练得到的低层直接推力控制器将该子目标转换为连续推力控制，从而保证多追一阶段仍然继承前文的水下机器人动力学特点。
+
+与单体捕获不同，本章采用围捕条件作为主要成功判据。设期望围捕半径为 $d_c$，第 $i$ 个追击者到目标的距离为
+\begin{equation}
+    d_i=\|p_i-p_e\|_2 .
+\end{equation}
+若所有追击者均位于目标附近的围捕环上，则应满足
+\begin{equation}
+    |d_i-d_c|<\Delta d,\quad i=1,\dots,N .
+\end{equation}
+同时，追击者在目标周围的方位角需要尽可能均匀。令
+\begin{equation}
+    \alpha_i=\operatorname{atan2}(p_i^y-p_e^y,p_i^x-p_e^x),
+\end{equation}
+将 $\alpha_i$ 按逆时针排序后，相邻夹角记为 $\Delta\alpha_i$。理想围捕结构要求
+\begin{equation}
+    \Delta\alpha_i \approx \frac{2\pi}{N},\quad i=1,\dots,N .
+\end{equation}
+因此，多追一成功不是由某一个追击者单独进入捕获距离决定，而是由距离收敛和角度分布共同决定。该定义能够避免所有追击者从同一方向追逐目标的退化行为，更符合协同围捕任务的本质。
+
+\subsection{多智能体决策过程建模}
+
+本章将多追一围捕建模为部分可观测多智能体马尔可夫决策过程，可表示为
+\begin{equation}
+    \mathcal{M}=\langle \mathcal{I},\mathcal{S},\{\mathcal{O}_i\}_{i=1}^{N},\{\mathcal{A}_i\}_{i=1}^{N},P,\{R_i\}_{i=1}^{N},\gamma\rangle ,
+\end{equation}
+其中 $\mathcal{I}=\{1,\dots,N\}$ 为追击者集合，$\mathcal{S}$ 为全局状态空间，$\mathcal{O}_i$ 为第 $i$ 个追击者的局部观测空间，$\mathcal{A}_i$ 为高层连续动作空间，$P$ 为由 AUV 运动学、低层控制器、逃避者策略和障碍碰撞共同决定的状态转移函数，$R_i$ 为第 $i$ 个智能体的奖励函数，$\gamma$ 为折扣因子。
+
+全局状态 $s_t$ 包含所有追击者状态、逃避者状态、障碍物位置以及课程参数等信息，可写为
+\begin{equation}
+    s_t=\{x_1^t,\dots,x_N^t,x_e^t,\mathcal{O},c_t\},
+\end{equation}
+其中 $x_i^t$ 表示追击者的运动状态，$c_t$ 表示当前训练课程中的目标速度、初始距离等难度参数。全局状态仅在训练阶段提供给集中式价值函数，用于缓解局部观测下的价值估计偏差。
+
+执行阶段每个追击者只能获得自身局部观测。本文的局部观测主要由四部分组成：
+\begin{equation}
+    o_i^t=\left[x_i^t,\ p_e^t-p_i^t,\ v_e^t-v_i^t,\ \{p_j^t-p_i^t\}_{j\in\mathcal{N}_i},\ z_i^t\right],
+\end{equation}
+其中 $\mathcal{N}_i$ 为第 $i$ 个追击者观测到的邻近队友集合，$z_i^t$ 为局部地形与障碍感知信息。具体而言，$z_i^t$ 可包含局部障碍距离、可通行性风险、边界距离以及由短时目标预测得到的候选槽位信息。该设计对应水下多机器人通信受限的实际特点：每个 AUV 在执行时不需要完整全局地图和全部队友状态，而是依据相对目标、邻近队友和局部地形做出决策。
+
+高层动作 $a_i^t\in\mathbb{R}^2$ 表示追击者在局部平面内选择的子目标偏移，其幅值受限于子目标范围 $r_{\mathrm{sub}}$：
+\begin{equation}
+    \|a_i^t\|_2\le r_{\mathrm{sub}} .
+\end{equation}
+环境执行时，高层动作并不直接作为推进器控制量，而是交由本文低层直接推力控制器跟踪。每一个高层动作对应若干个低层控制步，这使得本章的多智能体策略既具有较低的决策维度，又不会脱离 AUV 的动力学执行约束。
+
+\subsection{围捕奖励设计}
+\label{subsec:ch5_reward}
+
+多追一围捕奖励需要同时解决两个问题：其一，终端成功事件较稀疏，随机策略很难在早期产生完整围捕；其二，单纯距离奖励会诱导追击者聚集在目标同侧，不能形成围捕角度。本文借鉴 GERD（Global Encirclement Reward Decomposition）思路\cite{gou2025policyguided}，将奖励按 episode 状态分情形给出：当所有追击者同时满足围捕条件时返回全局奖励 $R_{\mathrm{global}}$；当某个追击者已进入合围环但其他智能体仍在调整时，对该智能体返回局部奖励 $R_{\mathrm{local}}$；其余情况返回密集步奖励 $R^t_{\mathrm{step},i}$。图\,\ref{fig:ch5_reward_schematic}\,给出了奖励函数的几何含义与各分项的对应关系：左侧子图刻画 $N{=}3$ 追击者相对逃避者的空间布局，含围捕环 $d_c$、容差带 $\pm\Delta d$、理想等分角 $2\pi/N$ 与障碍代价，右侧子图按色块对照列出每一项奖励的解析形式。下文按此结构逐项介绍。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.62\textwidth,keepaspectratio]{figure/ch5_reward_schematic.png}
+    \caption{多追一协同围捕奖励函数的几何示意（$N{=}3$ 追击者—逃避者空间布局）。绿色虚线圆为围捕环 $d_c$，绿色点线为容差带 $\pm\Delta d$，紫色扇形表示理想等分角 $2\pi/N$，灰色五角星为期望槽位；红色径向箭头表示 $R_{\mathrm{app},i}$ 把 $P_2$ 推向围捕环，紫色切向箭头表示 $R_{\mathrm{ang},i}$ 把 $P_3$ 沿环滑向其槽位，蓝色合矢箭头表示 $R_f$ 的几何中心约束 $\sum_i(p_e-p_i)\to 0$，棕色虚线箭头表示安全代价 $c^{\mathrm{coll}}_i$。各色块与正文式\,\ref{eq:ch5_reward_total}\,中的对应分项一一对应。}
+    \label{fig:ch5_reward_schematic}
+\end{figure}
+
+整体奖励形式记为
+\begin{equation}
+    R_i^t=
+    \begin{cases}
+    R_{\mathrm{global}}, & \text{所有 agent 满足合围},\\
+    R_{\mathrm{local}}+w_3 c^{coll}_i, & \text{第 $i$ 个 agent 已合围},\\
+    -w_{\mathrm{oob}}, & \text{第 $i$ 个 agent 越界},\\
+    R^t_{\mathrm{step},i}, & \text{其他情形}.
+    \end{cases}
+    \label{eq:ch5_reward_total}
+\end{equation}
+其中默认权重 $R_{\mathrm{global}}{=}10$、$R_{\mathrm{local}}{=}5$、$w_{\mathrm{oob}}{=}20$。下面给出步奖励 $R^t_{\mathrm{step},i}$ 的具体定义。
+
+\textbf{(1) 形成奖励 $R_f$}：以所有追击者相对目标的位置向量之和的模衡量队形是否对称。理想合围时该向量趋于零：
+\begin{equation}
+    R_f=\exp\!\Big(-k_1\,\big\|\sum_{i=1}^{N}(p_e-p_i)\big\|\Big)-1,\quad k_1=0.5.
+\end{equation}
+$R_f\in[-1,0]$，仅当几何中心与目标重合时取最大值。
+
+\textbf{(2) 距离奖励 $R_d$}：让所有追击者距离都集中在合围半径 $d_c$ 附近：
+\begin{equation}
+    R_d=\exp\!\Big(-k_2\sum_{i=1}^{N}(d_i-d_c)^2\Big)-1,\quad k_2=0.3,\ d_c=3.0\,\mathrm{m}.
+\end{equation}
+$R_f$ 与 $R_d$ 共同构成共享步奖励 $R^t_{\mathrm{shared}}=w_1 R_f+w_2 R_d$，其中本文取 $w_1{=}w_2{=}1$。
+
+\textbf{(3) Per-agent 距离趋近 $R_{\mathrm{app},i}$}：共享奖励无法对单个 agent 提供个体梯度，因此再叠加一项每智能体距离误差变化
+\begin{equation}
+    R_{\mathrm{app},i}=\kappa_{\mathrm{app}}\big(|d_i^{t-1}-d_c|-|d_i^{t}-d_c|\big),\quad \kappa_{\mathrm{app}}=3.
+\end{equation}
+靠近 $d_c$ 时为正，远离时为负。
+
+\textbf{(4) Per-agent 角度进度 $R_{\mathrm{ang},i}$}：以与理想等分角 $2\pi/N$ 的差值衡量。设当前角度误差 $\alpha^t_i$、上一时刻 $\alpha^{t-1}_i$，
+\begin{equation}
+    R_{\mathrm{ang},i}=w_\alpha\,(\alpha^{t-1}_i-\alpha^{t}_i),\quad w_\alpha=1.
+\end{equation}
+该项与 $R_{\mathrm{app},i}$ 结构对称，使每个 agent 都能从角度均匀化中获得密集梯度。
+
+\textbf{(5) 安全惩罚 $c^{coll}_i$}：包含追击者与障碍碰撞 $-3$、追击者间软碰撞按事件数平均到所有 agent 共 $-3\,n_{\mathrm{pp}}/N$。
+
+\textbf{(6) 时间惩罚 $c_{\mathrm{time}}=0.05$}。
+
+综合得到步奖励
+\begin{equation}
+    R^t_{\mathrm{step},i}=w_1 R_f+w_2 R_d+R_{\mathrm{app},i}+R_{\mathrm{ang},i}+w_3 c^{coll}_i-c_{\mathrm{time}}.
+\end{equation}
+该设计将队形层面的共享指标与个体层面的进步量分开处理：$R_f,R_d$ 约束整体几何结构，避免坐享其成 (free-rider) 倾向；$R_{\mathrm{app},i},R_{\mathrm{ang},i}$ 为单个追击者提供密集梯度，缓解多智能体奖励信号稀释。该思想与 PBRS 整形等价类\cite{ng1999policy}，同时在多智能体下引入 GERD 的全局-局部-步奖励分情形机制\cite{gou2025policyguided}，使共享 Critic 也能在大型联合状态空间中获得稳定信号。
+
+\subsection{MAPPO 集中训练分散执行框架}
+
+多追一任务中的智能体同时学习，会导致每个智能体看到的环境随其他智能体策略更新而变化。为缓解这种非平稳性，本文采用 MAPPO 的集中训练分散执行框架\cite{trans_ref31}。该范式与 MADDPG 等多智能体 Actor-Critic 方法同属 CTDE 思路\cite{trans_ref32}，已被广泛用于多智能体协作和竞争任务\cite{trans_ref16,trans_ref21}。执行阶段，第 $i$ 个追击者依据局部观测独立采样动作：
+\begin{equation}
+    a_i^t\sim \pi_\theta(a_i^t|o_i^t).
+\end{equation}
+训练阶段，集中式 Critic 使用全局状态估计状态价值：
+\begin{equation}
+    V_\phi(s_t)\approx \mathbb{E}\left[\sum_{l=0}^{H-t}\gamma^{l}r_{t+l}\right].
+\end{equation}
+
+MAPPO 的策略更新采用 PPO 剪切目标。设旧策略为 $\pi_{\theta_{\mathrm{old}}}$，重要性采样比为
+\begin{equation}
+    r_t^i(\theta)=\frac{\pi_\theta(a_i^t|o_i^t)}{\pi_{\theta_{\mathrm{old}}}(a_i^t|o_i^t)} ,
+\end{equation}
+则 Actor 优化目标为
+\begin{equation}
+    L^{\mathrm{CLIP}}(\theta)=
+    \mathbb{E}_t\left[
+    \min\left(r_t^i(\theta)\hat{A}_t^i,\operatorname{clip}(r_t^i(\theta),1-\epsilon,1+\epsilon)\hat{A}_t^i\right)
+    \right].
+\end{equation}
+其中 $\hat{A}_t^i$ 由广义优势估计得到。本文采用共享 Actor，使多个追击者使用同一套策略参数。共享参数不仅降低模型规模，也使策略主要依据目标和队友的相对位置关系做出决策，而不是记忆某个固定编号智能体的行为。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.78\textwidth]{figure/CTDE.png}
+    \caption{MAPPO 的集中训练分散执行结构。训练阶段集中式价值函数使用全局追逃状态，执行阶段各追击 AUV 依据局部观测独立输出高层子目标。}
+    \label{fig:ctde}
+\end{figure}
+\FloatBarrier
+
+\subsection{基于 JSRL 的围捕引导策略}
+
+直接从随机策略训练 MAPPO 时，智能体早期很少同时进入围捕环，更难形成角度均匀的正样本。围捕控制和多障碍协同追捕在 ICRA、RA-L、TNNLS 等机器人与学习领域已有大量研究\cite{trans_ref15,trans_ref18,trans_ref37,gou2025policyguided}。其中，policy-guided reinforcement learning 表明，规则引导可以降低多智能体稀疏奖励任务中的探索难度。为提高探索效率，本文引入 Jump-Start Reinforcement Learning（JSRL）的引导思想\cite{trans_ref29}。在训练早期，策略以较高概率采用引导动作；随着训练推进，引导比例逐渐降低，学习策略获得更多自主决策空间：
+\begin{equation}
+    a_i^t=
+    \begin{cases}
+    a_{i,\mathrm{guide}}^t, & \xi<\rho_k,\\
+    a_{i,\mathrm{actor}}^t, & \xi\ge \rho_k,
+    \end{cases}
+    \quad \xi\sim U(0,1),
+\end{equation}
+其中 $\rho_k$ 为第 $k$ 轮训练的引导比例。本文采用 S 形退火曲线\cite{gou2025policyguided}：令训练进度 $x\in[0,1]$、$X=2x-1$、陡度 $k_s$、初始比例 $\rho_0$，
+\begin{equation}
+    \rho(x)=\rho_0\cdot\tfrac{1}{2}\Big(-\tanh(k_s X)-\varepsilon X^3+1\Big),\qquad
+    \varepsilon=1+\tanh(-k_s),
+    \label{eq:jsrl_s_curve}
+\end{equation}
+默认 $\rho_0{=}0.8$、$k_s{=}2$。该曲线在训练初期保持较高引导比例帮助探索，在中期快速过渡，在末期接近 0 让策略完全自主决策。相比线性退火，S 形曲线避免了早期过快放手导致的成功率回落。
+
+本文首先实现了人工势场引导策略。APF 将目标吸引、障碍物排斥、队友排斥和环形距离约束组合为启发式动作。人工势场方法在多机器人搜索、避障和协同控制中具有较强直观性\cite{review_ref54,cn_zhang2020apf}，能够减少早期完全随机探索的无效样本。但在本任务中，APF 主要通过连续力场调节方位，并不显式决定各追击者在目标周围的分工位置。因此，当多个追击者从相近方向接近目标时，APF 仍可能出现队形塌缩。
+
+针对这一问题，本文进一步构造了环形槽位分配引导策略。设目标周围的期望围捕槽位为
+\begin{equation}
+    q_m=p_e+d_c
+    \begin{bmatrix}
+    \cos(\beta+2\pi m/N)\\
+    \sin(\beta+2\pi m/N)
+    \end{bmatrix},
+    \quad m=0,\dots,N-1,
+\end{equation}
+其中 $\beta$ 表示围捕环的参考方向，可由目标速度方向或追击队形主方向确定。槽位分配通过最小化追击者到槽位的总代价完成：
+\begin{equation}
+    \sigma^\ast=\arg\min_{\sigma}\sum_{i=1}^{N}\left(\|p_i-q_{\sigma(i)}\|_2+\eta_o C_{\mathcal{O}}(q_{\sigma(i)})+\eta_c C_{\mathrm{team}}(i,\sigma(i))\right),
+\end{equation}
+其中 $C_{\mathcal{O}}$ 表示槽位附近的障碍风险，$C_{\mathrm{team}}$ 表示队友拥挤代价。该问题维度较低（$N=3$ 对应 $3!=6$ 种排列），可直接枚举求解，也可在更大规模下采用匈牙利算法在 $O(N^3)$ 时间内求得最优分配\cite{trans_ref13}。得到分配结果后，第 $i$ 个追击者朝对应槽位生成高层子目标。与 APF 相比，该策略把围捕目标具体化为目标周围互补位置的分配问题，因而更直接地对应围捕判据。环形槽位分配对队形塌缩和互补站位的影响如图\,\ref{fig:ch5_ring_slot_concept}\,所示。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth,keepaspectratio]{figure/ch5_ring_slot_concept.png}
+    \caption{环形槽位分配示意。左图：未分配槽位时追击者从同一方向追击；右图：在围捕环 $d_c$ 上均匀放置期望站位并以最小代价分配。}
+    \label{fig:ch5_ring_slot_concept}
+\end{figure}
+\FloatBarrier
+
+在环形槽位引导的基础上，本文进一步加入地形与目标预测信息，形成地形预测环形引导策略。该策略先根据逃避者当前速度外推短时目标位置 $\hat p_e^{t+\tau}$，再在预测中心周围生成候选围捕槽位，并以障碍风险、队友拥挤、追击者到槽位距离和槽位可达性构造联合代价，完成追击者与槽位的分配。这样，障碍物不再只是碰撞惩罚来源，也参与到围捕站位的选择中。图 \ref{fig:ch5_opening_storyboard} 展示了该机制在仿真中的可视化结果：轨迹图同时给出障碍物、预测目标位置、期望围捕环、分配槽位以及距离误差、角度误差和安全距离曲线。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.58\textwidth,keepaspectratio]{figure/ch5_opening_storyboard.png}
+    \caption{融合地形感知与目标预测的多追一围捕过程可视化。}
+    \label{fig:ch5_opening_storyboard}
+\end{figure}
+\FloatBarrier
+
+\subsection{引导残差高层策略}
+
+在实验过程中可以观察到，纯规则引导策略具有较强的稳定性，但动作形式受启发式设计限制；纯学习策略具有更大的表达能力，却容易受到多智能体探索和分布偏移影响。为在短训练时间内获得可用模型，本文采用引导残差形式组合环形引导动作与学习策略动作\cite{gou2025policyguided}：
+\begin{equation}
+    a_i^t=(1-\lambda)a_{i,\mathrm{ring}}^t+\lambda a_{i,\mathrm{actor}}^t ,
+    \label{eq:ch5_residual}
+\end{equation}
+其中 $a_{i,\mathrm{ring}}^t$ 为环形槽位引导动作，$a_{i,\mathrm{actor}}^t$ 为 MAPPO Actor 输出，$\lambda\in[0,1]$ 为残差权重。本文最终实验中取 $\lambda=0.2$。
+
+从优化角度看，式\,\eqref{eq:ch5_residual}\,把策略搜索限制在引导动作附近，其偏移幅度满足
+\begin{equation}
+    \|a_i^t-a_{i,\mathrm{ring}}^t\|_2\le\lambda\|a_{i,\mathrm{actor}}^t\|_2\le\lambda r_{\mathrm{sub}} .
+\end{equation}
+这一约束使训练初期的组合动作仍接近合理引导方向，缓解随机策略难以遇到围捕正样本的问题；同时，残差项保留了学习策略对低层执行误差和局部观测偏差的修正能力。当 $\lambda$ 增大时，策略逐渐接近纯神经网络控制，因此也便于进行残差权重消融。
+
+引导残差策略与前文分层控制接口保持一致。高层输出仍为二维子目标偏移，低层控制器负责将子目标转换为推进器动作。也就是说，本章的性能提升并非来自放宽动力学约束或修改环境成功条件，而是来自更贴合围捕目标的高层策略组织方式。
+
+算法\,\ref{alg:ch5_pipeline}\,给出本章多追一协同围捕的训练与执行流程。伪代码将目标外推、含地形代价的槽位分配、JSRL 引导退火、残差动作融合以及 MAPPO 更新放在同一交互循环中。
+
+\begin{algorithm}[!htb]
+\caption{基于环形槽位与引导残差的多追一 MAPPO 协同围捕流程}
+\label{alg:ch5_pipeline}
+\begin{algorithmic}[1]
+\REQUIRE 冻结低层 $\pi_{\mathrm{low}}^\star$；追击者数 $N$；围捕半径 $d_c$；预测时长 $\tau$；JSRL 初始引导比例 $\rho_0$、陡度 $k_s$；残差权重 $\lambda$；训练总轮数 $K$
+\ENSURE 共享 Actor 参数 $\theta^\star$、集中 Critic 参数 $\phi^\star$
+\STATE 初始化共享 Actor $\pi_\theta$、集中 Critic $V_\phi$、回放缓冲区 $\mathcal{B}\leftarrow\emptyset$
+\FOR{$k=1,\dots,K$}
+    \STATE 进度 $x\leftarrow k/K$，按式\,\eqref{eq:jsrl_s_curve}\,计算引导比例 $\rho_k$
+    \FOR{每个 episode}
+        \STATE 重置环境，得到 $\{o_i^0\}_{i=1}^N$ 与全局状态 $s^0$
+        \FOR{$t=0,\dots,T{-}1$}
+            \STATE 短时目标预测 $\hat p_e^{t+\tau}\leftarrow p_e^t+\tau v_e^t$
+            \STATE 生成候选槽位 $\{q_m\}_{m=0}^{N-1}$（以 $\hat p_e^{t+\tau}$ 为中心、半径 $d_c$）
+            \STATE 含障碍代价 $C_{\mathcal{O}}$ 与队友代价 $C_{\mathrm{team}}$ 求最小代价分配 $\sigma^\star$
+            \STATE 引导动作 $a_{i,\mathrm{ring}}^t\leftarrow\Pi_{r_{\mathrm{sub}}}(q_{\sigma^\star(i)}-p_i^t)$
+            \STATE Actor 采样 $a_{i,\mathrm{actor}}^t\sim\pi_\theta(\cdot|o_i^t)$
+            \STATE JSRL 选择：$\xi\sim U(0,1)$；若 $\xi<\rho_k$ 取 $a_i^t\!=\!a_{i,\mathrm{ring}}^t$，否则取式\,\eqref{eq:ch5_residual}\,的残差动作
+            \STATE 经 $L_s$ 步低层 $\pi_{\mathrm{low}}^\star$ 执行 $\{a_i^t\}$，记录 $(s^t,\{o_i^t,a_i^t,r_i^t\},s^{t+1})\to\mathcal{B}$
+        \ENDFOR
+    \ENDFOR
+    \STATE 用 GAE 估计 $\hat A_t^i$，按 PPO 剪切目标更新 $\pi_\theta$，按 MSE 更新集中 $V_\phi$，清空 $\mathcal{B}$
+\ENDFOR
+\RETURN $\theta^\star\leftarrow\theta,\ \phi^\star\leftarrow\phi$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{实验设置与结果分析}
+
+实验采用三个追击 AUV 和一个逃避目标的多追一场景。低层控制器使用第三章训练得到的直接推力控制器，高层子目标范围设为 $r_{\mathrm{sub}}=0.3$，每个高层决策对应 10 个低层控制步，期望围捕半径设为 $d_c=3.0$。逃避者采用简单逃逸策略，环境包含静态障碍物和随机初始位置。评价指标包括围捕成功率、平均高层步数、最终角度误差和围捕均匀性。所有策略均在相同环境接口下运行，因而比较结果主要反映高层协同策略差异。
+
+\begin{table}[!htb]
+    \centering
+    \caption{不同高层策略在多追一围捕任务中的性能比较（每条策略 20 个评估种子，seed $\in[12000,12019]$；数值为 $\text{mean}\pm\text{SE}$，$\text{SE}=\sigma/\sqrt{N}$，反映指标估计的不确定度）}
+    \label{tab:ch5_policy_compare}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{1.2pt}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\textwidth}*{5}{>{\centering\arraybackslash}p{0.16\textwidth}}@{}}
+        \toprule
+        策略 & 成功率 & 平均高层步数 & 最终角度误差 / rad & 围捕均匀性 & 落环数 / $N$ \\
+        \midrule
+        学习 Actor      & $0.25\pm 0.09$ & $272.9\pm 12.2$ & $2.758\pm 0.379$ & $0.440\pm 0.077$ & $2.10\pm 0.26$ \\
+        APF 引导        & $0.55\pm 0.11$ & $228.7\pm 16.2$ & $2.102\pm 0.250$ & $0.504\pm 0.053$ & $2.50\pm 0.22$ \\
+        \makecell[l]{环形槽位\\引导} & $0.75\pm 0.11$ & $203.0\pm 17.1$ & $0.949\pm 0.264$ & $0.805\pm 0.055$ & $2.55\pm 0.21$ \\
+        \makecell[l]{\textbf{引导残差}\\\textbf{策略} ($\alpha=0.2$)} & $\mathbf{0.80\pm 0.11}$ & $\mathbf{201.1\pm 17.6}$ & $\mathbf{0.864\pm 0.178}$ & $\mathbf{0.832\pm 0.035}$ & $\mathbf{2.65\pm 0.21}$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+表 \ref{tab:ch5_policy_compare} 表明，单独使用学习 Actor 时成功率仅为 $0.25\pm 0.09$（落环数仅 $2.10/3$），说明仅依靠 MAPPO 学到的神经网络动作仍难以稳定满足全局围捕条件，且角度误差估计的标准误较大（$\pm 0.38$），反映其行为偏差明显。APF 引导将成功率提升到 $0.55\pm 0.11$，证明传统势场先验可以显著改善随机探索和安全接近问题，但其最终角度误差仍达 $2.10\pm 0.25$\,rad，说明追击者经常不能形成均匀分布。环形槽位引导将成功率进一步提高到 $0.75\pm 0.11$，最终角度误差降到 $0.95\pm 0.26$\,rad，围捕均匀性提升到 $0.805\pm 0.055$，验证了显式槽位分配对围捕任务的重要性。最终的引导残差策略 ($\alpha=0.2$) 取得 $0.80\pm 0.11$ 的成功率、$0.86\pm 0.18$\,rad 的最低角度误差和 $0.832\pm 0.035$ 的最高均匀性，且均匀性 SE 明显小于其他策略，说明在稳定规则结构上叠加学习残差不仅提升均值，还明显压缩了距离-均匀性指标的变动范围。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.62\textwidth,keepaspectratio]{figure/ch5_guided_trajectory_final.png}
+    \caption{引导残差策略在含障碍环境中的多追一围捕轨迹。}
+    \label{fig:ch5_guided_trajectory}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figure/ch5_policy_comparison.png}
+    \caption{不同高层策略的围捕性能对比柱状图。}
+    \label{fig:ch5_policy_comparison}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{地形预测引导的预测时长消融}
+为考察短时目标预测对引导质量的影响，本文进一步在地形预测残差策略上对预测时长 $\tau$ 与预测—当前位置融合系数 $\beta$ 做消融，每条配置 20 个评估种子（seed $\in[13000,13019]$）。结果如表 \ref{tab:ch5_pred_horizon} 所示：保守配置（$\tau{=}1.2$\,s, $\beta{=}0.35$）成功率 $0.65\pm 0.11$，最终距离误差最大（$1.67\pm 0.35$\,m），说明预测过短无法覆盖目标加速段；默认配置（$\tau{=}2.0$\,s, $\beta{=}0.65$）取得 $0.70\pm 0.11$ 的成功率与最低距离误差 $1.27\pm 0.30$\,m，是综合最佳；激进配置（$\tau{=}2.5$\,s, $\beta{=}0.80$）反而下降到 $0.65\pm 0.11$，说明过长预测会放大逃避者短期突变的影响；三组成功率差异仅 $0.05$，仍在 SE 同量级，预测时长的作用主要体现在距离/角度二阶指标上。
+
+\begin{table}[!htb]
+    \centering
+    \caption{地形预测引导的预测时长 $\tau$ 与融合系数 $\beta$ 消融（残差权重 $\alpha{=}0.2$，每配置 20 episode；数值为 $\text{mean}\pm\text{SE}$）}
+    \label{tab:ch5_pred_horizon}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{1.2pt}
+    \begin{tabular}{@{}>{\centering\arraybackslash}p{0.08\textwidth}>{\centering\arraybackslash}p{0.065\textwidth}>{\centering\arraybackslash}p{0.065\textwidth}*{4}{>{\centering\arraybackslash}p{0.17\textwidth}}@{}}
+        \toprule
+        配置 & $\tau$ / s & $\beta$ & 成功率 & 距离误差 / m & 角度误差 / rad & 均匀性 \\
+        \midrule
+        保守 & 1.2 & 0.35 & $0.65\pm 0.11$ & $1.671\pm 0.352$ & $1.263\pm 0.285$ & $0.709\pm 0.064$ \\
+        \textbf{默认} & \textbf{2.0} & \textbf{0.65} & $\mathbf{0.70\pm 0.11}$ & $\mathbf{1.269\pm 0.301}$ & $\mathbf{1.230\pm 0.237}$ & $\mathbf{0.714\pm 0.054}$ \\
+        激进 & 2.5 & 0.80 & $0.65\pm 0.11$ & $1.502\pm 0.267$ & $1.281\pm 0.250$ & $0.701\pm 0.056$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figure/ch5_opening_storyboard.png}
+    \caption{默认地形预测引导（$\tau{=}2.0$\,s, $\beta{=}0.65$）下的多追一围捕过程可视化。}
+    \label{fig:ch5_opening_storyboard_results}
+\end{figure}
+\FloatBarrier
+
+从训练过程看，单纯继续训练 MAPPO 并不能稳定提高性能，主要原因在于围捕成功事件稀疏，且 Actor 在闭环执行时容易进入行为克隆数据未覆盖的状态。环形槽位引导提供了更高质量的教师动作，使学习策略更快接触到接近成功的状态分布；引导残差则降低了闭环执行中过度依赖网络动作带来的不稳定性。图 \ref{fig:ch5_training_curve} 给出了训练与评估过程中成功率和相关指标的变化趋势，可以看到引导策略提高了早期可用性，并使最终策略达到较稳定的围捕效果。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figure/ch5_marl_training_curve.png}
+    \caption{多追一高层策略训练与评估曲线。}
+    \label{fig:ch5_training_curve}
+\end{figure}
+\FloatBarrier
+
+图 \ref{fig:ch5_opening_storyboard} 主要展示地形预测引导的工作方式：根据目标运动趋势预测围捕中心，并结合障碍物风险选择环上槽位。表 \ref{tab:ch5_policy_compare} 中的最终性能则由环形槽位引导残差策略得到。二者在论文叙述中承担不同作用：前者说明地形和目标预测信息如何进入多追一协同决策，后者说明当前动力学环境下的最终策略实现。从行为上看，APF 主要解决安全接近问题，但不保证槽位互补；环形槽位分配用于降低队形塌缩；地形预测槽位进一步把障碍物从被动避障对象转化为站位代价；引导残差则用于修正低层执行误差和局部观测偏差。
+
+\subsubsection{\texorpdfstring{残差权重 $\alpha$ 与障碍配置消融}{残差权重 alpha 与障碍配置消融}}
+\label{subsec:ch5_alpha_ablation}
+为考察学习残差对引导动作的修正强度，本文在与表 \ref{tab:ch5_policy_compare} 一致的评估协议（20 个评估种子、相同初始分布与低层执行器）下，沿两条轴对引导残差策略做消融：（i）残差权重 $\alpha\in\{0.1, 0.2\}$；（ii）评估场景是否包含障碍。结果汇总在表 \ref{tab:ch5_alpha_ablation} 中。
+
+\begin{table}[!htb]
+    \centering
+    \caption{残差权重 $\alpha$ 与障碍配置对引导残差策略的影响（每条配置 20 episode；数值为 $\text{mean}\pm\text{SE}$）}
+    \label{tab:ch5_alpha_ablation}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{2pt}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\centering\arraybackslash}p{0.145\textwidth}>{\centering\arraybackslash}p{0.15\textwidth}>{\centering\arraybackslash}p{0.17\textwidth}>{\centering\arraybackslash}p{0.17\textwidth}>{\centering\arraybackslash}p{0.14\textwidth}@{}}
+        \toprule
+        配置 & 成功率 & 平均高层步数 & 角度误差 / rad & 均匀性 & 落环数 / $N$ \\
+        \midrule
+        \makecell[l]{纯环形\\($\alpha=0$)}              & $0.75\pm 0.11$ & $203.0\pm 17.1$ & $0.949\pm 0.264$ & $0.805\pm 0.055$ & $2.55\pm 0.21$ \\
+        \makecell[l]{引导残差\\($\alpha=0.1$)}          & $0.75\pm 0.11$ & $204.0\pm 17.7$ & $0.925\pm 0.196$ & $0.816\pm 0.040$ & $2.60\pm 0.20$ \\
+        \makecell[l]{\textbf{引导残差}\\\textbf{($\alpha=0.2$)}} & $\mathbf{0.80\pm 0.11}$ & $\mathbf{201.1\pm 17.6}$ & $\mathbf{0.864\pm 0.178}$ & $\mathbf{0.832\pm 0.035}$ & $\mathbf{2.65\pm 0.21}$ \\
+        \midrule
+        纯环形 + 障碍场景                  & $0.75\pm 0.11$ & $203.0\pm 17.1$ & $0.949\pm 0.264$ & $0.805\pm 0.055$ & $2.55\pm 0.21$ \\
+        引导残差 + 障碍场景               & $0.75\pm 0.11$ & $203.0\pm 17.1$ & $0.949\pm 0.264$ & $0.805\pm 0.055$ & $2.55\pm 0.21$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+由表 \ref{tab:ch5_alpha_ablation} 可知：（1）残差权重从 $0$ 提升到 $0.1$ 时角度误差从 $0.949\pm 0.264$ 降到 $0.925\pm 0.196$\,rad、均匀性从 $0.805\pm 0.055$ 提升到 $0.816\pm 0.040$，改善方向一致但仍在 SE 同量级，成功率持平在 $0.75\pm 0.11$，受限于环形槽位本身的可达性；（2）继续提升到 $\alpha=0.2$ 取得最优均匀性 $0.832\pm 0.035$、最高落环数 $2.65/3$ 与最高成功率 $0.80\pm 0.11$，且均匀性 SE 更小，说明较大残差不仅提升均值，也压缩了围捕质量的变动范围，本文将 $\alpha=0.2$ 作为默认；（3）在含障碍场景下纯环形与残差策略性能相同（$0.75\pm 0.11$），表明本文当前障碍配置下环形分配已经吸收了大部分地形修正，残差对障碍场景的额外贡献需要通过引入地形预测槽位（见表 \ref{tab:ch5_pred_horizon}）才能体现。
+
+% 5.7.3 补充实验结果片段。
+% 数据来源：evaluation/ch5_extension_fast/summary.json；图：figure/ch5_extension_summary.png。
+
+\subsubsection{多地图与扰动鲁棒性扩展实验}
+\label{subsec:ch5_extension_supplement}
+
+为补充验证多追一协同围捕策略的可迁移性与鲁棒性，本文在不重新训练高层网络的条件下开展快速扩展评估。除追击者数量泛化外，其余实验均采用地形预测引导残差策略，即短时目标预测、地形风险槽位分配与 $\alpha=0.2$ 的 MAPPO Actor 残差修正组合；每个配置使用 6 个固定评估种子，统计围捕成功率、平均完成步数、最终角度误差与围捕均匀性。追击者数量泛化实验中，由于训练得到的 MAPPO Actor 观测维度与 $N=3$ 绑定，本文仅评估不依赖神经网络维度的环形槽位引导策略，以检验几何槽位分配机制本身对 $N\in\{2,3,4\}$ 的适用性。实验结果见表 \ref{tab:ch5_extension_fast_supplement}，成功率对比如图 \ref{fig:ch5_extension_summary_supplement} 所示。
+
+\begin{table}[!htb]
+    \centering
+    \caption{多地图与扰动鲁棒性快速扩展评估（每配置 6 个固定评估种子；数值为 $\text{mean}\pm\text{SE}$）}
+    \label{tab:ch5_extension_fast_supplement}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{2pt}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}*{4}{>{\centering\arraybackslash}p{0.17\textwidth}}@{}}
+        \toprule
+        实验轴 & 配置 & 成功率 & 平均步数 & 角度误差 / rad & 均匀性 \\
+        \midrule
+        地图泛化 & 默认障碍 & $0.67\pm 0.21$ & $180.7\pm 39.2$ & $1.61\pm 0.69$ & $0.66\pm 0.13$ \\
+         & 开放地图 & $1.00\pm 0.00$ & $176.8\pm 19.6$ & $1.06\pm 0.19$ & $0.75\pm 0.04$ \\
+         & 走廊地图 & $0.33\pm 0.21$ & $279.8\pm 15.6$ & $2.10\pm 0.67$ & $0.55\pm 0.14$ \\
+         & 随机障碍 & $1.00\pm 0.00$ & $175.2\pm 26.5$ & $1.05\pm 0.26$ & $0.75\pm 0.06$ \\
+         & 迷宫地图 & $0.50\pm 0.22$ & $261.2\pm 23.9$ & $1.75\pm 0.43$ & $0.62\pm 0.10$ \\
+        \midrule
+        逃避者难度 & 简单逃避 & $1.00\pm 0.00$ & $229.5\pm 26.3$ & $0.94\pm 0.21$ & $0.77\pm 0.05$ \\
+         & 中等逃避 & $0.83\pm 0.17$ & $180.0\pm 33.3$ & $1.36\pm 0.39$ & $0.69\pm 0.08$ \\
+         & 困难逃避 & $0.83\pm 0.17$ & $169.3\pm 41.5$ & $1.62\pm 0.63$ & $0.65\pm 0.12$ \\
+        \midrule
+        海流扰动 & 无海流 & $0.83\pm 0.17$ & $205.2\pm 38.9$ & $1.18\pm 0.39$ & $0.72\pm 0.09$ \\
+         & 弱海流 & $0.67\pm 0.21$ & $222.2\pm 32.1$ & $1.56\pm 0.33$ & $0.67\pm 0.07$ \\
+         & 中等海流 & $0.67\pm 0.21$ & $215.8\pm 33.0$ & $1.17\pm 0.33$ & $0.73\pm 0.08$ \\
+        \midrule
+        数量泛化 & $N=2$ & $0.83\pm 0.17$ & $189.2\pm 26.1$ & $1.45\pm 0.37$ & $0.65\pm 0.09$ \\
+         & $N=3$ & $0.83\pm 0.17$ & $174.7\pm 31.8$ & $0.58\pm 0.20$ & $0.88\pm 0.04$ \\
+         & $N=4$ & $0.83\pm 0.17$ & $209.8\pm 31.2$ & $0.80\pm 0.21$ & $0.79\pm 0.06$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figure/ch5_extension_summary.png}
+    \caption{多地图、逃避者难度、海流扰动和追击者数量变化下的成功率快速扩展评估。}
+    \label{fig:ch5_extension_summary_supplement}
+\end{figure}
+\FloatBarrier
+
+从地图泛化结果看，开放地图与随机障碍地图均取得 $1.00$ 的成功率，说明地形预测槽位分配在普通障碍分布下能够保持较好的可达性；默认障碍地图成功率为 $0.67\pm0.21$，仍能在多数随机初始条件下形成围捕。相比之下，走廊地图和迷宫地图成功率分别下降到 $0.33\pm0.21$ 与 $0.50\pm0.22$，平均步数接近 300 步上限，表明狭窄通道会显著增加追击者绕行、槽位不可达和队形重构难度。这一现象说明地形感知槽位代价能够处理一般障碍，但在强拓扑约束地图中仍需要更长时域的路径规划或图搜索辅助。
+
+从逃避者难度结果看，简单逃避者下成功率为 $1.00$，中等与困难逃避者下均为 $0.83\pm0.17$。虽然成功率下降幅度不大，但最终角度误差从 $0.94\pm0.21$ rad 增加到 $1.62\pm0.63$ rad，围捕均匀性由 $0.77\pm0.05$ 降至 $0.65\pm0.12$。这表明更强逃避者主要影响追击者在目标周围形成均匀分布的质量，而不是完全破坏接近能力。
+
+从海流扰动结果看，无海流场景成功率为 $0.83\pm0.17$，弱海流与中等海流下均为 $0.67\pm0.21$。扰动加入后平均步数有所增加，弱海流下角度误差增至 $1.56\pm0.33$ rad，说明海流会放大低层子目标执行误差，并进一步影响高层围捕队形。但三组均匀性仍保持在 $0.67$--$0.73$ 区间，说明底层直接推力控制器的鲁棒性可以部分传递到多智能体围捕层。
+
+从追击者数量泛化结果看，纯环形槽位引导在 $N=2,3,4$ 三种设置下均达到 $0.83\pm0.17$ 的成功率，说明几何槽位分配机制本身具备一定规模泛化能力。其中 $N=3$ 的角度误差最低（$0.58\pm0.20$ rad），均匀性最高（$0.88\pm0.04$），与本文主实验采用三追一设定一致；$N=2$ 的角度误差较大，主要因为两追击者只能形成对向夹击，对逃避者机动的覆盖角度不足；$N=4$ 虽增加了包围点数量，但队友间协调和低层执行误差也随之增加，因此平均步数略高。
+
+总体来看，补充实验表明，本文的地形预测引导残差策略在开放、随机障碍、不同逃避者强度和轻中等海流扰动下仍能保持可用围捕性能；性能退化主要出现在走廊、迷宫等强拓扑约束地图中。该结果进一步说明，显式槽位分配和学习残差修正能够提升多追一协同围捕的可解释性与基础鲁棒性，但若面向更复杂地形部署，还需要引入全局路径规划、长时域目标预测或图结构地形编码来增强狭窄通道下的可达性判断。
+
+\subsubsection{典型行为的定性分析}
+除聚合指标外，本文从轨迹层面提炼了三类典型协同行为：
+\begin{itemize}
+\item \emph{压缩逃逸通道}：当目标速度方向与某一槽位连线接近垂直时，分配最近追击者占据该槽位，显式压缩目标可逃逸方向。
+\item \emph{借助障碍封堵}：地形预测引导生成的槽位若紧邻障碍边界，可形成障碍与追击者共同约束的封锁区域，避免追击者进入障碍内部。
+\item \emph{交替接管}：当某一追击者初始位置不利而落后时，引导残差中的学习项会小幅修正其方向，使其先占据次优槽位，再由队友重新协调最终站位。
+\end{itemize}
+这三类行为共同支撑了表 \ref{tab:ch5_policy_compare} 中角度误差与均匀性指标的提升。
+\FloatBarrier
+
+\subsection{本章小结}
+
+本章将前文的一追一追逃扩展为多追一协同围捕，建立了多智能体部分可观测决策模型，并给出了距离、角度、安全和事件奖励共同组成的围捕奖励设计。在算法上，本文采用 MAPPO 的集中训练分散执行框架，使策略执行时仅依赖局部观测，而训练时能够利用全局追逃状态进行价值估计。针对多智能体围捕中的稀疏奖励和队形塌缩问题，本文进一步引入 JSRL 引导、环形槽位分配、地形预测引导和引导残差策略。
+
+实验结果表明，显式围捕槽位分配能够提升协同质量；在此基础上加入学习策略残差修正后，最终模型在 20 组随机测试中取得 $0.80\pm 0.11$ 的围捕成功率，并将最终角度误差压缩到 $0.86\pm 0.18$\,rad、围捕均匀性提升到 $0.832\pm 0.035$。至此，本文形成了从 AUV 动力学低层控制、一追一追逃策略到多追一协同围捕策略的分层方法，可通过仿真轨迹与统计指标对复杂水下环境中的非对称追逃行为进行分析。
+\FloatBarrier

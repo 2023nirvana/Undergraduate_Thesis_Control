@@ -1,0 +1,139 @@
+\cleardoublepage
+
+\section{绪论}
+
+\subsection{研究背景与意义}
+
+\subsubsection{复杂海洋动态环境对水下机器人的挑战}
+海洋约占地球表面积的 71\%，蕴含着丰富的能源、矿产与生物资源，是人类未来可持续发展的重要战略空间。近年来，水下物联网（Internet of Underwater Things, IoUT）通过将各类水下传感设备组网互联，为海洋资源勘探、环境监测与水下安全提供了新的技术范式\cite{review_ref1}。然而，受电磁波在水中严重衰减的物理限制，IoUT 节点只能依赖低带宽、长时延的水声信道进行通信，单体自主水下航行器（Autonomous Underwater Vehicle, AUV）也难以独立完成大范围、长时序的海洋数据采集任务。为此，以水面无人艇（Unmanned Surface Vehicle, USV）作为汇聚节点、多 AUV 作为移动采集节点的 USV--AUV 协同作业系统，已成为深远海勘测的重要发展趋势\cite{review_ref2, review_ref40}。
+
+然而，真实海洋环境中存在洋流、涡旋、海浪与内波等多尺度时变扰动，这些未知环境力会显著改变 AUV 的作业动力学；与此同时，海底障碍物分布复杂、AUV 之间存在碰撞风险，使得传统基于精确模型的控制算法在实际部署中往往出现严重的轨迹偏航、约束违背甚至物理碰撞。因此，如何在复杂海洋动态环境下增强水下无人系统的抗扰能力与防碰撞稳定性，成为当下水下机器人控制领域亟待解决的基础性问题。
+
+\subsubsection{水声协同受限与系统稳定性增强的迫切性}
+在多 AUV 集群协同过程中，系统高度依赖水声通信来维护编队拓扑与任务一致性。然而，水声信道固有的高延迟、多径效应以及 Thorp 吸收衰减\cite{review_ref5}使得连通性呈现显著波动，AUV 节点之间极易出现间歇性 “通信断连”。当底层动力学层面遭遇海流突变、上层水声网络同时发生拓扑撕裂时，多智能体网络将面临全面的级联崩溃\cite{review_ref7}：单纯的单机轨迹控制已不足以保障整体任务的安全。
+
+据此，针对海洋动态环境影响下的多 AUV 协同控制问题，必须将\textbf{单体抗扰与防碰撞}、\textbf{环境分布外鲁棒性}以及\textbf{网络通信拓扑连续性}三个层面统一纳入闭环稳定性分析，建立一套自底向上、可证明的“稳定性增强”机制。这正是本文研究的核心动机所在。
+
+\subsection{相关工作}
+
+\subsubsection{水下多AUV协同控制的主要方法}
+在多自主水下航行器（Autonomous Underwater Vehicle, AUV）编队与协同控制领域，模型驱动方法长期占据主导地位。典型框架包括：基于领航-跟随者（Leader-Follower）结构、虚拟结构法（Virtual Structure）与一致性协议（Consensus Protocol）的编队控制；以及在此基础上发展起来的基于模型预测控制（Model Predictive Control, MPC）的分布式优化方案\cite{final_ref8, final_ref9}。为了增强对未知扰动的适应性，研究者引入了扩张状态观测器（Extended State Observer, ESO）\cite{final_ref27}、滑模控制（Sliding Mode Control, SMC）\cite{final_ref28}与自适应神经网络控制\cite{final_ref29}等鲁棒/自适应工具，将海流等"总扰动"在线估计后加以前馈补偿，在一定程度上扩大了模型驱动方法对环境不确定性的容忍范围。
+
+然而，上述方法均存在不可回避的核心局限。\textbf{其一}，MPC 需要在线求解多步滚动优化问题，在 AUV 嵌入式平台算力受限的条件下，大规模集群实时求解存在困难\cite{final_ref9}；\textbf{其二}，ESO 对于慢时变或弱非线性扰动估计精度尚可，但面对海洋湍流造成的强非高斯随机冲击时，观测器本身的收敛性无法保证\cite{final_ref27}；\textbf{其三}，SMC 虽具备较强的鲁棒性，却存在抖振（Chattering）现象，在 AUV 精细轨迹跟踪中会激励结构高频振动\cite{final_ref28}。更为根本的问题是：上述方法的稳定性证明均依赖于"扰动有界且其上界已知"的假设；在面对真实海洋环境中潮汐、涌浪与内波构成的多尺度时变扰动——即大量高维流场状态超出设计假设域（分布外扰动，Out-of-Distribution, OOD）——时，模型驱动方法的闭环稳定性保证将失效\cite{final_ref3}。在通信层面，上述方法亦鲜少将水声拓扑可达性纳入稳定性分析——Thorp 声学吸收衰减\cite{final_ref4}使得 AUV 集群在高密度或远距离作业时极易出现间歇性拓扑断连\cite{final_ref5}，导致通信中断时编队整体稳定性无从保证。
+
+\begin{table}[ht]
+\centering
+\small
+\caption{模型驱动的多AUV协同控制方法总结}
+\label{tab:model_driven}
+\begin{tabular}{p{2.2cm}p{3.8cm}p{3.4cm}p{3.2cm}}
+\toprule
+\textbf{方法类别} & \textbf{具体方法} & \textbf{核心优势} & \textbf{主要局限} \\
+\midrule
+\multirow{3}{*}{编队控制}
+& Leader-Follower & 结构清晰，易于实现 & 领航者单点失效风险 \\
+& 虚拟结构法 & 适合三维队形保持 & 整体规划计算复杂 \\
+& 一致性协议 & 分布式，可扩展 & 收敛速度受图谱限制 \\
+\midrule
+\multirow{3}{2.2cm}{鲁棒/自适应}
+& ESO / DOB & 在线估计总扰动 & 强非高斯冲击下发散 \\
+& 滑模控制（SMC） & 鲁棒性强，无需精确模型 & 抖振激励高频振动 \\
+& 自适应神经网络 & 在线参数估计，泛化较好 & 整定复杂，收敛无保证 \\
+\midrule
+\multirow{2}{*}{优化控制}
+& MPC / DMPC & 约束显式处理，含稳定性证明 & 在线优化算力消耗大 \\
+& 事件触发控制 & 降低通信与计算负担 & 触发条件设计保守 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{深度强化学习在水下控制中的应用}
+深度强化学习（DRL）无需精确建模即可实现高维自适应控制，在多 AUV 协同中取得了显著进展\cite{final_ref10, final_ref11}。其中，Soft Actor-Critic（SAC）\cite{final_ref32}与 Twin Delayed DDPG（TD3）\cite{final_ref33}作为连续控制领域的代表性算法，发展出一批针对多 AUV 协同的改进方案\cite{final_ref12, final_ref13}，展示了处理强非线性高维环境的潜力。
+
+然而，从非线性控制理论的根本视角来看，控制系统最重要的属性是稳定性——一个稳定系统能够保证从任意初始状态收敛至参考轨迹，并在参数不确定性和外部扰动下实现均匀终极有界（UUB）\cite{final_ref18, final_ref21}。Han 等人\cite{final_ref14}在其工作中明确指出："在无模型强化学习中，稳定性在很大程度上被忽视了——这是因为在无模型前提下，对闭环系统动态进行解析与设计面临极大困难，无模型 RL 的稳定性理论至今仍是开放问题\cite{final_ref14, final_ref15}"。现有水下 RL 工作通常仅用经验碰撞惩罚来诱导避障，不能保证物理意义上的绝对稳定；在遭遇未曾见过的强海流突变时，策略网络输出的控制动作可能急剧波动，导致 AUV 失稳。
+
+\subsubsection{多智能体强化学习与协同控制}
+在多 AUV 协同场景中，各 AUV 需要在感知局部状态的同时做出与其他智能体协调一致的决策，这使得单智能体深度强化学习框架难以直接适用。多智能体强化学习（Multi-Agent Reinforcement Learning, MARL）应运而生，其核心思想是通过集中训练、分散执行（Centralized Training, Decentralized Execution, CTDE）范式来缓解非平稳（Non-stationary）问题。在 CTDE 框架中，每个智能体的评价网络（Critic）在训练阶段可访问全局状态与所有智能体的动作，从而学习准确的全局价值估计；而执行阶段，各 AUV 仅依赖本地观测与邻居信息，满足水下水声通信的带宽与时延约束。
+
+目前，MARL 在多 AUV 协同中已形成多条技术主线。Lowe 等人\cite{final_ref22}提出的多智能体 DDPG（Multi-Agent Deep Deterministic Policy Gradient, MADDPG）是 CTDE 架构的奠基性工作，将集中式评价与分散式执行融合，在竞争与合作混合环境中表现优异。Yu 等人\cite{final_ref23}证明了近端策略优化算法（Proximal Policy Optimization, PPO）在合作型多智能体博弈中的有效性，并提出的 MAPPO 架构在包括多机器人协同等复杂任务中展示了强大的协同能力。此外，在针对 IoUT 场景的多 AUV 协同数据采集中，基于 MADDPG 或 SAC 衍生的分布式策略已被用于优化数据吞吐量与能耗\cite{final_ref3, final_ref11}。这些方法通过奖励中融合任务完成、碰撞惩罚、编队维持、通信开销等多维度信号，推动多 AUV 在三维水下环境中实现协同路径优化与动态任务分配。
+
+然而，MARL 在水下协同控制中仍面临根本性的稳定性挑战。\textbf{其一}，MARL 方法继承了单智能体 DRL 的稳定性缺陷，且因多智能体策略高度耦合而进一步放大：训练早期策略未收敛时，任一智能体的策略跳变将导致其他智能体观测到的"环境"同步改变，可能诱发全局性的连锁策略振荡\cite{final_ref24}。\textbf{其二}，现有 MARL 方法对通信约束的处理大多停留于将通信可达性作为奖励惩罚项，而未将水声拓扑的代数连通度纳入闭环稳定性分析；在水声信道衰减导致节点失联时，编队的整体稳定性无法从理论上加以保证。\textbf{其三}，高维联合状态空间导致 MARL 训练收敛慢、样本效率低，在 AUV 嵌入式平台上实时部署面临算力瓶颈\cite{final_ref24}。
+
+\begin{table}[ht]
+\centering
+\small
+\caption{深度强化学习在水下多AUV协同控制中的代表性工作}
+\label{tab:drl_methods}
+\begin{tabular}{p{2.2cm}p{3cm}p{3.6cm}p{3.6cm}}
+\toprule
+\textbf{类别} & \textbf{方法} & \textbf{稳定性保证} & \textbf{主要局限} \\
+\midrule
+\multirow{3}{*}{单体 DRL}
+& DDPG/TD3 & 无 & OOD 扰动易失稳 \\
+& SAC & 无 & 无闭环收敛证明 \\
+& PPO & 无 & 策略不稳定期碰撞风险 \\
+\midrule
+\multirow{3}{*}{多智能体 RL}
+& MADDPG & 无 & 策略耦合连锁振荡 \\
+& MAPPO & 无 & 非平稳训练不稳定 \\
+& MATD3 & 无 & 通信断连无保障 \\
+\midrule
+\multirow{2}{*}{安全/约束 RL}
+& Lyapunov-RL \cite{final_ref14} & 渐近稳定（低维系统） & 不适用高维 AUV 协同 \\
+& CMDP \cite{final_ref16} & 安全约束可行性 & 无渐近稳定性保证 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Lyapunov 稳定性保障方法的研究进展}
+为弥补无模型强化学习稳定性保障上的缺口，Lyapunov 稳定性理论被引入至学习系统分析。Lyapunov 方法通过构造一个标量"类能量函数"，证明其沿系统轨迹单调递减，是研究非线性控制系统稳定性最通用的方法\cite{final_ref18}。在经典鲁棒控制中，障碍 Lyapunov 函数（Barrier Lyapunov Function, BLF）\cite{final_ref25}与预设性能控制（Prescribed Performance Control, PPC）\cite{final_ref26}是两类专门处理状态/输出约束的重要工具：BLF 通过在约束边界处趋向无穷大的势垒函数，构造出严格的硬约束防碰护栏；PPC 则将跟踪误差强制约束在一个预先设计的时变收缩漏斗（Performance Functor）内，保证系统收敛速率与稳态精度同时满足规范。二者均已在传统模型驱动的非线性控制中获得了严格的 Lyapunov 稳定性证明。
+
+在将 Lyapunov 方法与强化学习融合方面，研究者从不同角度尝试将稳定性约束嵌入学习框架。Chow 等人\cite{final_ref16, final_ref17,final_ref31}开创性地提出通过线性规划构造候选 Lyapunov 函数来求解受约束马尔科夫决策过程（Constrained Markov Decision Process, CMDP），为连续控制任务提供了安全约束屏障；Achiam 等\cite{final_ref30}进一步在信任域内给出了可证明的安全策略改进（Constrained Policy Optimization, CPO）。但这类工作的关注点在于约束可行性而非渐近稳定性。Berkenkamp 等人\cite{final_ref19}提出了基于高斯过程模型的安全强化学习，通过在离散化状态子集上验证"能量递减"条件来估计局部稳定吸引域（Region of Attraction, ROA），然而该方法依赖精确的模型先验，且计算量随状态维度增加而急剧膨胀。Postoyan 等人\cite{final_ref20}分析了折扣代价最优控制的稳定性，但"策略最优性"假设在无模型 DRL 中几乎无法满足。在以上工作的基础上，Han 等人\cite{final_ref14}在 IEEE RA-L 上提出了将候选 Lyapunov 函数直接嵌入 Actor-Critic 学习循环的稳定性增强架构，首次在单智能体连续控制任务上为无模型 RL 建立了可证明的渐近稳定性条件——这也是本文框架的直接理论先驱。然而，其工作针对低维单智能体、无通信约束的标准控制基准，尚未在多 AUV、强海洋扰动与水声拓扑耦合的复杂场景中加以扩展与验证。
+
+综合以上分析，以 Han 等人\cite{final_ref14}的单体 Lyapunov Actor-Critic 框架为理论基础、以 Zhang 等人\cite{final_ref3}提出的 IoUT 多 AUV 协同采集场景为应用背景，面向海洋动态环境的多 AUV 协同控制稳定性增强存在三个核心开放瓶颈：\textbf{瓶颈一（单体稳定性界缺失）}，现有 Lyapunov-RL 工作\cite{final_ref16, final_ref17}仅关注"安全约束"而非闭环渐近稳定性，无法为水下跟踪误差的收敛半径与安全失效概率提供显式量化证明；\textbf{瓶颈二（OOD 鲁棒性扩展缺失）}，BLF 与 PPC 作为硬约束工具在传统模型驱动方法中已有成熟应用，但如何将其嵌入纯数据驱动 Actor-Critic 体系并在海洋 OOD 扰动下给出输入到状态稳定性（Input-to-State Stability, ISpS）量化定理，目前仍是空白；\textbf{瓶颈三（跨层联合稳定性缺失）}，多智能体通信层的代数连通度（图 Fiedler 值）从未被纳入联合 Lyapunov 函数，使得水声拓扑断连时系统级稳定性无从保证。本论文逐层递进地针对上述三项瓶颈构建解决方案。
+
+\begin{table}[ht]
+\centering
+\small
+\caption{水下多AUV协同控制主要方法的稳定性保障能力对比}
+\label{tab:method_comparison}
+\begin{tabular}{p{2.2cm}p{3.4cm}p{3.5cm}p{3.7cm}}
+\toprule
+\textbf{方法类别} & \textbf{代表方法} & \textbf{稳定性保障} & \textbf{主要局限} \\
+\midrule
+模型驱动 & MPC、ESO/SMC、Leader-Follower & 依赖精确模型与扰动上界 & OOD 扰动下失效；无通信感知 \\
+\midrule
+单体 DRL & DDPG、SAC、PPO & 无 & 缺闭环稳定证明；OOD 易崩溃 \\
+\midrule
+多智能体 RL & MADDPG、MATD3、MAPPO & 无 & 策略耦合振荡；通信断连无保障 \\
+\midrule
+Lyapunov-RL 融合 & Chow 等\cite{final_ref16}、Han 等\cite{final_ref14} & 局部安全约束（低维系统） & 无 UUB 收敛界；不适用多 AUV \\
+\midrule
+\textbf{本文方法} & \textbf{LAC / LAC[EPB] / CALF} & \textbf{渐近稳定、ISpS、跨层连通} & \textbf{——} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{主要研究内容与创新点}
+
+本论文以海洋动态环境影响下的多 AUV 协同数据采集任务为背景，以 Han 等人在 IEEE RA-L 提出的候选 Lyapunov Actor-Critic 稳定性保证框架\cite{final_ref14}为核心理论起点，以 Zhang 等人在 IEEE IoTJ 阐述的 IoUT 驱动多 AUV 协同采集场景\cite{final_ref3}为应用基准。针对深度强化学习在非线性水下控制中面临的"理论稳定性缺失"、"强时变扰动易崩溃"以及"水声通信衰落易失联"三大挑战，层层递进地展开了协同系统控制的"稳定性增强"机制设计与理论验证。本文的主要创新点如下：
+
+\begin{enumerate}
+    \item \textbf{提出了面向水下黑盒强化学习控制的稳定性界定与跟踪增强机制。} 针对传统 Actor-Critic 算法在水下协同中缺乏解析极值保证的问题，首创性地利用候选 Lyapunov 函数构建了拉格朗日松弛与动作投影安全屏障。严格推导了全局半渐近稳定（SGAS）条件，首次为水下强化学习控制体系确立了包含任务收益下界、收敛半径及安全失效概率的“跟踪三项界”定理，夯实了水下强化学习控制的底层理论稳定性。
+    \item \textbf{提出了面对海洋时变流场突变扰动的鲁棒稳定性增强架构 LAC[EPB] 。} 面向 WAVE 海浪谱与强涡旋时变流场的分布外（Out-of-Distribution, OOD）扰动，创造性地将障碍 Lyapunov 函数（BLF）硬约束与预设性能控制（PPC）软漏斗引入评价网络。确立了时变海洋扰动环境下的输入到状态稳定性（ISpS），使 AUV 集群在遭遇突发海流切变时能够实现100\%收敛恢复，极大改善了单体控制面对未知环境的鲁棒性。
+    \item \textbf{提出了适应恶劣水声信道衰落的通信感知拓扑联合稳定性机制 CALF 。} 针对深海通信多径跳变及 Thorp 声学吸收造成的 AUV 拓扑裂变问题，将图论代数连通度（Fiedler 值）耦合至状态空间，并设计出软硬协同距离的安全代价边界。该机制使多 AUV 联合网络能在感知到水声连通临界点时自主触发通信自持紧缩，从根源上保障了多智能体系统的通信连通性与编队稳定性。
+\end{enumerate}
+
+\subsection{论文组织结构}
+
+本文的组织结构安排如下：
+
+\textbf{第二章} 梳理水下无人平台的运动学建模以及动态环境的时变特性模型，同时介绍研究所涉及的受约束马尔科夫决策过程以及 Lyapunov 神经安全控制底层理论框架。
+
+\textbf{第三章} 详细阐述面向多 AUV 协同跟踪问题的基础 Lyapunov Actor-Critic (LAC) 控制律设计，并给出防碰撞跟踪体系的核心理论收敛性（三项界）推导证明和对比实验验证。
+
+\textbf{第四章} 重点解决具有 WAVE 海洋强扰动、未知时变洋流下的鲁棒控制退化问题，建立包含障碍函数（BLF）及性能控制漏斗（PPC）约束的增强稳定性神经架构（LAC[EPB]），并测试极端物理突变情况。
+
+\textbf{第五章} 在第四章物理鲁棒基础之上，进一步探究跨 AUV 间的水声通信拓扑维持问题。构建基于通信感知 Lyapunov 函数（CALF）的多智能体约束系统，解决弱声网络下的队形韧性协同。
+
+\textbf{第六章} 总结全文的主要研究和创新工作，并对多智能体强化安全控制和真实海流实验的未来研究方向作出展望。

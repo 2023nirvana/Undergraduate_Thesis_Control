@@ -1,0 +1,35 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+[upd     1 step     1024] sr=0.00 ep_len=300.0 uni=0.19 a_loss=-0.0093 c_loss=4.4628 ent=1.837 kl=0.0204 (29s)
+[upd     2 step     2048] sr=0.00 ep_len=300.0 uni=0.18 a_loss=-0.0153 c_loss=6.0007 ent=1.841 kl=0.0205 (56s)
+[upd     3 step     3072] sr=0.00 ep_len=300.0 uni=0.19 a_loss=-0.0142 c_loss=9.2104 ent=1.842 kl=0.0224 (83s)
+[upd     4 step     4096] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0168 c_loss=2.0395 ent=1.848 kl=0.0149 (109s)
+[upd     5 step     5120] sr=0.00 ep_len=300.0 uni=0.18 a_loss=-0.0139 c_loss=5.2792 ent=1.857 kl=0.0226 (136s)
+[upd     6 step     6144] sr=0.00 ep_len=300.0 uni=0.18 a_loss=-0.0145 c_loss=1.1986 ent=1.859 kl=0.0172 (162s)
+[upd     7 step     7168] sr=0.00 ep_len=300.0 uni=0.18 a_loss=-0.0190 c_loss=8.5656 ent=1.863 kl=0.0128 (190s)
+[upd     8 step     8192] sr=0.00 ep_len=300.0 uni=0.17 a_loss=-0.0141 c_loss=18.5575 ent=1.861 kl=0.0119 (216s)
+[upd     9 step     9216] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0118 c_loss=8.3066 ent=1.859 kl=0.0158 (243s)
+[upd    10 step    10240] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0157 c_loss=6.6850 ent=1.859 kl=0.0211 (271s)
+[upd    11 step    11264] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0159 c_loss=4.5154 ent=1.864 kl=0.0176 (297s)
+[upd    12 step    12288] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0151 c_loss=7.1866 ent=1.862 kl=0.0171 (324s)
+[upd    13 step    13312] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0151 c_loss=15.7309 ent=1.862 kl=0.0182 (351s)
+[upd    14 step    14336] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0222 c_loss=3.6150 ent=1.867 kl=0.0191 (377s)
+[upd    15 step    15360] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0190 c_loss=6.3029 ent=1.876 kl=0.0175 (404s)
+[upd    16 step    16384] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0185 c_loss=4.3563 ent=1.880 kl=0.0133 (431s)
+[upd    17 step    17408] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0186 c_loss=4.4617 ent=1.877 kl=0.0118 (458s)
+[upd    18 step    18432] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0190 c_loss=1.2491 ent=1.881 kl=0.0133 (485s)
+[upd    19 step    19456] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0189 c_loss=7.5169 ent=1.878 kl=0.0093 (512s)
+[upd    20 step    20480] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0176 c_loss=14.6708 ent=1.876 kl=0.0099 (539s)
+  [eval] sr=0.00 ep_len=300.0 uni=0.22
+  [save] new best -> sr=0.00
+[upd    21 step    21504] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0177 c_loss=1.6465 ent=1.887 kl=0.0150 (643s)
+[upd    22 step    22528] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0196 c_loss=4.7522 ent=1.887 kl=0.0127 (670s)
+[upd    23 step    23552] sr=0.00 ep_len=300.0 uni=0.15 a_loss=-0.0174 c_loss=1.8581 ent=1.891 kl=0.0144 (697s)
+[upd    24 step    24576] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0179 c_loss=3.5276 ent=1.897 kl=0.0158 (724s)
+[upd    25 step    25600] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0194 c_loss=5.6456 ent=1.902 kl=0.0086 (751s)
+[upd    26 step    26624] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0139 c_loss=8.5374 ent=1.913 kl=0.0156 (778s)
+[upd    27 step    27648] sr=0.00 ep_len=300.0 uni=0.16 a_loss=-0.0187 c_loss=1.2750 ent=1.915 kl=0.0137 (786s)

@@ -1,0 +1,30 @@
+nohup: ignoring input
+Device: cuda
+Checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_direct_thrust/checkpoints/best.pth
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+
+[Group 1/5]  base_seed=10000
+  success_rate=1.000  mean_reward=166.129±7.279  mean_final_err=0.0920
+
+[Group 2/5]  base_seed=11000
+  success_rate=1.000  mean_reward=168.532±9.177  mean_final_err=0.0911
+
+[Group 3/5]  base_seed=12000
+  success_rate=1.000  mean_reward=167.495±8.851  mean_final_err=0.0927
+
+[Group 4/5]  base_seed=13000
+  success_rate=1.000  mean_reward=165.764±6.633  mean_final_err=0.0909
+
+[Group 5/5]  base_seed=14000
+  success_rate=1.000  mean_reward=167.572±9.201  mean_final_err=0.0932
+
+========== Multi eval-seed summary ==========
+  groups=5, eps/group=30
+  success_rate     = 1.000 ± 0.000
+  mean_reward      = 167.098 ± 1.016
+  mean_final_error = 0.0920 ± 0.0009
+
+Results written to /root/autodl-tmp/pursue_20260302/evaluation/v5_3d_dtc_eval_seeds.json

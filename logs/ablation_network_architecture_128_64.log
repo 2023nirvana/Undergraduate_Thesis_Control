@@ -6,14 +6,14 @@ Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
 /root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
   gym.logger.warn(
 Traceback (most recent call last):
-  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 1004, in <module>
+  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 1043, in <module>
     main()
-  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 999, in main
+  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 1038, in main
     trainer = OnlinePPOTrainer(args)
               ^^^^^^^^^^^^^^^^^^^^^^
-  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 228, in __init__
+  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 260, in __init__
     self._load_pretrained(args.pretrain_ckpt)
-  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 310, in _load_pretrained
+  File "/root/autodl-tmp/pursue_20260302/training/online_ppo_finetune.py", line 342, in _load_pretrained
     self.model.load_state_dict(new_sd)
   File "/root/miniconda3/lib/python3.12/site-packages/torch/nn/modules/module.py", line 2593, in load_state_dict
     raise RuntimeError(

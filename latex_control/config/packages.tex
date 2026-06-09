@@ -1,0 +1,56 @@
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{tabularx}
+\usepackage{multido}
+\usepackage{fancyhdr}
+\usepackage{fontspec}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{hyperref}
+\usepackage{ulem}
+\normalem  % 恢复 \emph 为斜体（默认 ulem 会将 \emph 重定义为下划线）
+\usepackage{pdfpages}
+\usepackage[
+    style=gb7714-2015,
+    gbcitelocal=chinese,   % Uncomment if you want \citeauthor{} in "et al." format. GitHub PR (#324)
+    % gbpub=false,         % Uncomment if you do NOT want '[S.l. : s.n.]' in reference entries, GitHub Issue (#47)
+    gbnamefmt=lowercase, % Uncomment if you do NOT want uppercase author names in reference entries, GitHub Issue (#23)
+]{biblatex}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{color, xcolor}
+\usepackage{chngcntr}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{listings}
+\usepackage{amssymb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage{bookmark}
+\usepackage{calc}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage[chapter]{algorithm}
+\usepackage{algorithmic}
+
+\usepackage{amsmath,amsfonts}
+\usepackage{textcomp}
+\usepackage{soul} % 导入 soul 包
+\usepackage{amsthm} % 如果要使用proof语句就必须要引入这个包
+\usepackage{authblk}
+\usepackage{subcaption}
+
+% Float layout tuning: reduce large blank areas when tables/figures are dense.
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.80}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}

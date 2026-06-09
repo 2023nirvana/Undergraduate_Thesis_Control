@@ -1,0 +1,10 @@
+{
+  "experiment": "v5_direct_thrust",
+  "episodes": 50,
+  "success_rate": 1.0,
+  "median_final_error": 0.08413628232586393,
+  "mean_final_error": 0.08386328189178743,
+  "median_steps": 28,
+  "mean_init_speed": 0.7977096043482227,
+  "init_velocity_range": 1.0
+}

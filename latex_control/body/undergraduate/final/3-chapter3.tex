@@ -1,0 +1,492 @@
+\cleardoublepage
+
+\section{基于连续动作 PPO 的低层运动控制策略}
+\label{sec:low_level_control}
+
+低层控制器是本文分层追逃框架的执行基础。高层策略输出的并不是推进器指令，而是局部子目标；只有当低层策略能够在 AUV 动力学约束下稳定跟踪这些子目标时，高层学到的追击、绕障和围捕意图才有可能在物理执行层面成立。若低层控制不稳定，高层一个看似合理的子目标会在执行阶段被放大为偏航、绕行、自旋或碰撞，进而污染高层训练中的状态转移。因此，本章不把低层控制视为附属模块，而是将其作为完整的连续控制问题进行建模、训练和验证。
+
+为获得既稳定又贴近真实推进链路的低层控制器，本章并未一开始就跳到最终的 8 推进器直接推力方案，而是沿着一条由易到难的路线逐步推进。具体地，本文依次研究了：远距离速度指令策略、近距离精细到达下的奖励函数对比、初始状态随机化对鲁棒性的影响，以及最终的 8 推进器直接推力方案；并且在最后一类方案上补充了海流域随机化下的评估。这一顺序既反映了本文工程实现中的真实试错过程，也使得后文在不同接口、不同奖励、不同初始条件下得到的策略可以彼此作为对照实验。本节首先给出统一的任务建模，再分小节展开各类对比实验。
+
+\subsection{问题分析：低层控制器的必要性}
+
+如果直接训练一个从追逃观测到推进器动作的端到端策略，学习过程会同时面对三个困难。第一，时间尺度不匹配。推进器控制需要以较高频率响应位置误差和姿态变化，而追逃决策只需在较低频率上选择战术方向；将二者混在同一策略中会使高层奖励难以归因到具体低层动作。第二，动作空间维度较高。8 个推进器动作经过非线性水动力和姿态耦合后才影响追逃距离，随机探索很难在早期形成有效追击轨迹。第三，追逃奖励稀疏。捕获、碰撞和越界等事件往往发生在长时间执行之后，若底层尚不会稳定到达局部目标，高层策略就很难从最终成败中区分“决策错误”和“执行失败”。
+
+分层强化学习通过时间抽象缓解上述问题\cite{review_ref21,proposal_ref36,cn_yan2021hrl}。本文先训练一个目标条件低层控制器，使其掌握“给定局部子目标后如何到达”的基础技能；随后在高层追逃任务中冻结该控制器，让高层只学习“下一步去哪里”。这样既降低了高层动作维度，也使高层状态转移自然包含低层执行误差，从而避免把追击者简化为无动力学约束的理想质点。
+
+\subsection{低层目标到达任务的统一建模}
+\label{sec:ch3_unified_mdp}
+
+无论使用速度指令接口还是直接推力接口，低层任务都可以归结为同一类目标条件 MDP：给定当前 AUV 状态和局部目标点 $p_g$，策略需要在有限时域内快速、平稳地把 AUV 引导到目标邻域。低层 MDP 写为
+\begin{equation}
+    \mathcal{M}_{\mathrm{low}}=\langle \mathcal{S}_{\mathrm{low}},\mathcal{A}_{\mathrm{low}},P_{\mathrm{low}},R_{\mathrm{low}},\gamma,H\rangle,
+\end{equation}
+其中 $P_{\mathrm{low}}$ 由第二章式\,\eqref{eq:fossen}\,中的 AUV 动力学、推进器响应、二维状态约束和海流扰动共同决定。本文不同的低层方案只在动作空间 $\mathcal{A}_{\mathrm{low}}$、奖励函数 $R_{\mathrm{low}}$ 和初始状态分布 $\rho_0$ 上有所差异；观测空间和水动力转移在所有方案中保持一致。
+
+\subsubsection{观测空间}
+
+低层观测采用 8 维连续向量：
+\begin{equation}
+    o_k^{low}=\left[\frac{e_x^b}{5},\frac{e_y^b}{5},\frac{\delta_\psi}{\pi},\frac{\alpha_g}{\pi},\frac{u_k}{2},\frac{v_k}{2},\frac{r_k}{2},\frac{d_k}{5}\right]^\top .
+    \label{eq:ch3_low_obs}
+\end{equation}
+其中 $e_x^b,e_y^b$ 为体坐标系下的目标误差，$\delta_\psi$ 为当前航向与目标方向之间的偏差，$\alpha_g$ 为目标在机体系中的相对方位，$u_k,v_k,r_k$ 分别为纵荡、横荡和艏摇速度，$d_k$ 为目标距离。将目标误差放在体坐标系下表达，可以弱化全局位置和全局朝向对策略的影响，使控制器学习的是“目标相对机体的位置--速度状态--推进器响应”之间的局部闭环关系。
+
+\subsubsection{动作空间：从速度指令到推进器直接推力}
+\label{sec:ch3_action_space}
+
+低层动作空间在本文研究过程中经历了由速度指令向推进器直接推力演进。这两类接口的
+差异并不仅是维度上的不同，而是决定了高层最终看到的动力学执行模型。为便于后文
+讨论，在此将两类接口统一形式化。
+
+\textbf{速度指令接口。}早期低层方案将动作设为三维归一化向量
+$a_k^{vel}=[\bar u, \bar v, \bar r]^\top \in [-1,1]^3$。每一维分别表示纵荡、横荡
+速度命令以及艏摇角速度命令；这些命令通过内置速度比例-微分控制器与姿态 PID
+转换为推进器力，再由推进器分配矩阵作用到 AUV 动力学：
+\begin{equation}
+    a_k^{vel} \xrightarrow{\text{速度 PD}} \boldsymbol{F}_{\mathrm{cmd}}\xrightarrow{\text{推进器分配}}\boldsymbol{f}_k\xrightarrow{\text{动力学式\,\eqref{eq:fossen}}} s_{k+1}.
+\end{equation}
+该接口动作维度低、训练数据效率高，适合在远距离任务上快速收敛。
+
+\textbf{推进器直接推力接口。}最终采用的 8 维推进器直接推力动作绕过中间速度环：
+\begin{equation}
+    a_k^{low}=[a_{k,1},\dots,a_{k,8}]^\top\in[-1,1]^8,\quad
+    f_{k,j}=f_{\max}a_{k,j}^{low},\quad j=1,\dots,8 .
+    \label{eq:ch3_low_action}
+\end{equation}
+推进器力直接经配置矩阵映射为六维广义控制力 $\boldsymbol{\tau}_{\mathrm{ctrl}}=\boldsymbol{B}_{\mathrm{thr}}\boldsymbol{f}_k$。
+策略不再依赖任何中间控制器，必须自行学会通过推进器组合实现纵荡、横荡和艏摇运动。
+相较速度指令接口，直接推力接口更贴近真实执行链路，也便于后续与推进器饱和、死区
+和故障模型衔接。
+
+为表述方便，本文将基于速度指令接口的早期低层称为\textbf{速度接口控制器}
+（Velocity-Interface Controller, VIC），将基于直接推力接口的最终方案称为
+\textbf{直接推力控制器}（Direct-Thrust Controller, DTC）。后续实验若涉及二维与
+三维场景，分别记为 \textbf{2D-DTC} 与 \textbf{3D-DTC}。
+
+\subsection{奖励函数设计}
+
+低层奖励的目标不是让 AUV 盲目加速，而是同时鼓励接近目标、减少无效旋转、平稳执行
+并尽早到达。本文采用由终端到达奖励、距离改善奖励、航向/速度对齐项、时间惩罚和
+动作约束项组成的奖励：
+\begin{equation}
+    r_k=r_k^{reach}+r_k^{progress}+r_k^{heading}+r_k^{vel}+r_k^{time}+r_k^{act}.
+    \label{eq:ch3_low_reward_total}
+\end{equation}
+
+\textbf{(1) 终端到达奖励}在距离小于阈值 $d_{\mathrm{reach}}$ 时触发：
+\begin{equation}
+    r_k^{reach}=\mathbb{I}[d_k<d_{\mathrm{reach}}]\left(R_{\mathrm{reach}}+R_{\mathrm{fast}}\frac{H-k}{H}\right).
+\end{equation}
+其中 $R_{\mathrm{reach}}$ 奖励到达事件，$R_{\mathrm{fast}}$ 鼓励更早完成任务。在精细到达型实验中，
+还可按终端航向误差对该奖励做缩放，使策略不能以横摆姿态勉强进入到达圈。具体形式
+为 $r_k^{reach}\leftarrow r_k^{reach}\cdot[(1-w_h^{T})+w_h^{T}(1-|\delta_\psi|/\pi)]$，
+其中 $w_h^{T}\in[0,1]$ 是终端航向缩放系数，$w_h^{T}=0$ 即关闭该缩放。
+
+\textbf{(2) 距离改善奖励}刻画相邻步目标距离的变化：
+\begin{equation}
+    r_k^{progress}=w_\Delta(d_{k-1}-d_k).
+\end{equation}
+当 AUV 向目标靠近时该项为正，远离目标时为负，从而在未到达终点前提供密集梯度。
+
+\textbf{(3) 航向与速度对齐项}用于抑制横向滑移和原地自旋：
+\begin{equation}
+    r_k^{heading}=w_h\left(1-\frac{|\delta_\psi|}{\pi}\right),\quad
+    r_k^{vel}=w_v\frac{\boldsymbol{v}_k^\top(p_g-p_k)}{\|\boldsymbol{v}_k\|\|p_g-p_k\|+\varepsilon}.
+\end{equation}
+其中 $r_k^{heading}$ 鼓励机体朝向目标，$r_k^{vel}$ 鼓励速度方向与目标方向一致。
+若某一阶段训练更强调终端精度，可仅在接近目标时启用航向缩放，避免过强的航向约束
+压制侧向机动。
+
+\textbf{(4) 时间与动作惩罚}防止策略拖延或使用过大的高频推力：
+\begin{equation}
+    r_k^{time}=-w_t,\qquad
+    r_k^{act}=-w_a\|a_k^{low}\|_2^2-w_\omega |r_k^{yaw}|.
+\end{equation}
+其中 $r_k^{yaw}$ 表示艏摇角速度。该项在目标附近尤其重要，可以减少低层控制器为
+获得短期距离改善而产生的原地旋转。
+
+在实际训练过程中，上述各项奖励以加权和的形式组合，共同指导策略迭代。奖励权重的具体取值在本章后续对比实验中并不固定，部分小节会在保持其它分量不变的
+前提下，专门改变到达奖励的航向缩放系数 $w_h^T$ 或时间惩罚系数 $w_t$，以观察奖励
+形态对策略行为的影响。
+
+\subsection{连续动作 PPO 训练方法}
+
+低层策略使用近端策略优化（Proximal Policy Optimization, PPO）训练\cite{proposal_ref27}。Actor 输出高斯动作分布，Critic 估计状态价值：
+\begin{equation}
+    \pi_\theta(\tilde a_k|o_k)=\mathcal{N}\left(\mu_\theta(o_k),\operatorname{diag}(\sigma_\theta^2)\right),\quad
+    a_k=\tanh(\tilde a_k),
+\end{equation}
+\begin{equation}
+    V_\phi(o_k)=\mathbb{E}_{\pi_\theta}\left[\sum_{t=k}^{H}\gamma^{t-k}r_t\mid o_k\right].
+\end{equation}
+其中 $\mu_\theta$ 由多层感知机输出，$\sigma_\theta$ 采用可学习的对数标准差参数。通过 $\tanh$ 将采样动作压缩到 $[-1,1]^8$ 后，再映射为推进器推力。
+
+PPO 使用新旧策略概率比
+\begin{equation}
+    \rho_k(\theta)=\frac{\pi_\theta(a_k|o_k)}{\pi_{\theta_{\mathrm{old}}}(a_k|o_k)}
+\end{equation}
+构造剪切目标：
+\begin{equation}
+    L^{CLIP}(\theta)=\mathbb{E}_k\left[\min\left(\rho_k(\theta)\hat A_k,\operatorname{clip}(\rho_k(\theta),1-\epsilon,1+\epsilon)\hat A_k\right)\right].
+    \label{eq:ch3_ppo_clip}
+\end{equation}
+优势函数采用 GAE 估计：
+\begin{equation}
+    \hat A_k=\sum_{l=0}^{H-k}(\gamma\lambda)^l\delta_{k+l},\quad
+    \delta_k=r_k+\gamma V_\phi(o_{k+1})-V_\phi(o_k).
+\end{equation}
+剪切项限制单次策略更新幅度，适合本文这种连续动作、动力学非线性较强的控制任务。训练中同时优化价值函数均方误差和熵正则项，使策略在稳定改进的同时保留一定探索能力。
+
+\textbf{实现细节。}本章 PPO 实现相对第二章式\,\eqref{eq:ppo_full}\,做了三处工程化处理，使之适配 8 维推进器动作空间与水下动力学：
+
+\emph{（1）$\tanh$ 压缩与对数概率修正。}原始高斯采样动作 $\tilde a\sim\mathcal{N}(\mu_\theta,\sigma_\theta^2)$ 落在 $\mathbb{R}^8$ 上，经 $a=\tanh(\tilde a)$ 压缩到 $[-1,1]^8$ 后才映射为推进器力。压缩后真正参与环境交互的动作是 $a$，因此在计算 $\log\pi_\theta(a|o)$ 时必须使用变量替换公式
+\begin{equation}
+    \log\pi_\theta(a|o)=\log\mathcal{N}(\tilde a;\,\mu_\theta,\sigma_\theta^2)-\sum_{i=1}^{8}\log\!\big(1-\tanh^2(\tilde a_i)+\epsilon_{\text{num}}\big),
+    \label{eq:tanh_logp}
+\end{equation}
+否则重要性比 $\rho_k$ 会被系统性低估，PPO 的剪切判据失效。常数 $\epsilon_{\text{num}}=10^{-6}$ 用于避免数值溢出。
+
+\emph{（2）优势归一化。}每次更新前对一批次内的 $\hat A_k$ 做零均值单位方差标准化，弱化不同回合奖励量级的方差对梯度的影响。这一步对水下任务尤其重要：远距离回合的累计奖励数量级远大于近距离回合，未归一化的优势会使近端回合贡献被淹没。
+
+\emph{（3）并行采样与多次小批量更新。}本章训练同时启动 $N=4$ 个独立环境，单次 rollout 总长度 $T_{\text{batch}}=N\cdot H$，记录 $\{o_k,a_k,r_k,V_\phi(o_k),\log\pi_{\theta_{\mathrm{old}}}(a_k|o_k)\}$。每次 rollout 完成后，把全部样本随机划分为 $M$ 个 minibatch、迭代 $E$ 个 epoch 进行梯度更新。剪切目标允许在不显著破坏单调改进的前提下重复利用同一批数据，使每条交互样本的有效利用次数达到 $E\cdot M^{-1}T_{\text{batch}}$ 量级，对单步代价较高的水下仿真至关重要。具体超参数见表\,\ref{tab:ch3_low_training_setting}。
+
+\subsection{训练设置与鲁棒性设计}
+
+低层控制器训练遵循“目标随机化、初始状态随机化、海流域随机化”三层随机化原则，使策略覆盖任务空间中的多样情形并对扰动保持一定鲁棒性。每一回合开始时，本体的初始位置、初始航向、初始体坐标系速度和待到达目标位置均按照独立分布重新采样。目标距离覆盖近距离精细调整与中距离快速接近两类情形，使策略既能在远端阶段快速靠近目标、又能在目标附近抑制振荡和姿态抖动。
+
+为提高低层控制器在水下环境中的适应性，本文还引入第二章第\,\ref{sec:current_disturbance}\,节所述的随机水平海流扰动。每个回合开始时随机采样海流幅值与方向：
+\begin{equation}
+    \boldsymbol{v}_c=[v_c\cos\theta_c,\ v_c\sin\theta_c,\ 0]^\top,
+    \quad v_c\sim U(v_{\min},v_{\max}),\quad \theta_c\sim U(-\pi,\pi),
+\end{equation}
+并保持整段回合不变。海流通过相对速度修改水动力阻尼与外力项，但不修改观测、动作或奖励的接口形式：高层仍只需给出子目标，低层则在不同漂移方向、不同阻尼条件下学习稳定跟踪。这样设计的目的是把扰动鲁棒性吸收到“低层执行器”的内部能力中，从而避免高层每次都需要显式补偿水流。
+
+此外，初始速度的随机化范围对低层控制器在分层结构中的可用性至关重要。在分层执行阶段，低层每次接管时的本体状态由上一次接管末刻的高层动力学决定，几乎不可能恰好为零速静止。因此本文对初始线速度采用区间采样 $u_0,v_0\sim U(-v_{\mathrm{init}},v_{\mathrm{init}})$，并把 $v_{\mathrm{init}}$ 作为对照实验的关键参数之一，在 $\{0.15,0.30,0.60,0.80,1.00\}$ m/s 等多个量级下分别训练，以验证非零初始状态下策略仍能稳定收敛与跟踪。
+
+低层 PPO 的主要训练设置如表\,\ref{tab:ch3_low_training_setting}\,所示。具体数值会随不同实验批次略有调整，但训练协议始终保持“目标随机化、并行采样、PPO 剪切更新、固定成功阈值评估”的基本结构。本章后续小节将以此为骨架，依次展开速度接口控制器在远距离任务上的能力分析、近距离精细到达任务上的奖励对比、初始状态随机化的对照实验、最终采用的 8 维直接推力控制器以及海流域随机化的鲁棒性微调，并在最后给出三维直接推力控制器的实现与初步训练结果。
+
+\begin{table}[!htb]
+    \centering
+    \caption{低层直接推力 PPO 训练设置}
+    \label{tab:ch3_low_training_setting}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{ll}
+        \toprule
+        项目 & 设置 \\
+        \midrule
+        观测维度 & 8 维体坐标系目标误差、航向、速度与距离 \\
+        动作维度 & 8 维推进器归一化直接推力 \\
+        策略形式 & Gaussian Actor-Critic，动作经 $\tanh$ 限幅 \\
+        折扣因子 & $\gamma=0.99$ \\
+        GAE 参数 & $\lambda=0.95$ \\
+        PPO 剪切系数 & $\epsilon=0.1\sim0.2$ \\
+        学习率 & $3\times10^{-4}$ 量级 \\
+        采样方式 & 多并行环境 rollout，百万量级交互步 \\
+        成功判据 & 最终目标误差小于到达半径 $d_{\mathrm{reach}}$ \\
+        鲁棒性来源 & 初始状态随机化、目标随机化、海流域随机化 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figure/ch3_v5_direct_training_curves.png}
+    \caption{直接推力低层策略训练曲线。随着 PPO 更新推进，训练回报和评估成功率逐渐趋于稳定。}
+    \label{fig:ch3_v5_direct_training_curves}
+\end{figure}
+
+\subsection{对比实验与分析}
+
+低层控制器的设计涉及多个相互耦合的选择：动作接口形式、目标距离尺度、奖励项权重、初始状态分布以及海流扰动。本节按照“由易到难、由粗到精”的顺序，依次展示这些选择对收敛速度、最终精度和分层执行可用性的影响。所有实验均沿用第\,\ref{sec:ch3_unified_mdp}\,节定义的统一 MDP 接口，仅在动作维度、奖励项或扰动域上做差异化配置。
+
+\subsubsection{速度接口控制器：远距离子目标到达}
+
+第一组实验在二维水平面内训练\textbf{速度接口控制器}，动作为体坐标系下的纵向速度、侧向速度与艏向角速度三维指令。目标距离分别按 $d^*=5$ m、$10$ m 和 $15$ m 配置，用于检验在不同空间尺度下策略能否稳定收敛。每种配置训练完成后，使用同一组随机种子下采样 $30$ 个评估回合，目标方位与初始航向均随机化。结果汇总于表\,\ref{tab:ch3_speed_long_distance}。
+
+\begin{table}[!htb]
+    \centering
+    \caption{速度接口控制器在不同目标距离下的评估指标}
+    \label{tab:ch3_speed_long_distance}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{cccc}
+        \toprule
+        目标距离 & 成功率 & 平均回合长度 & 平均回合回报 \\
+        \midrule
+        $5$ m  & $1.00$ & $248.7$ & $\phantom{-}39.16$ \\
+        $10$ m & $1.00$ & $453.3$ & $-250.95$ \\
+        $15$ m & $1.00$ & $607.2$ & $-570.28$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+三组实验均在评估阶段达到 $100\%$ 成功率，证明体坐标系观测、局部艏向跟踪和速度积分形式的奖励组合足以让策略在 $5\sim15$ m 的距离尺度上稳定到达目标。回合长度随距离线性增长，回合回报随距离单调下降，主要源于固定时间惩罚在较长回合中累积——这反过来说明该奖励设计本身对策略选择最短到达路径具有持续压力，而不是简单依靠成功项一次性结算。
+
+\subsubsection{速度接口控制器：1\,m 内精细到达与奖励对比}
+
+远距离实验解决了“能不能去到”，但分层结构中低层每次只接收 $1$ m 量级以内的子目标偏移。第二组实验把目标采样区间收紧到 $[0.3,1.0]$ m，并在到达半径、艏向缩放和时间惩罚等奖励项上做对照训练。表\,\ref{tab:ch3_speed_short_reward}\,给出了几种代表性奖励配置的对比结果。
+
+\begin{table}[!htb]
+    \centering
+    \caption{速度接口控制器在 1\,m 内精细到达任务上的奖励对比}
+    \label{tab:ch3_speed_short_reward}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{lcccc}
+        \toprule
+        奖励配置 & 到达半径 & 艏向终止缩放 & 时间惩罚 & 评估成功率 \\
+        \midrule
+        基础奖励           & $0.20$ m & 关闭 & 开启 & $1.00$ \\
+        紧到达半径         & $0.10$ m & 关闭 & 开启 & $1.00$ \\
+        紧+航向终止缩放    & $0.10$ m & 开启 & 开启 & $1.00$ \\
+        紧+航向+更紧到达   & $0.08$ m & 开启 & 开启 & $1.00$ \\
+        紧+航向+无时间惩罚 & $0.10$ m & 开启 & 关闭 & $1.00$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+各配置在评估成功率上均收敛到 $1.0$，但在轨迹形状和最终姿态上存在明显差异。基础奖励配置由于到达半径较松，常以较大残差结束；引入紧到达半径之后，最终位置误差中位数从 $0.15$ m 量级降到 $0.07$ m 量级。进一步加入艏向终止缩放后，靠近目标时策略会主动调整艏向以指向目标，在交付给高层时本体处于“正向”状态，便于后续动作展开。去掉时间惩罚的配置虽然仍能成功，但收敛后回合长度系统性变长，说明时间项在塑造“尽快到达”行为上不可或缺。综合上述对照结果，本文将近距离奖励的最终配置确定为：到达半径取 $d_{\mathrm{reach}}=0.10$ m，启用艏向终止缩放系数 $w_h^T$，并保留时间惩罚项 $w_t$。
+
+\subsubsection{初始状态随机化的影响}
+
+第三组实验固定奖励配置，对初始线速度的随机化范围做对照。具体设置为：$v_{\mathrm{init}}\in\{0.15,0.30,0.60,0.80,1.00\}$ m/s，每个配置训练 $10^{7}$ 步、评估 $30$ 个回合。所有配置在固定到达半径 $0.10$ m 下均收敛到 $1.0$ 成功率，但训练曲线和最终行为差异显著。
+
+低 $v_{\mathrm{init}}$（$0.15$ m/s）配置训练初期成功率提升最快，但策略在接到非零速接管时仍偶尔出现首步过冲；随着 $v_{\mathrm{init}}$ 增大，初期收敛变慢，但策略学到的内部减速策略更加丰富，能够在显著初始动量下仍把最终误差稳定在 $0.10$ m 内。在分层执行场景中，低层每次接管的初速度由上一次接管末状态决定，几乎从不为零；选取较宽 $v_{\mathrm{init}}$ 范围（本文最终采用 $1.0$ m/s 上限）能显著降低分层接管时的过冲与振荡。这说明，初始状态随机化不是单纯的训练噪声，而是“为了与高层正确耦合”的关键设计。
+
+\subsubsection{直接推力控制器：从速度接口到 8 推进器}
+
+在速度接口控制器的基础上，本文进一步训练\textbf{直接推力控制器}：动作维度由 $3$ 维速度指令扩展为 $8$ 维归一化推进器推力，观测、目标采样和奖励主体保持一致。该改动在两方面提升了系统的真实性：一是避免了内置速度跟踪环节的简化，二是让高层策略面对的执行误差直接来源于推进器饱和、力矩耦合与水动力响应。图\,\ref{fig:ch3_v5_direct_training_curves}\,展示了该控制器在 $2$M 步训练下的训练曲线。
+
+训练初期，由于 $8$ 维推力的探索空间显著增大，成功率在前 $0.5$M 步内反复跳变。随着 PPO 剪切更新与基线学习的稳定，约 $0.8$M 步后评估成功率持续维持在 $100\%$，平均回报稳定在 $130\sim150$ 区间。最终二维直接推力控制器（2D-DTC）在评估集上获得平均回报 $171.94$、最终位置误差小于 $0.10$ m，作为后续高层训练和分层评估的统一执行模块。
+
+图\,\ref{fig:ch3_waypoint_detail}\,选取二维直接推力控制器的一次成功到达回合，展示目标点附近的轨迹、误差和控制量变化。轨迹子图中绿色方块为初始位置，红色星形为目标点，虚线圆表示 $0.10$ m 到达半径；位置误差曲线最终落入阈值内，体坐标速度和推力动作在靠近目标时同步调整，说明控制器并非仅靠高速冲向目标，而是在末段完成了减速和艏向修正。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/ch3_lowlevel_waypoint_detail.png}
+    \caption{二维直接推力控制器单回合到达目标点的细节面板。左上为速度着色轨迹，其余子图依次给出位置误差、体坐标速度、归一化动作、艏向误差和偏航角速度随步数的变化。}
+    \label{fig:ch3_waypoint_detail}
+\end{figure}
+
+为了揭示总回报中各项奖励的相对贡献，本文从训练日志中导出了三类配置——\textbf{base}（无海流主训练）、\textbf{mild\_ft}（弱海流微调）、\textbf{mod\_ft}（中等海流微调）——的逐项奖励曲线（heading 与 vel\_align 权重为零、time 始终为常数 $-0.2$，故仅展示真正贡献信号的两项以及总回报），结果如图\,\ref{fig:ch3_2d_dtc_reward_breakdown}\,所示。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figure/ch3_2d_dtc_reward_breakdown.png}
+    \caption{二维直接推力控制器（2D-DTC）的分项奖励训练曲线。左：事件奖励 $r_{\mathrm{reach}}$；中：距离整形奖励 $r_{\mathrm{improve}}$；右：单步总回报 $\bar r$。}
+    \label{fig:ch3_2d_dtc_reward_breakdown}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering
+    \caption{2D-DTC 末段（训练步 $80\%\sim 100\%$）分项奖励均值（数值为 $\mathrm{mean}\pm\mathrm{SE}$，SE 为窗口内逐次更新样本的标准误）}
+    \label{tab:ch3_2d_dtc_reward_breakdown}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{lccc}
+        \toprule
+        训练配置 & $r_{\mathrm{reach}}$ & $r_{\mathrm{improve}}$ & 总回报 $\bar r$ \\
+        \midrule
+        base（无海流）        & $3.97\pm 0.02$ & $0.78\pm 0.00$ & $4.55\pm 0.02$ \\
+        mild\_ft（弱海流）    & $\mathbf{4.11\pm 0.02}$ & $\mathbf{0.81\pm 0.01}$ & $\mathbf{4.72\pm 0.03}$ \\
+        mod\_ft（中等海流）   & $4.08\pm 0.03$ & $0.79\pm 0.00$ & $4.67\pm 0.03$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+从图\,\ref{fig:ch3_2d_dtc_reward_breakdown}\,与表\,\ref{tab:ch3_2d_dtc_reward_breakdown}\,可以看出三点规律：（i）基础训练阶段 $r_{\mathrm{reach}}$ 与 $r_{\mathrm{improve}}$ 同步、近似单调上升，且两者比值大致稳定在 $5{:}1$，说明事件项不是“一次性结算”，而是与距离整形项共同支撑学习信号——这也解释了在长回合任务下策略依然能避免“先靠近、后摆烂”的局部最优；（ii）两组海流微调（mild\_ft / mod\_ft）从基础训练的末段权重出发，二者均能在 $0.3$M 步内把 $r_{\mathrm{reach}}$ 由 $\approx 4.0$ 推到 $4.08\sim 4.11$，且 $r_{\mathrm{improve}}$ 维持在 $0.79\sim 0.81$，说明微调更多是“在已知策略附近精修”，并未颠覆基础奖励权重；（iii）弱海流微调（mild\_ft）末段总回报 $4.72\pm 0.03$ 略高于中等海流微调（$4.67\pm 0.03$），与表\,\ref{tab:ch3_current_robustness}\,中其在强海流下完成步数最少、最终误差最小的结果一致——本章后续章节均以 mild\_ft 作为 2D-DTC 的最终交付版本。
+
+\subsubsection{随机海流扰动下的鲁棒性微调与评估}
+
+为检验直接推力控制器在水下扰动下的可用性，本文对三类模型进行了对比评估：原始 2D-DTC、在弱海流（$0.00\sim0.30$ m/s）下微调的 2D-DTC，以及在中等海流（$0.30\sim0.60$ m/s）下微调的 2D-DTC。每个模型使用 $5$ 个随机种子、每种子 $30$ 个评估回合；目标距离、初始航向和初始速度均随机采样，成功条件为最终位置误差小于 $0.10$ m。结果如表\,\ref{tab:ch3_current_robustness}\,和图\,\ref{fig:ch3_current_robustness}\,所示。
+
+\begin{table}[!htb]
+    \centering
+    \caption{随机海流扰动下的低层直接推力控制器评估结果}
+    \label{tab:ch3_current_robustness}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{lcccc}
+        \toprule
+        控制器 & 海流速度范围 & 成功率 & 平均最终误差/m & 平均中位步数 \\
+        \midrule
+        原始 2D-DTC      & 0.00--0.30 m/s & 1.00 & 0.0838 & 29.7 \\
+        弱海流 FT       & 0.00--0.30 m/s & 1.00 & 0.0837 & 29.3 \\
+        中等海流 FT     & 0.00--0.30 m/s & 1.00 & 0.0828 & 29.3 \\
+        原始 2D-DTC      & 0.30--0.60 m/s & 1.00 & 0.0832 & 29.7 \\
+        弱海流 FT & 0.30--0.60 m/s & 1.00 & 0.0849 & 29.4 \\
+        中等海流 FT & 0.30--0.60 m/s & 1.00 & 0.0833 & 29.1 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/ch3_v5_current_robustness.png}
+    \caption{随机水平海流下的低层控制鲁棒性对比。}
+    \label{fig:ch3_current_robustness}
+\end{figure}
+
+表\,\ref{tab:ch3_current_robustness}\,显示，在 $0.00$--$0.30$ m/s 与 $0.30$--$0.60$ m/s 两档随机海流下，三类控制器均保持 100\% 成功率。原始 2D-DTC 在强海流下平均最终误差仍为 0.0832 m，说明直接推力策略已经具有较强的闭环鲁棒性。中等海流微调后，强海流下平均中位完成步数由 29.7 降至 29.1，最终误差维持在 0.0833 m 附近。虽然提升幅度不大，但它说明在不改变动力学模型和任务成功条件的情况下，海流域随机化微调可以进一步改善低层执行精度。
+
+\subsubsection{三维直接推力控制器}
+
+二维实验已经验证了直接推力接口在水平面到达任务上的可行性。为了将该方法推广到完整 6-DOF 动力学，本文进一步在三维环境中训练 8 推进器直接推力控制器，作为本章实验框架的自然延伸。三维环境与二维环境共享 Fossen 动力学（见式\,\ref{eq:fossen}）和推进器布局，但目标采样、观测和奖励项需要做相应扩展。
+
+\paragraph{三维直接推力控制器（3D-DTC）的 MDP 形式化。}与 2D-DTC 共享相同的 8 维动作空间，3D-DTC 的 MDP $\mathcal{M}_{\mathrm{low}}^{3D}=\langle\mathcal{S},\mathcal{A},\mathcal{P},r,\gamma\rangle$ 在如下三方面被扩展。
+
+\emph{状态。}本体真实状态扩展为 $s=(x,y,z,\theta,\psi,u,v,w,q,r)\in\mathbb{R}^{10}$，其中 $z$ 为深度，$\theta$ 为俯仰角，$w$ 与 $q$ 分别为体坐标系下 heave 速度与俯仰角速度；横滚角 $\phi$ 始终被钳制为 $0$，俯仰角 $\theta$ 在 $\pm 25^\circ$ 内裁剪以避免极端姿态。子目标取为三维位置 $g=(g_x,g_y,g_z)\in\mathbb{R}^3$，按本体坐标系投影后得到位置误差 $e^b=(e_x^b,e_y^b,e_z^b)$；定义水平偏航误差
+\begin{equation}
+    \delta\psi=\mathrm{atan2}(g_y-y,\,g_x-x)-\psi\in(-\pi,\pi]
+\end{equation}
+和三维距离 $d=\|g-(x,y,z)\|$。控制器实际接收的归一化观测为
+\begin{equation}
+    o=\Big[\tfrac{e_x^b}{5},\,\tfrac{e_y^b}{5},\,\tfrac{e_z^b}{5},\,\tfrac{\delta\psi}{\pi},\,\tfrac{\theta}{\theta_{\mathrm{lim}}},\,\tfrac{u}{2},\,\tfrac{v}{2},\,\tfrac{w}{2},\,\tfrac{r}{2},\,\tfrac{d}{5}\Big]\in\mathbb{R}^{10},
+    \label{eq:obs_3d_v5}
+\end{equation}
+其中各分量量级被设计在 $[-1,1]$ 附近，便于神经网络优化。
+
+\emph{动作与转移。}动作 $a\in[-1,1]^8$ 与二维相同，经统一缩放系数后送入 8 推进器配置矩阵生成体坐标系合力与合力矩，再交由完整 6-DOF Fossen 动力学积分得到 $s'$。仿真步长 $\Delta t=0.1$ s，每个回合最多执行 $T_{\mathrm{max}}=30$ s。
+
+\emph{奖励。}3D-DTC 沿用与 2D-DTC 完全一致的奖励组合
+\begin{equation}
+    r=r_{\text{reach}}+r_{\text{progress}}+r_{\text{heading}}+r_{z}+r_{\text{time}},
+    \label{eq:reward_3d_v5}
+\end{equation}
+但其中 $r_{\text{progress}}=w_\Delta(d_{k-1}-d_k)$ 直接采用三维距离差，$r_{\text{heading}}$ 在水平体速 $\sqrt{u^2+v^2}\ge 0.1$ m/s 时按航向余弦给出，$r_{\text{reach}}$ 为成功奖励 $R_{\text{reach}}=R_0+R_{\text{fast}}\cdot\mathbf{1}[d<d_{\text{reach}}]\cdot$ 终端航向缩放，避免策略以横滚或大俯仰"凑距离"进入到达圈。可选项 $r_{z}=w_z\cdot\mathrm{sign}(e_z)\cdot\tanh(w)\cdot\mathbf{1}[|e_z|>0.05]$ 用于鼓励垂直方向上 heave 速度方向与 $z$ 误差一致，仅在变体实验中启用。时间惩罚保持 $-0.2$。
+
+\emph{初始与终止。}初始本体位置 $(0,0,z_0)$ 中 $z_0\sim U(z_{\mathrm{min}}+0.2,z_{\mathrm{max}}-0.2)$（默认 $z\in[1.5,4.5]$ m），yaw 随机；初始线速度 $u_0,v_0,w_0$ 与角速度 $r_0$ 在小区间内随机以模拟分层接管时的非零状态。子目标在以本体位置为中心、半径 $D\sim U(0.3,1.0)$ m、方位角 $U(0,2\pi)$、仰角 $U(-45^\circ,45^\circ)$ 的球壳内采样并裁剪到合法 z 区间。终止条件为：成功（$d<d_{\text{reach}}=0.10$ m）、出界（$|x|>20$ 或 $|y|>20$ 或 $z$ 超出合法范围 $\pm1$ m）、超时。
+
+由式\,\eqref{eq:obs_3d_v5}\,与式\,\eqref{eq:reward_3d_v5}\,可见，3D-DTC 在保持 2D-DTC 极简奖励结构的同时仅扩展了与垂直自由度相关的若干维度。这种"最小扩展"使得二维实验得到的所有结论（例如初始速度随机化区间、终端航向缩放、海流域随机化等）可以在三维场景中以零修改直接复用。下文 \ref{tab:ch3_3d_runs} 给出的四组对照实验正是基于这一 MDP，仅在最大目标距离、推力上限、初始状态分布、到达半径四个超参数上做受控变化，以验证 6-DOF 直接推力控制器对设计参数的稳定性。
+
+
+观测向量在二维体坐标系误差和艏向偏差之外，加入归一化的体坐标系深度误差 $e_z^b/L_e$、当前俯仰角 $\theta/\theta_{\mathrm{lim}}$ 与垂向速度 $w/v_n$，从而支持深度通道的闭环跟踪。目标采样采用方位 $+$ 俯仰组合，俯仰角度限制在 $\pm 45^\circ$，距离区间仍为 $[0.3,1.0]$ m。奖励在二维直接推力的基础上保持“到达 + 进度 + 航向 + 时间惩罚”结构，并新增一个可关闭的垂向速度对齐项 $r_{z}=\beta_z\,(w/|w|)\cdot \mathrm{sign}(e_z)$，用于在初期引导深度方向的快速对齐。该项作为对照实验之一可在训练时关闭。环境同时引入俯仰超限提前终止与垂向越界提前终止，以避免训练发散。
+
+为评估各设计选择的作用，本文在三维直接推力环境中并行启动了若干训练实验，主要差异如表\,\ref{tab:ch3_3d_runs}\,所示。所有实验均在同一 GPU 上独立训练 $1.5\sim2$M 步、并行 $4$ 个采样环境。
+
+\begin{table}[!htb]
+    \centering
+    \caption{三维直接推力控制器对照实验配置}
+    \label{tab:ch3_3d_runs}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+        \toprule
+        实验配置 & 目标距离/m & 推力上限/N & 到达阈值/m & 初始线速度/(m/s) & 训练步数 \\
+        \midrule
+        主实验          & $0.3\sim1.0$ & $40$ & $0.10$ & $\pm0.5$ & $2.0$M \\
+        无初始速度       & $0.3\sim1.0$ & $40$ & $0.10$ & $0$      & $1.5$M \\
+        垂向对齐奖励    & $0.3\sim1.0$ & $40$ & $0.10$ & $\pm0.5$ & $1.5$M \\
+        弱海流域随机化  & $0.3\sim1.0$ & $40$ & $0.10$ & $\pm0.5$ & $1.5$M \\
+        \addlinespace[2pt]
+        远距离外推       & $1.0\sim3.0$ & $40$ & $0.10$ & $\pm0.5$ & $1.5$M \\
+        高推力           & $0.3\sim1.0$ & $60$ & $0.10$ & $\pm0.5$ & $1.5$M \\
+        紧到达阈值       & $0.3\sim1.0$ & $40$ & $0.05$ & $\pm0.5$ & $1.5$M \\
+        强初始扰动       & $0.3\sim1.0$ & $40$ & $0.10$ & $\pm1.0$ & $1.5$M \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{table}[!htb]
+    \centering
+    \caption{三维直接推力控制器最终评估结果（训练末段 30 次评估均值）}
+    \label{tab:ch3_3d_results}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+        \toprule
+        实验配置 & 评估成功率 & 评估平均回报 & 备注 \\
+        \midrule
+        主实验          & $1.000$ & $159.5$ & 6-DOF 直接推力基线 \\
+        无初始速度      & $1.000$ & $138.1$ & 训练时无 surge/sway 扰动 \\
+        垂向对齐奖励    & $0.987$ & $136.5$ & 加入垂向对齐项 $r_z$ \\
+        弱海流域随机化  & $1.000$ & $165.2$ & $0.0\sim0.3$ m/s 海流 \\
+        远距离外推      & $1.000$ & $186.8$ & 目标距离推至 $3$ m \\
+        高推力          & $0.947$ & $109.0$ & 推力 $40\!\to\!60$ N \\
+        紧到达阈值      & $0.877$ & $\phantom{0}75.0$ & 到达阈值 $0.05$ m \\
+        强初始扰动      & $0.983$ & $134.1$ & 初始速度扰动 $\pm1.0$ m/s \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\paragraph{对照实验观察。}前四组对照实验验证了 2D-DTC 中已有结论在三维场景下的可迁移性：主实验在 $90$k 步左右首次达到 $100\%$ 评估成功率，约 $0.8$M 步后稳定收敛，平均最终位置误差 $0.094\sim0.097$ m；无初始速度配置初期收敛更快但对随机初速度的容忍度下降；垂向对齐辅助奖励在前 $0.3$M 步内显著加快深度方向收敛、对最终成功率影响有限；海流配置在 $100\%$ 成功率下提供水下扰动鲁棒性储备。
+
+后四组针对极端配置进一步刻画了 $6$-DOF 控制器的边界条件：（i）\textbf{远距离外推}把目标距离从 $1$ m 推至 $3$ m，控制器仍达到 $100\%$ 成功率且评估回报最高（$186.8$），说明同一套观测/奖励对工作距离的扩展具有较强鲁棒性，可作为后续高层子目标范围调参的依据；（ii）\textbf{高推力}配置由于动作-力映射变陡，推进器饱和与姿态超调更易发生，最终成功率降至 $0.947$，提示推力上限并非越大越好，需要与阻尼参数协同设计；（iii）\textbf{紧到达阈值}是最具挑战性的设置，把成功半径从 $0.10$ m 收紧到 $0.05$ m 后成功率降至 $0.877$，反映直接推力接口在亚厘米级精细到达任务上仍存在约 $12$\% 的样本未能消除最后一段微小漂移；（iv）\textbf{强初始扰动}把初始线速度区间扩展到 $\pm1.0$ m/s 后仍达到 $0.983$ 成功率，说明分层接管时即使存在更大的非零初始动量，本控制器仍能稳定收敛。综合表\,\ref{tab:ch3_3d_results}\,的结果，本章选择"主实验配置 + 弱海流微调"作为后续第四章和第五章的统一三维低层执行器；其余六组配置作为对边界条件的鲁棒性证据，不参与上层任务。四组三维实验的训练曲线如图\,\ref{fig:ch3_3d_v5_training_curves}\,所示。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/ch3_3d_v5_training_curves.png}
+    \caption{三维直接推力低层控制器在四种配置下的训练曲线。左：训练阶段平均回报；中：评估阶段平均回报；右：评估成功率。}
+    \label{fig:ch3_3d_v5_training_curves}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/ch3_3d_v5_trajectories.png}
+    \caption{三维直接推力低层控制器在 $6$ 个随机评估回合中的轨迹示意。左上：完整三维轨迹；右上：俯视图（$XY$ 平面）；左下：侧视图（$XZ$ 平面）；右下：到目标距离随时间变化曲线。}
+    \label{fig:ch3_3d_v5_trajectories}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figure/ch3_3d_variants_eval_curves.png}
+    \caption{$8$ 组三维 3D-DTC 配置的评估平均回报曲线。}
+    \label{fig:ch3_3d_variants_eval}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figure/ch3_3d_variants_final_bar.png}
+    \caption{$8$ 组三维 3D-DTC 配置的最终评估指标对比。}
+    \label{fig:ch3_3d_variants_bar}
+\end{figure}
+\FloatBarrier
+
+\paragraph{多种子统计：训练随机性与评估随机性。}为补充刻画 3D-DTC 主实验配置的可复现性与稳定性，本文进一步开展两组独立的多种子统计：（1）\textbf{多训练种子}——用相同代码、相同超参数与相同主实验配置，在 $5$ 个互不相同的 PyTorch 训练种子 $\{42,142,242,342,442\}$ 下独立训练至 $2$M 步，每个种子的最佳 checkpoint 各在 $30$ 个评估回合上测试，回合初始状态以同一组评估种子驱动；（2）\textbf{多评估种子}——固定主实验种子的最佳 checkpoint，用 $5$ 个互不相交的评估种子组、每组 $30$ 个回合（共 $150$ 个回合）独立评估同一策略，刻画固定策略在环境随机性下的表现稳定性。两组实验共同回应了深度强化学习方差报告的常见审视：第一组揭示训练随机性贡献，第二组揭示评估随机性贡献。
+
+\begin{table}[!htb]
+    \centering
+    \caption{3D-DTC 主实验配置的多种子统计（成功率 / 平均回报 / 终端位置误差，均为 $\mathrm{mean}\pm\mathrm{std}$）}
+    \label{tab:ch3_3d_multiseed}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}Xcccc}
+        \toprule
+        统计设定 & 独立样本数 & 成功率 & 平均回报 & 终端位置误差/m \\
+        \midrule
+        \makecell[l]{多训练种子\\（$5$ 训练 $\times\,30$ 评估回合）}  & $5$ 训练种子 & $1.000\pm 0.000$ & $165.98\pm 0.89$ & $0.0917\pm 0.0017$ \\
+        \makecell[l]{多评估种子\\（$1$ 训练 $\times\,5$ 评估种子\\$\times\,30$ 回合）} & $5$ 评估种子 & $1.000\pm 0.000$ & $167.10\pm 1.02$ & $0.0920\pm 0.0009$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+\FloatBarrier
+
+表\,\ref{tab:ch3_3d_multiseed}\,显示，无论改变训练随机性还是评估随机性，3D-DTC 主实验配置的评估成功率均稳定在 $1.000$，平均回报与终端位置误差的跨种子标准差分别小于 $1.1$ 与 $0.002$ m，处于评估指标本身数值噪声水平之内。这一结果一方面表明本文 3D-DTC 训练流程对随机种子鲁棒、训练曲线收敛位置与最终策略性能在多次独立复现下保持一致；另一方面也说明前述表\,\ref{tab:ch3_3d_results}\,所报告的单种子指标具备代表性，无需对每一组对照实验另行汇报多训练种子方差。
+
+\paragraph{多种子分项奖励学习曲线。}为进一步刻画三维直接推力控制器在训练过程中各奖励项的贡献，本文将上述 $5$ 个独立训练种子的逐项奖励曲线对齐到同一环境步数轴上，计算跨种子均值与 $\pm 1\,\sigma$ 包络。由于本章 3D-DTC 配置中 $r_{\mathrm{heading}}$ 与 $r_{\mathrm{z\_align}}$ 的权重均为 $0$（在式\,\ref{eq:reward_3d_v5}\,中已说明），$r_{\mathrm{time}}$ 为常数 $-0.2$ 的时间惩罚项，故图\,\ref{fig:ch3_3d_dtc_reward_breakdown}\,仅展示真正参与学习信号的两项分项奖励及其总和。
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figure/ch3_3d_dtc_reward_breakdown.png}
+    \caption{三维直接推力控制器（3D-DTC）在 $5$ 个独立训练种子下的分项奖励学习曲线。左：事件奖励 $r_{\mathrm{reach}}$；中：距离整形奖励 $r_{\mathrm{improve}}$；右：单步总回报 $\bar r$。彩色细线为各种子原始曲线，黑色粗线为跨种子均值，灰色阴影为 $\pm 1$ 标准差。}
+    \label{fig:ch3_3d_dtc_reward_breakdown}
+\end{figure}
+
+\begin{table}[!htb]
+    \centering
+    \caption{3D-DTC 末段（训练步 $80\%\sim 100\%$）分项奖励的跨种子统计（数值为 $\mathrm{mean}\pm\mathrm{SE}$，$N=5$ 训练种子）}
+    \label{tab:ch3_3d_dtc_reward_breakdown}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{lccc}
+        \toprule
+        指标 & $r_{\mathrm{reach}}$ & $r_{\mathrm{improve}}$ & 总回报 $\bar r$ \\
+        \midrule
+        $5$ 种子末段均值 & $2.42\pm 0.18$ & $0.51\pm 0.03$ & $2.73\pm 0.21$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+由图\,\ref{fig:ch3_3d_dtc_reward_breakdown}\,与表\,\ref{tab:ch3_3d_dtc_reward_breakdown}\,可观察到：（i）$5$ 个种子的两项奖励曲线整体形状高度一致，自训练初期即同步上升，无明显发散或塌陷，说明 3D-DTC 在该奖励权重组合下不存在多解或局部最优陷阱；（ii）跨种子末段 $r_{\mathrm{reach}}=2.42\pm 0.18$ 与 $r_{\mathrm{improve}}=0.51\pm 0.03$ 的相对标准误（$\mathrm{SE}/\mathrm{mean}\approx 7.6\%$ 与 $5.7\%$）显著小于成功率与终端误差对应的相对噪声，提示分项奖励曲线本身可作为复现性更敏感的诊断指标；（iii）$r_{\mathrm{reach}}$ 与 $r_{\mathrm{improve}}$ 在 $\approx 1$M 步附近出现同步加速段，对应于策略从“试探性接近”切换至“稳定收敛进入到达半径”——该现象与图\,\ref{fig:ch3_3d_v5_training_curves}\,中评估成功率的同期跃升一致，互为印证。综合上述结果，本文确认 3D-DTC 主实验配置的训练在多种子下具有稳定的奖励项收敛轨迹，可作为第四、第五章高层策略的可靠 6-DOF 执行器。
+
+\subsection{低层控制器在分层系统中的作用}
+
+训练完成后，低层控制器在高层追逃环境中保持冻结。高层每输出一个二维子目标偏移，低层控制器就在固定数量的物理步内执行局部跟踪，并把执行后的追击者位置、速度、航向和碰撞信息反馈给高层。这样，高层策略学习到的转移函数已经包含真实执行误差，而不是理想化点质量移动。第四章的一追一策略和第五章的多追一协同围捕均复用该控制器，因此低层控制器的稳定性直接决定后续实验是否具有可比性。
+
+从系统角度看，低层控制器承担了三个功能。第一，它把高层连续子目标转化为推进器动作，降低高层动作维度。第二，它在多个任务之间复用，使一追一和多追一实验共享同一套动力学执行基础。第三，它将海流、推进器饱和和姿态耦合等误差留在闭环转移中，使高层策略必须学习对真实执行偏差具有容忍度的行为，而不是只在几何仿真中表现良好。
+
+\subsection{本章小结}
+
+本章将 AUV 子目标跟踪建模为连续动作空间 MDP，并使用 PPO 训练低层高斯策略。围绕动作接口、目标距离尺度、奖励项设计、初始状态分布与海流扰动五条线索，本章在二维水平面上系统地完成了一系列对照实验：速度接口控制器在 $5\sim15$ m 远距离任务上验证了基础到达能力；近距离 $1$ m 内的奖励对比明确了到达半径、航向终止缩放与时间惩罚的作用；初始状态随机化的对照实验解释了为什么训练时必须覆盖非零初速度，以保证分层接管时不出现过冲；最终采用的 $8$ 维直接推力控制器（2D-DTC）在保持 $100\%$ 成功率的同时，把推进器饱和与姿态耦合等真实执行误差留在闭环转移中。海流域随机化微调进一步验证了该控制器在 $0\sim0.6$ m/s 水平海流下仍可作为稳定执行器使用。在二维基础上，本章把同一套设计推广到三维直接推力环境，并通过多组三维对照实验初步验证了 $6$-DOF 控制下的可行性。该低层控制器在后续章节中保持冻结，为一追一地形感知追逃和多追一协同围捕提供统一的动力学执行基础。

@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^cd /root/autodl-tmp/pursue_20260302 && python3 -c \"\nimport json, numpy as np\nprint\\(f\\\\\"\\{'beta':<6\\}\\{'best_sr':>10\\}\\{'best_step':>12\\}\\{'last_sr':>10\\}\\{'sr_std_late':>12\\}\\\\\"\\)\nfor b in \\['0\\.0','0\\.1','0\\.3','0\\.5','1\\.0'\\]:\n    h=json\\.load\\(open\\(f'checkpoints/ablation_kl_constraint_beta_\\{b\\}/history\\.json'\\)\\)\n    sr=np\\.array\\(\\[r\\['eval_sr'\\] for r in h if r\\['eval_sr'\\] is not None\\]\\)\n    st=np\\.array\\(\\[r\\['steps'\\] for r in h if r\\['eval_sr'\\] is not None\\]\\)\n    if len\\(sr\\)==0: continue\n    bi=sr\\.argmax\\(\\)\n    n=len\\(sr\\); i0=int\\(n\\*0\\.6\\)\n    print\\(f'\\{b:<6\\}\\{sr\\[bi\\]:>10\\.3f\\}\\{st\\[bi\\]:>12d\\}\\{sr\\[-1\\]:>10\\.3f\\}\\{sr\\[i0:\\]\\.std\\(\\):>12\\.4f\\}'\\)\n\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

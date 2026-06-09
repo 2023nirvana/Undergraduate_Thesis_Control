@@ -1,0 +1,448 @@
+Using device: cuda
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+3D V3 Direct Thrust Environment initialized:
+  obs_dim=10, act_dim=8 (8 thrusters)
+  thrust_scale=40.0 N
+  target range: [0.3, 1.0] m
+  reach_threshold=0.05 m
+  max_episode_seconds=30.0
+  num_envs=4
+  current: enabled=None, type=None, speed=[0.0, 0.0] m/s, random_dir=True
+Network parameters: 10,321
+Start training for 366 updates (1500000 timesteps)
+  [Eval] steps=8192 reward=-395.920 succ=0.00% final_err=2.5955
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=12288 reward=-369.178 succ=0.00% final_err=1.9741
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=16384 reward=-377.062 succ=0.00% final_err=2.1662
+  [Eval] steps=20480 reward=-301.138 succ=20.00% final_err=1.4052
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=28672 reward=-358.821 succ=0.00% final_err=1.8552
+  [Eval] steps=32768 reward=-493.124 succ=0.00% final_err=4.4086
+  [Eval] steps=36864 reward=-309.826 succ=0.00% final_err=0.9238
+Update 10/366 | Steps 40960 | TrainRew -0.185 | Loss 158.1608 | SuccRate 100.00%
+  [Eval] steps=40960 reward=-347.765 succ=0.00% final_err=1.5460
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=45056 reward=-358.970 succ=0.00% final_err=1.7903
+  [Eval] steps=53248 reward=-280.802 succ=0.00% final_err=0.2778
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=57344 reward=-352.598 succ=0.00% final_err=1.6967
+  [Eval] steps=61440 reward=-294.495 succ=0.00% final_err=0.5267
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=65536 reward=-287.171 succ=0.00% final_err=0.3641
+  [Eval] steps=73728 reward=-290.873 succ=0.00% final_err=0.5020
+  [Eval] steps=77824 reward=-206.882 succ=20.00% final_err=0.3722
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+Update 20/366 | Steps 81920 | TrainRew -0.186 | Loss 37.3816 | SuccRate 100.00%
+  [Eval] steps=81920 reward=-284.127 succ=0.00% final_err=0.3047
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=86016 reward=-186.612 succ=30.00% final_err=0.5100
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=90112 reward=-291.156 succ=10.00% final_err=1.0742
+  [Eval] steps=98304 reward=-146.558 succ=40.00% final_err=0.5300
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=102400 reward=-229.784 succ=20.00% final_err=0.7711
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=106496 reward=-142.799 succ=40.00% final_err=0.3655
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=110592 reward=5.622 succ=80.00% final_err=0.1229
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=118784 reward=-102.038 succ=50.00% final_err=0.3177
+Update 30/366 | Steps 122880 | TrainRew -0.222 | Loss 34.0805 | SuccRate 100.00%
+  [Eval] steps=122880 reward=-264.742 succ=10.00% final_err=0.6911
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=126976 reward=-220.198 succ=20.00% final_err=0.5602
+  [Eval] steps=131072 reward=-316.841 succ=0.00% final_err=0.9212
+  [Eval] steps=135168 reward=-81.436 succ=60.00% final_err=0.0654
+  [Eval] steps=143360 reward=-298.102 succ=0.00% final_err=0.7276
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=147456 reward=-254.765 succ=10.00% final_err=0.4881
+  [Eval] steps=151552 reward=-289.296 succ=0.00% final_err=0.4411
+  [Eval] steps=155648 reward=-263.081 succ=10.00% final_err=0.6227
+Update 40/366 | Steps 163840 | TrainRew -0.144 | Loss 522.0591 | SuccRate 100.00%
+  [Eval] steps=163840 reward=-111.079 succ=50.00% final_err=0.1460
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=167936 reward=-100.142 succ=50.00% final_err=0.1121
+  [Eval] steps=172032 reward=-180.892 succ=30.00% final_err=0.2627
+  [Eval] steps=176128 reward=-324.499 succ=0.00% final_err=1.0023
+  [Eval] steps=180224 reward=-128.339 succ=40.00% final_err=0.3599
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=188416 reward=-72.384 succ=60.00% final_err=0.3626
+  [Eval] steps=192512 reward=-169.588 succ=30.00% final_err=0.2048
+  [Eval] steps=196608 reward=-175.866 succ=30.00% final_err=0.5452
+  [Eval] steps=200704 reward=-215.775 succ=20.00% final_err=0.4152
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 50/366 | Steps 204800 | TrainRew -0.126 | Loss 558.2642 | SuccRate 100.00%
+  [Eval] steps=208896 reward=-209.321 succ=20.00% final_err=0.3188
+  [Eval] steps=212992 reward=-201.293 succ=20.00% final_err=0.2224
+  [Eval] steps=217088 reward=-133.716 succ=40.00% final_err=0.3393
+  [Eval] steps=221184 reward=-245.404 succ=10.00% final_err=0.3719
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=225280 reward=-164.179 succ=30.00% final_err=0.2821
+  [Eval] steps=233472 reward=-168.199 succ=30.00% final_err=0.4274
+  [Eval] steps=237568 reward=-235.646 succ=10.00% final_err=0.1962
+  [Eval] steps=241664 reward=-219.296 succ=20.00% final_err=0.4203
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 60/366 | Steps 245760 | TrainRew -0.081 | Loss 887.1501 | SuccRate 100.00%
+  [Eval] steps=245760 reward=-260.273 succ=10.00% final_err=0.5971
+  [Eval] steps=253952 reward=-172.232 succ=30.00% final_err=0.2903
+  [Eval] steps=258048 reward=-126.037 succ=40.00% final_err=0.2068
+  [Eval] steps=262144 reward=-199.951 succ=20.00% final_err=0.1891
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=266240 reward=-281.403 succ=0.00% final_err=0.3468
+  [Eval] steps=270336 reward=-52.206 succ=60.00% final_err=0.1117
+  [Eval] steps=278528 reward=-51.351 succ=60.00% final_err=0.0994
+  [Eval] steps=282624 reward=-205.358 succ=20.00% final_err=0.1818
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 70/366 | Steps 286720 | TrainRew -0.063 | Loss 987.9442 | SuccRate 100.00%
+  [Eval] steps=286720 reward=-123.826 succ=40.00% final_err=0.1567
+  [Eval] steps=290816 reward=-116.515 succ=40.00% final_err=0.1231
+  [Eval] steps=299008 reward=-217.266 succ=20.00% final_err=0.4487
+  [Eval] steps=303104 reward=33.121 succ=80.00% final_err=0.0917
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=307200 reward=-233.607 succ=20.00% final_err=0.1715
+  [Eval] steps=311296 reward=-124.099 succ=40.00% final_err=0.2158
+  [Eval] steps=315392 reward=-240.651 succ=10.00% final_err=0.2001
+  [Eval] steps=323584 reward=-246.569 succ=10.00% final_err=0.3313
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 80/366 | Steps 327680 | TrainRew -0.155 | Loss 339.1950 | SuccRate 100.00%
+  [Eval] steps=327680 reward=-112.058 succ=40.00% final_err=0.1287
+  [Eval] steps=331776 reward=-233.785 succ=10.00% final_err=0.1961
+  [Eval] steps=335872 reward=-203.895 succ=20.00% final_err=0.1632
+  [Eval] steps=344064 reward=-205.737 succ=20.00% final_err=0.3980
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=348160 reward=-149.743 succ=30.00% final_err=0.1846
+  [Eval] steps=352256 reward=-160.573 succ=30.00% final_err=0.1750
+  [Eval] steps=356352 reward=-241.503 succ=10.00% final_err=0.2868
+  [Eval] steps=360448 reward=-134.023 succ=40.00% final_err=0.1322
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 90/366 | Steps 368640 | TrainRew -0.042 | Loss 1054.0823 | SuccRate 100.00%
+  [Eval] steps=368640 reward=-127.905 succ=40.00% final_err=0.2445
+  [Eval] steps=372736 reward=-197.941 succ=20.00% final_err=0.1848
+  [Eval] steps=376832 reward=-153.338 succ=30.00% final_err=0.1634
+  [Eval] steps=380928 reward=-234.341 succ=10.00% final_err=0.1728
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=385024 reward=-118.297 succ=40.00% final_err=0.1196
+  [Eval] steps=393216 reward=-162.935 succ=30.00% final_err=0.2000
+  [Eval] steps=397312 reward=-54.649 succ=70.00% final_err=0.1277
+  [Eval] steps=401408 reward=59.154 succ=100.00% final_err=0.0465
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=405504 reward=-108.466 succ=50.00% final_err=0.1140
+Update 100/366 | Steps 409600 | TrainRew -0.013 | Loss 1110.4813 | SuccRate 100.00%
+  [Eval] steps=413696 reward=-179.479 succ=30.00% final_err=0.2778
+  [Eval] steps=417792 reward=-72.183 succ=60.00% final_err=0.1287
+  [Eval] steps=421888 reward=17.353 succ=80.00% final_err=0.0889
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=425984 reward=35.237 succ=100.00% final_err=0.0479
+  [Eval] steps=430080 reward=-162.028 succ=30.00% final_err=0.2140
+  [Eval] steps=438272 reward=-186.522 succ=30.00% final_err=0.1585
+  [Eval] steps=442368 reward=-111.323 succ=60.00% final_err=0.1078
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=446464 reward=-206.334 succ=20.00% final_err=0.2895
+Update 110/366 | Steps 450560 | TrainRew -0.070 | Loss 791.4620 | SuccRate 100.00%
+  [Eval] steps=450560 reward=3.069 succ=80.00% final_err=0.1065
+  [Eval] steps=458752 reward=-120.873 succ=50.00% final_err=0.1417
+  [Eval] steps=462848 reward=67.791 succ=100.00% final_err=0.0472
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=466944 reward=107.688 succ=100.00% final_err=0.0462
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=471040 reward=79.753 succ=100.00% final_err=0.0461
+  [Eval] steps=475136 reward=-221.961 succ=30.00% final_err=0.1606
+  [Eval] steps=483328 reward=-9.016 succ=70.00% final_err=0.0784
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=487424 reward=-2.710 succ=70.00% final_err=0.0826
+Update 120/366 | Steps 491520 | TrainRew -0.004 | Loss 1181.0744 | SuccRate 100.00%
+  [Eval] steps=491520 reward=-124.370 succ=40.00% final_err=0.1193
+  [Eval] steps=495616 reward=-241.252 succ=10.00% final_err=0.1424
+  [Eval] steps=503808 reward=-158.759 succ=30.00% final_err=0.1926
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=507904 reward=-117.838 succ=40.00% final_err=0.1045
+  [Eval] steps=512000 reward=4.097 succ=70.00% final_err=0.0697
+  [Eval] steps=516096 reward=-195.565 succ=20.00% final_err=0.1889
+  [Eval] steps=520192 reward=-197.354 succ=20.00% final_err=0.1973
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=528384 reward=87.721 succ=100.00% final_err=0.0458
+Update 130/366 | Steps 532480 | TrainRew 0.102 | Loss 1545.4466 | SuccRate 100.00%
+  [Eval] steps=532480 reward=76.141 succ=100.00% final_err=0.0460
+  [Eval] steps=536576 reward=-199.969 succ=20.00% final_err=0.1517
+  [Eval] steps=540672 reward=-134.335 succ=40.00% final_err=0.1630
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=548864 reward=-282.475 succ=0.00% final_err=0.3082
+  [Eval] steps=552960 reward=-78.972 succ=50.00% final_err=0.1084
+  [Eval] steps=557056 reward=-88.849 succ=50.00% final_err=0.0959
+  [Eval] steps=561152 reward=-71.492 succ=50.00% final_err=0.1031
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=565248 reward=71.881 succ=100.00% final_err=0.0471
+Update 140/366 | Steps 573440 | TrainRew 0.016 | Loss 1095.1808 | SuccRate 100.00%
+  [Eval] steps=573440 reward=95.899 succ=100.00% final_err=0.0464
+  [Eval] steps=577536 reward=71.748 succ=100.00% final_err=0.0472
+  [Eval] steps=581632 reward=-195.519 succ=20.00% final_err=0.1471
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=585728 reward=-67.721 succ=50.00% final_err=0.1150
+  [Eval] steps=593920 reward=-4.540 succ=70.00% final_err=0.0764
+  [Eval] steps=598016 reward=98.535 succ=100.00% final_err=0.0475
+  [Eval] steps=602112 reward=-237.215 succ=10.00% final_err=0.1972
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=606208 reward=99.918 succ=100.00% final_err=0.0470
+  [Eval] steps=610304 reward=-232.911 succ=10.00% final_err=0.1609
+Update 150/366 | Steps 614400 | TrainRew 0.119 | Loss 1171.6778 | SuccRate 100.00%
+  [Eval] steps=618496 reward=111.233 succ=100.00% final_err=0.0479
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=622592 reward=-2.522 succ=70.00% final_err=0.0563
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=626688 reward=-159.326 succ=30.00% final_err=0.0996
+  [Eval] steps=630784 reward=-158.805 succ=30.00% final_err=0.1834
+  [Eval] steps=638976 reward=-40.355 succ=60.00% final_err=0.0736
+  [Eval] steps=643072 reward=-160.054 succ=30.00% final_err=0.1220
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=647168 reward=-239.779 succ=10.00% final_err=0.2280
+  [Eval] steps=651264 reward=-116.208 succ=40.00% final_err=0.1067
+Update 160/366 | Steps 655360 | TrainRew 0.088 | Loss 1099.2673 | SuccRate 100.00%
+  [Eval] steps=655360 reward=-122.881 succ=40.00% final_err=0.1132
+  [Eval] steps=663552 reward=-147.229 succ=30.00% final_err=0.1532
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=667648 reward=104.128 succ=100.00% final_err=0.0486
+  [Eval] steps=671744 reward=-4.334 succ=70.00% final_err=0.0616
+  [Eval] steps=675840 reward=-108.005 succ=40.00% final_err=0.1034
+  [Eval] steps=684032 reward=-198.386 succ=20.00% final_err=0.1478
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=688128 reward=-283.535 succ=0.00% final_err=0.4070
+  [Eval] steps=692224 reward=-248.518 succ=10.00% final_err=0.3014
+Update 170/366 | Steps 696320 | TrainRew -0.126 | Loss 505.6833 | SuccRate 100.00%
+  [Eval] steps=696320 reward=-150.009 succ=30.00% final_err=0.0962
+  [Eval] steps=700416 reward=104.639 succ=100.00% final_err=0.0466
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=708608 reward=111.101 succ=100.00% final_err=0.0482
+  [Eval] steps=712704 reward=81.288 succ=100.00% final_err=0.0480
+  [Eval] steps=716800 reward=-284.349 succ=0.00% final_err=0.3360
+  [Eval] steps=720896 reward=-76.763 succ=50.00% final_err=0.1333
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=729088 reward=-84.566 succ=50.00% final_err=0.1788
+  [Eval] steps=733184 reward=-84.746 succ=50.00% final_err=0.1332
+Update 180/366 | Steps 737280 | TrainRew 0.065 | Loss 968.5223 | SuccRate 100.00%
+  [Eval] steps=737280 reward=-240.193 succ=10.00% final_err=0.2365
+  [Eval] steps=741376 reward=35.137 succ=80.00% final_err=0.0694
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=745472 reward=-154.902 succ=30.00% final_err=0.1093
+  [Eval] steps=753664 reward=-238.868 succ=10.00% final_err=0.1926
+  [Eval] steps=757760 reward=-156.624 succ=30.00% final_err=0.1054
+  [Eval] steps=761856 reward=-241.547 succ=10.00% final_err=0.1752
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=765952 reward=-71.646 succ=50.00% final_err=0.0715
+  [Eval] steps=770048 reward=108.369 succ=100.00% final_err=0.0463
+Update 190/366 | Steps 778240 | TrainRew 0.112 | Loss 1285.6666 | SuccRate 100.00%
+  [Eval] steps=778240 reward=-199.431 succ=20.00% final_err=0.1832
+  [Eval] steps=782336 reward=32.050 succ=80.00% final_err=0.0581
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=786432 reward=58.373 succ=90.00% final_err=0.0499
+  [Eval] steps=790528 reward=-10.717 succ=70.00% final_err=0.0591
+  [Eval] steps=798720 reward=-245.354 succ=10.00% final_err=0.2472
+  [Eval] steps=802816 reward=72.078 succ=90.00% final_err=0.0513
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=806912 reward=-194.325 succ=20.00% final_err=0.1271
+  [Eval] steps=811008 reward=104.598 succ=100.00% final_err=0.0463
+  [Eval] steps=815104 reward=107.729 succ=100.00% final_err=0.0462
+Update 200/366 | Steps 819200 | TrainRew 0.100 | Loss 999.6801 | SuccRate 100.00%
+  [Eval] steps=823296 reward=-203.092 succ=20.00% final_err=0.1178
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=827392 reward=41.501 succ=80.00% final_err=0.0528
+  [Eval] steps=831488 reward=15.984 succ=70.00% final_err=0.0589
+  [Eval] steps=835584 reward=-274.840 succ=0.00% final_err=0.1301
+  [Eval] steps=843776 reward=-186.752 succ=20.00% final_err=0.0699
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=847872 reward=-77.405 succ=50.00% final_err=0.0596
+  [Eval] steps=851968 reward=121.050 succ=100.00% final_err=0.0484
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=856064 reward=50.789 succ=80.00% final_err=0.0577
+Update 210/366 | Steps 860160 | TrainRew 0.227 | Loss 1265.3475 | SuccRate 100.00%
+  [Eval] steps=860160 reward=118.380 succ=100.00% final_err=0.0469
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=868352 reward=90.210 succ=90.00% final_err=0.0509
+  [Eval] steps=872448 reward=-78.909 succ=50.00% final_err=0.0698
+  [Eval] steps=876544 reward=128.392 succ=100.00% final_err=0.0479
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=880640 reward=42.889 succ=80.00% final_err=0.0533
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=888832 reward=90.766 succ=90.00% final_err=0.0505
+  [Eval] steps=892928 reward=133.013 succ=100.00% final_err=0.0470
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=897024 reward=6.881 succ=70.00% final_err=0.0623
+Update 220/366 | Steps 901120 | TrainRew 0.245 | Loss 1462.0941 | SuccRate 100.00%
+  [Eval] steps=901120 reward=130.636 succ=100.00% final_err=0.0469
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=905216 reward=122.767 succ=100.00% final_err=0.0470
+  [Eval] steps=913408 reward=60.196 succ=100.00% final_err=0.0479
+  [Eval] steps=917504 reward=116.745 succ=100.00% final_err=0.0470
+  [Eval] steps=921600 reward=117.699 succ=100.00% final_err=0.0478
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=925696 reward=16.057 succ=90.00% final_err=0.0521
+  [Eval] steps=933888 reward=123.557 succ=100.00% final_err=0.0480
+  [Eval] steps=937984 reward=92.638 succ=100.00% final_err=0.0482
+Update 230/366 | Steps 942080 | TrainRew 0.359 | Loss 1772.9451 | SuccRate 100.00%
+  [Eval] steps=942080 reward=120.112 succ=100.00% final_err=0.0476
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=946176 reward=119.671 succ=100.00% final_err=0.0483
+  [Eval] steps=950272 reward=-159.438 succ=30.00% final_err=0.1271
+  [Eval] steps=958464 reward=138.742 succ=100.00% final_err=0.0474
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=962560 reward=-69.652 succ=50.00% final_err=0.0778
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=966656 reward=120.238 succ=100.00% final_err=0.0474
+  [Eval] steps=970752 reward=-80.886 succ=50.00% final_err=0.1066
+  [Eval] steps=978944 reward=-73.023 succ=50.00% final_err=0.0765
+Update 240/366 | Steps 983040 | TrainRew 0.457 | Loss 1936.0278 | SuccRate 100.00%
+  [Eval] steps=983040 reward=-204.250 succ=20.00% final_err=0.1373
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=987136 reward=40.350 succ=80.00% final_err=0.0566
+  [Eval] steps=991232 reward=123.378 succ=100.00% final_err=0.0449
+  [Eval] steps=995328 reward=117.244 succ=100.00% final_err=0.0451
+  [Eval] steps=1003520 reward=125.905 succ=100.00% final_err=0.0457
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1007616 reward=115.708 succ=100.00% final_err=0.0466
+  [Eval] steps=1011712 reward=113.657 succ=100.00% final_err=0.0474
+  [Eval] steps=1015808 reward=126.326 succ=100.00% final_err=0.0472
+Update 250/366 | Steps 1024000 | TrainRew 0.466 | Loss 2137.1973 | SuccRate 100.00%
+  [Eval] steps=1024000 reward=125.905 succ=100.00% final_err=0.0476
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1028096 reward=125.724 succ=100.00% final_err=0.0486
+  [Eval] steps=1032192 reward=143.518 succ=100.00% final_err=0.0464
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=1036288 reward=132.512 succ=100.00% final_err=0.0459
+  [Eval] steps=1040384 reward=144.918 succ=100.00% final_err=0.0463
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1048576 reward=131.103 succ=100.00% final_err=0.0470
+  [Eval] steps=1052672 reward=-158.967 succ=30.00% final_err=0.0696
+  [Eval] steps=1056768 reward=-271.331 succ=0.00% final_err=0.1002
+  [Eval] steps=1060864 reward=135.561 succ=100.00% final_err=0.0474
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 260/366 | Steps 1064960 | TrainRew 0.273 | Loss 1184.8661 | SuccRate 100.00%
+  [Eval] steps=1069056 reward=118.503 succ=100.00% final_err=0.0465
+  [Eval] steps=1073152 reward=122.809 succ=100.00% final_err=0.0471
+  [Eval] steps=1077248 reward=-275.794 succ=0.00% final_err=0.1088
+  [Eval] steps=1081344 reward=108.933 succ=100.00% final_err=0.0488
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1085440 reward=111.355 succ=100.00% final_err=0.0466
+  [Eval] steps=1093632 reward=119.449 succ=100.00% final_err=0.0472
+  [Eval] steps=1097728 reward=114.812 succ=100.00% final_err=0.0490
+  [Eval] steps=1101824 reward=-151.478 succ=30.00% final_err=0.0642
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 270/366 | Steps 1105920 | TrainRew 0.391 | Loss 1654.6487 | SuccRate 100.00%
+  [Eval] steps=1105920 reward=114.776 succ=100.00% final_err=0.0459
+  [Eval] steps=1110016 reward=124.150 succ=100.00% final_err=0.0476
+  [Eval] steps=1118208 reward=128.081 succ=100.00% final_err=0.0470
+  [Eval] steps=1122304 reward=123.930 succ=100.00% final_err=0.0467
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1126400 reward=-41.047 succ=60.00% final_err=0.0528
+  [Eval] steps=1130496 reward=119.974 succ=100.00% final_err=0.0476
+  [Eval] steps=1138688 reward=117.287 succ=100.00% final_err=0.0476
+  [Eval] steps=1142784 reward=120.757 succ=100.00% final_err=0.0471
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 280/366 | Steps 1146880 | TrainRew 0.404 | Loss 1200.0226 | SuccRate 100.00%
+  [Eval] steps=1146880 reward=136.826 succ=100.00% final_err=0.0482
+  [Eval] steps=1150976 reward=129.870 succ=100.00% final_err=0.0473
+  [Eval] steps=1155072 reward=136.138 succ=100.00% final_err=0.0484
+  [Eval] steps=1163264 reward=2.507 succ=90.00% final_err=0.0509
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1167360 reward=125.622 succ=100.00% final_err=0.0462
+  [Eval] steps=1171456 reward=146.304 succ=100.00% final_err=0.0474
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/best.pth
+  [Eval] steps=1175552 reward=-235.394 succ=10.00% final_err=0.1067
+  [Eval] steps=1183744 reward=125.771 succ=100.00% final_err=0.0460
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 290/366 | Steps 1187840 | TrainRew 0.556 | Loss 1395.9560 | SuccRate 100.00%
+  [Eval] steps=1187840 reward=126.694 succ=100.00% final_err=0.0478
+  [Eval] steps=1191936 reward=119.479 succ=100.00% final_err=0.0456
+  [Eval] steps=1196032 reward=126.722 succ=100.00% final_err=0.0462
+  [Eval] steps=1200128 reward=118.699 succ=100.00% final_err=0.0467
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1208320 reward=123.510 succ=100.00% final_err=0.0481
+  [Eval] steps=1212416 reward=120.127 succ=100.00% final_err=0.0461
+  [Eval] steps=1216512 reward=-78.585 succ=50.00% final_err=0.0657
+  [Eval] steps=1220608 reward=129.301 succ=100.00% final_err=0.0448
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+Update 300/366 | Steps 1228800 | TrainRew 0.277 | Loss 1015.6959 | SuccRate 100.00%
+  [Eval] steps=1228800 reward=112.242 succ=100.00% final_err=0.0448
+  [Eval] steps=1232896 reward=133.044 succ=100.00% final_err=0.0463
+  [Eval] steps=1236992 reward=139.517 succ=100.00% final_err=0.0480
+  [Eval] steps=1241088 reward=134.521 succ=100.00% final_err=0.0480
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1245184 reward=117.249 succ=100.00% final_err=0.0470
+  [Eval] steps=1253376 reward=-195.043 succ=20.00% final_err=0.1228
+  [Eval] steps=1257472 reward=-235.936 succ=10.00% final_err=0.1321
+  [Eval] steps=1261568 reward=-40.039 succ=60.00% final_err=0.0645
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1265664 reward=-78.395 succ=50.00% final_err=0.0775
+Update 310/366 | Steps 1269760 | TrainRew 0.553 | Loss 1455.4192 | SuccRate 100.00%
+  [Eval] steps=1273856 reward=126.585 succ=100.00% final_err=0.0460
+  [Eval] steps=1277952 reward=122.406 succ=100.00% final_err=0.0458
+  [Eval] steps=1282048 reward=133.891 succ=100.00% final_err=0.0468
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1286144 reward=141.384 succ=100.00% final_err=0.0453
+  [Eval] steps=1290240 reward=134.906 succ=100.00% final_err=0.0470
+  [Eval] steps=1298432 reward=130.538 succ=100.00% final_err=0.0457
+  [Eval] steps=1302528 reward=146.005 succ=100.00% final_err=0.0467
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1306624 reward=135.094 succ=100.00% final_err=0.0471
+Update 320/366 | Steps 1310720 | TrainRew 0.664 | Loss 1351.2321 | SuccRate 100.00%
+  [Eval] steps=1310720 reward=126.730 succ=100.00% final_err=0.0464
+  [Eval] steps=1318912 reward=93.687 succ=90.00% final_err=0.0496
+  [Eval] steps=1323008 reward=-73.157 succ=50.00% final_err=0.0739
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1327104 reward=124.270 succ=100.00% final_err=0.0475
+  [Eval] steps=1331200 reward=105.918 succ=100.00% final_err=0.0476
+  [Eval] steps=1335296 reward=-97.996 succ=50.00% final_err=0.0819
+  [Eval] steps=1343488 reward=43.010 succ=80.00% final_err=0.0567
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1347584 reward=46.983 succ=80.00% final_err=0.0516
+Update 330/366 | Steps 1351680 | TrainRew 0.782 | Loss 1725.4698 | SuccRate 100.00%
+  [Eval] steps=1351680 reward=106.582 succ=100.00% final_err=0.0465
+  [Eval] steps=1355776 reward=126.970 succ=100.00% final_err=0.0461
+  [Eval] steps=1363968 reward=118.181 succ=100.00% final_err=0.0477
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1368064 reward=125.686 succ=100.00% final_err=0.0471
+  [Eval] steps=1372160 reward=113.124 succ=100.00% final_err=0.0473
+  [Eval] steps=1376256 reward=110.492 succ=100.00% final_err=0.0472
+  [Eval] steps=1380352 reward=116.596 succ=100.00% final_err=0.0455
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1388544 reward=130.919 succ=100.00% final_err=0.0448
+Update 340/366 | Steps 1392640 | TrainRew 0.807 | Loss 1247.6426 | SuccRate 100.00%
+  [Eval] steps=1392640 reward=31.563 succ=80.00% final_err=0.0521
+  [Eval] steps=1396736 reward=44.301 succ=80.00% final_err=0.0537
+  [Eval] steps=1400832 reward=136.671 succ=100.00% final_err=0.0464
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1409024 reward=81.915 succ=90.00% final_err=0.0501
+  [Eval] steps=1413120 reward=-35.304 succ=60.00% final_err=0.0640
+  [Eval] steps=1417216 reward=-195.175 succ=20.00% final_err=0.0925
+  [Eval] steps=1421312 reward=-115.766 succ=40.00% final_err=0.0731
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1425408 reward=47.249 succ=100.00% final_err=0.0472
+Update 350/366 | Steps 1433600 | TrainRew 0.514 | Loss 1281.1765 | SuccRate 100.00%
+  [Eval] steps=1433600 reward=-2.419 succ=70.00% final_err=0.0562
+  [Eval] steps=1437696 reward=102.352 succ=100.00% final_err=0.0428
+  [Eval] steps=1441792 reward=133.111 succ=100.00% final_err=0.0468
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1445888 reward=141.912 succ=100.00% final_err=0.0476
+  [Eval] steps=1454080 reward=98.789 succ=90.00% final_err=0.0613
+  [Eval] steps=1458176 reward=144.703 succ=100.00% final_err=0.0494
+  [Eval] steps=1462272 reward=95.302 succ=90.00% final_err=0.0617
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1466368 reward=-185.771 succ=20.00% final_err=0.0561
+  [Eval] steps=1470464 reward=132.067 succ=100.00% final_err=0.0482
+Update 360/366 | Steps 1474560 | TrainRew 0.499 | Loss 1652.3692 | SuccRate 100.00%
+  [Eval] steps=1478656 reward=98.991 succ=90.00% final_err=0.0605
+  [Eval] steps=1482752 reward=125.856 succ=100.00% final_err=0.0481
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/latest.pth
+  [Eval] steps=1486848 reward=132.134 succ=100.00% final_err=0.0462
+  [Eval] steps=1490944 reward=132.621 succ=100.00% final_err=0.0486
+  [Eval] steps=1495040 reward=140.904 succ=100.00% final_err=0.0481
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/checkpoints/final.pth
+Saved training curves: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_tight_reach/training_curves.png
+Training finished.

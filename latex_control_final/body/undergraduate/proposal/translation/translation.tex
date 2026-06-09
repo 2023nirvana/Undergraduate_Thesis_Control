@@ -1,0 +1,594 @@
+\cleardoublepage
+
+\newrefsection
+
+\chapter{外文翻译}
+
+% \sectionnonum{摘要}
+
+% \section{节标题}
+
+
+% 翻译待完成
+
+% - 摘要
+% - 表格插入
+% - 图片描述
+% - 内容核查
+% - 参考文献与格式调整
+\setcounter{equation}{0}
+\renewcommand{\theequation}{\arabic{equation}}
+\section*{译文题目：多障碍环境下围捕控制的策略引导强化学习方法}
+\section*{原文题目：A Policy-Guided Reinforcement Learning Method for Encirclement Control in Multiobstacle Environment}
+
+%\noindent{\CJKfamily{fs}\fontsize{16pt}{20pt}\selectfont\textbf{原稿出处：}}\hspace{0.5em}\parbox[t]{0.85\linewidth}{\raggedright\uline{Guangjie Han, \allowbreak Zixiao Feng,\allowbreak Hao Wang,\allowbreak Yun Hou,\allowbreak and Fan Zhang,\allowbreak IEEE Transactions on Mobile Computing,\allowbreak 2024,\allowbreak Vol.23,\allowbreak 13033--13047.}}
+\noindent{\CJKfamily{fs}\fontsize{16pt}{20pt}\selectfont\textbf{原稿出处：}}\hspace{0.5em}\parbox[t]{0.85\linewidth}{\raggedright\uline{M.\allowbreak Han,\allowbreak L.\allowbreak Zhang,\allowbreak J.\allowbreak Wang,\allowbreak and\allowbreak W.\allowbreak Pan,\allowbreak IEEE Robotics and Automation Letters,\allowbreak 2020,\allowbreak Vol.\allowbreak 5,\allowbreak No.\allowbreak 4,\allowbreak pp.\allowbreak 6217--6224.}}
+\sectionnonum{摘要}
+多智能体围捕与多障碍避障（EMOCA）问题一直具有挑战性，因为在同时围捕移动目标和规避障碍物之间难以取得平衡。为了解决 EMOCA 问题，我们提出了一种新型策略引导强化学习（RL）方法，即多调节器辅助围捕强化学习（MRA-RLEC）。该方法利用预启动学习（Jump-start Learning）和课程学习（CL）机制来提高训练效率。MRA-RLEC 将复杂的围捕任务分解为一系列难度逐渐增加的子任务。在此过程中，利用多个调节器来调整各种训练维度，包括围捕条件、障碍物规避以及从引导策略到自主学习策略的过渡。此外，本文提出了一种全局围捕奖励分解（GERD）方法以缓解奖励稀疏问题，并设计了一种双向通信协议以减少通信负荷。通过大量实验展示了该方法的鲁棒性和优越性，并在基于机器人操作系统 2（ROS2）的 Gazebo 仿真平台中，利用自主设计的全向移动机器人模型验证了 MRA-RLEC 的实际应用性。\\
+\vspace{1em}
+\noindent{\textbf{关键词:}}
+\vspace{0.5em}
+\noindent 课程学习 (CL)，围捕控制，多智能体强化学习 (MARL)，多障碍避障。
+\section{引言}  
+  
+多智能体系统（Multi-Agent System）因其在解决复杂挑战方面优于单个智能体的能力而成为研究焦点。它们具有广泛的应用，包括搜索与救援\cite{trans_ref1}、编队控制\cite{trans_ref2}和追逃博弈（Pursuit-Evasion Game）\cite{trans_ref3}。其中，围捕控制（Encirclement Control）因其在民用和军事领域的适用性而受到广泛关注。围捕控制旨在以预定义的队形包围逃避目标，军事应用侧重于使用无人机（UAV）或无人水面艇（USV）进行目标捕获\cite{trans_ref4,trans_ref5}，以及监视\cite{trans_ref6}和护送高价值目标\cite{trans_ref7}。在民用领域，它有助于野生动物监测\cite{trans_ref8}和保护地面车辆\cite{trans_ref9}。随着围捕环境日益复杂，在密林或礁石水域等复杂背景下，防止与障碍物碰撞对于智能体的安全至关重要\cite{trans_ref10}。由于任务复杂性，多智能体围捕与多障碍物避碰问题提出了巨大挑战。  
+  
+目前的围捕控制方法大致分为传统方法和基于强化学习的方法。传统方法包括基于控制理论的方法和基于优化的方法。在基于控制理论的方法\cite{trans_ref11,trans_ref12,trans_ref13}中，特定的围捕点被分配给追捕者（Pursuer），并设计控制器使追捕者与其目标点之间的距离趋于零，从而实现围捕。然而，该方法依赖于智能体运动学且可能耗时。对于基于优化的方法，围捕过程被建模为最优控制问题，其中模型预测控制（Model Predictive Control, MPC）被用于最小化控制能量和围捕误差\cite{trans_ref4,trans_ref14,trans_ref15}。尽管其有效，但模型预测控制的计算需求巨大，可能阻碍实时实现。  
+  
+随着人工智能的进步，深度强化学习（Deep Reinforcement Learning, DRL）已被广泛应用于复杂的多智能体任务\cite{trans_ref16}。在围捕控制中，许多研究提出了基于DRL的框架来解决这一挑战\cite{trans_ref17,trans_ref18,trans_ref19}。Ma等人\cite{trans_ref17}提出了一种基于多智能体深度确定性策略梯度（Multi-Agent Deep Deterministic Policy Gradient, MADDPG）的策略，采用使用局部信息的分布式控制架构。然而，它通过在围捕移动目标时移除障碍物并在有障碍环境中假设静态目标来简化场景。Zhang等人\cite{trans_ref18,trans_ref19}提出了图注意力网络（Graph Attention Network）来建模实体之间的空间关系，能够适应不同数量的机器人和障碍物，但其实验仅限于少量障碍物。其他工作，如文献\cite{trans_ref20}和\cite{trans_ref21}，侧重于有界区域内的多智能体包围问题，其中不考虑障碍物，且终止条件可以借助环境边界轻松实现。  
+  
+为解决多障碍物环境中的避碰问题，现有方法包括人工势场（Artificial Potential Field, APF）、Voronoi分区、离线规划和感知-避障技术\cite{trans_ref2}。其中，APF因其固有的对称性和简洁的表述而被广泛用于围捕控制\cite{trans_ref22,trans_ref23}。基于Voronoi分区的方法也解决追逃和避碰问题\cite{trans_ref24,trans_ref25}。具体而言，Wang等人\cite{trans_ref25}通过构建以逃脱者为中心的有界Voronoi单元（Evader-Centered Bounded Voronoi Cell, ECBVC）提出了一种围捕算法，在具有杂乱障碍物的无界环境中协作追捕对抗性逃脱者。然而，Voronoi分区和基于APF的方法都可能遇到局部极小值、控制振荡和依赖全面环境信息等问题，使其在密集障碍区域效果较差。离线规划方法需要预计算轨迹且计算代价高昂，特别是在目标不断移动的动态围捕中\cite{trans_ref26}。感知-避障技术在围捕中较少使用，因为其前瞻性有限且状态预测不可靠\cite{trans_ref27}。  
+  
+在基于DRL的围捕方法中，大多数算法仅在障碍物较少时表现良好，原因有二。一方面，DRL的避碰机制是在发生碰撞时分配负奖励，而大量障碍物的存在可能导致长期的负反馈，进而导致训练发散。另一方面，终止阶段碰撞产生的负奖励可能抵消成功围捕的正奖励，使终止状态的学习变得复杂。因此，研究通常在不同阶段分别处理障碍物避让和围捕。从上述文献可以看出，尽管相当多的研究取得了令人满意的围捕结果，但在围捕移动目标和避开多个障碍物之间取得平衡仍然是一个挑战。  
+  
+幸运的是，结合传统方法和DRL方法的创新框架已经出现，以解决多智能体任务中的环境复杂性。Sui等人率先将模仿学习（Imitation Learning）与DRL相结合用于编队控制\cite{trans_ref2}，在模仿阶段教授基本的编队控制，并在更复杂的场景中用强化学习进行优化。后续研究提出了一种结合基于模型范式的DRL方法\cite{trans_ref28}，分别以并行和串行结构进行融合。这些方法表明了解决移动目标围捕和障碍物避让复杂性的潜力。  
+  
+受上述讨论的启发，我们提出了一种新颖的方案，将基于模型的方法和基于DRL的方法与跳跃启动强化学习（Jump-Start Reinforcement Learning, JSRL）\cite{trans_ref29}的概念相结合。我们设计了一种面向引导策略（Guide Policy）的技术，配合多个课程学习调节器来解决EMOCA的挑战。具体而言，引入了一个基于模型的引导策略来辅助训练，这显著缓解了奖励稀疏问题，并应用于各种多智能体强化学习（Multi-Agent Reinforcement Learning, MARL）算法。此外，我们提出了一个能够适应更复杂环境的两阶段框架。我们还改进了奖励函数和通信协议的设计。本文的主要贡献如下：  
+  
+\begin{enumerate}  
+    \item 提出了一种新颖的用于围捕控制的多调节器辅助强化学习（MRA-RLEC）方案，以解决无界多障碍物环境中移动目标的围捕问题。通过多个调节器和引导策略提高了训练效率和收敛性。  
+    \item 提出了一种全局围捕奖励分解（GERD）方法来缓解奖励稀疏问题，鼓励实现终止围捕条件。此外，设计了一种双向通信协议以减少通信负载。  
+    \item 进行了对比实验以证明该方法的可扩展性和鲁棒性。此外，基于自主设计的全向车辆平台，在Gazebo中使用ROS2对模型进行测试，以验证实际应用的可行性。  
+\end{enumerate}  
+  
+本文其余部分组织如下：第二节给出围捕场景的问题描述；第三节介绍预备知识；第四节详细阐述MRA-RLEC方法的设计过程，包括引导策略、奖励函数和网络结构；第五节在不同设置下进行仿真和实验；最后，第六节总结全文。  
+  
+\section{问题描述}  
+  
+\subsection{围捕控制场景}  
+  
+围捕控制问题在一个包含$M$个静态障碍物的二维无界空间$\mathcal{W} \subseteq \mathbb{R}^2$中考虑，其中$N$个追捕者需要在避免碰撞的同时围捕一个移动目标。追捕者和障碍物的索引集分别表示为$\mathcal{I} = \{1, 2, \ldots, N\}$和$\mathcal{O} = \{1, 2, \ldots, M\}$，单个追捕者和目标分别称为$P$和$T$。对于$i \in \mathcal{I}$，用$\mathcal{N}(i)$表示$P_i$的邻居。假设$i, j \in \mathcal{I}$，$P_i$和$P_j$相对于目标$T$的夹角定义为$\alpha_{i,j}$，$P_i$和$P_j$之间的距离定义为$d_{i,j}$。  
+  
+\textbf{定义1（邻居）：} 当$\alpha_{i,j}$之间没有其他追捕者时，$P_i$和$P_j$被定义为邻居。特别地，当向量叉积$\overrightarrow{TP_i} \times \overrightarrow{TP_j} > 0$时，$P_j$被视为$P_i$的右邻居，左邻居的定义相反。我们定义垂直于$\mathcal{W}$平面并向上指的方向为正方向。  
+  
+所有智能体和障碍物都以圆形建模，其中$r^i$和$\delta^i$分别表示每个实体的半径和安全缓冲距离。在时刻$t$，$P_i$的位置和速度分别表示为$p^i = [p^i_x, p^i_y]$和$v^i = [v^i_x, v^i_y]$，$i \in \mathcal{I}$，而目标的位置和速度分别表示为$p^T$和$v^T$。本文中我们用上标$T$表示与目标相关的变量。将障碍物$i$表示为$O_i$，$i \in \mathcal{O}$，且$O_i = [x^i_o, y^i_o, r^i_o, \delta^i_o]$。每个智能体的动力学用二阶积分器形式描述：  
+\begin{equation}  
+\begin{cases}   
+\dot{p}^i = v^i \\   
+\dot{v}^i = u^i   
+\end{cases}  
+\end{equation}  
+其中$u^i = [u^i_x, u^i_y]$表示$P_i$的加速度，$u^i$的每个分量都有限制$u_{\max}$。目标也是如此。此外，追捕者和目标的最大速度存在约束，意味着其速度分量分别不能超过$v_{\max}$和$v^T_{\max}$。为保证成功围捕，本文设置$u_{\max} = u^T_{\max}$，$v_{\max} > v^T_{\max}$。  
+  
+初始时，追捕者排列成一条直线，目标随机位于其前方的圆形区域内。追捕者和目标的初始速度均为零。对于围捕条件，所有追捕者应均匀分布在以目标为圆心、捕获距离$d_c$为半径的圆周上。$P_i$与其邻居的期望围捕角度设为$\alpha_{\exp} = 2\pi/N$。为便于学习，允许最终围捕角度和距离有轻微偏差$\Delta_\alpha$和$\Delta_d$。$P_i$与$T$之间的距离表示为$d_{i,T}$。  
+  
+\textbf{定义2（围捕条件）：} 对于任意追捕者$i \in \mathcal{I}$，如果以下条件同时成立，则认为围捕完成：  
+\begin{equation}  
+|\alpha_{i,j} - \alpha_{\exp}| < \Delta_\alpha, \quad j \in \mathcal{N}(i)  
+\end{equation}  
+\begin{equation}  
+|d_{i,T} - d_c| < \Delta_d  
+\end{equation}  
+  
+围捕完成后，所有智能体减速至静止。此外，任何追捕者都不能与其他追捕者或障碍物碰撞，训练需要安全缓冲距离。当满足条件$\|p^i - p^j\| < r^i + r^j + k_\delta \times (\delta^i + \delta^j)$时（其中$k_\delta$是系数），追捕者将受到相应惩罚。障碍物之间的平均距离设置为接近捕获距离$d_c$，使围捕场景更加复杂。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans1.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图2.1 围捕控制场景示意图。浅绿色和浅黄色条带分别表示距离偏差和角度偏差。  }
+\end{figure}
+
+
+\subsection{基于ROS2的仿真平台}  
+  
+我们使用高保真自主导航仿真器Gazebo来构建半物理实验环境。部署了一个自主设计的全向车辆模型平台进行围捕实验。此外，我们采用开源的ROS2来促进我们的系统与Gazebo仿真器之间的通信\cite{trans_ref30}。值得注意的是，通过运动学调整，我们的算法可扩展到其他平台如无人机和无人水面艇。  
+  
+全向车辆的逆运动学用于根据沿各轴的期望速度计算每个车轮的速度。在Gazebo仿真中，车轮被视为旋转连杆，其速度由仿真器内置的动力学引擎控制。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans2.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图2.2 基于ROS2的物理引擎仿真器Gazebo。(a) 围捕环境。(b) 自主设计的全向车模型。  }
+\end{figure}
+
+% 表I - 模型车辆参数  
+\begin{table}[H]  
+\centering  
+\caption{模型车辆参数}  
+\label{tab:vehicle_parameters}  
+\begin{tabular}{cccc}  
+\toprule  
+\textbf{参数} & \textbf{参数解释} & \textbf{追捕者} &  \textbf{逃脱者}\\  
+\midrule  
+$m$ & 质量（千克） & 0.8 & 0.8 \\
+$r$ & 车辆半径（米） & 0.15  & 0.15  \\  
+$v_{\max}$ & 最大线速度（米/秒） & 0.5  & 0.25  \\ 
+$u_{\max}$ & 最大加速度（米/秒²） & 0.5 & 0.5  \\ 
+$I_{xx}$ & X轴转动惯量（千克·米²） & 0.006 & 0.006  \\ 
+$I_{yy}$ & Y轴转动惯量（千克·米²） & 0.006 & 0.006  \\ 
+\bottomrule  
+\end{tabular}  
+\end{table}  
+
+
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.5\paperwidth]{tran2.png}
+%     \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+% \end{figure}
+
+
+
+
+\section{预备知识}  
+  
+\subsection{多智能体强化学习}  
+  
+多智能体强化学习是解决多智能体序贯决策任务的有效方法，可通过马尔可夫决策过程（Markov Decision Process, MDP）建模。该过程用元组$\langle \mathcal{S}, \mathcal{A}, \mathcal{T}, R, \gamma \rangle$表示，其中$\mathcal{S}$是状态集，$s \in \mathcal{S}$表示环境的全局状态。$\mathcal{A} = [\mathcal{A}_1, \ldots, \mathcal{A}_n]$是联合动作集，$\boldsymbol{a} \in \mathcal{A}$，其中$\boldsymbol{a} = [a_1, \ldots, a_n]$。分量$a_i \in \mathcal{A}_i$是智能体$i$（$i \in \{1, \ldots, n\}$）采取的动作。$\mathcal{T}: \mathcal{S} \times \mathcal{A} \times \mathcal{S} \mapsto [0, 1]$表示状态转移函数，$R: \mathcal{S} \times \mathcal{A} \mapsto \mathbb{R}$是奖励。$\gamma \in [0, 1]$是决定未来奖励重要性的折扣因子（Discount Factor）。智能体的目标是采用策略$\pi$以最大化折扣累积奖励的期望：  
+\begin{equation}  
+J(\pi) = E_\pi\left[\sum_{t=0}^{\infty} \gamma^t R^t(s^t, a^t_1, \ldots, a^t_n)\right]  
+\end{equation}  
+其中$R^t$是所有智能体在时刻$t$获得的奖励。  
+  
+多智能体近端策略优化（Multi-Agent Proximal Policy Optimization, MAPPO）是PPO在多智能体场景中的扩展\cite{trans_ref31}，是一种基于策略梯度的MARL方法，采用集中式训练分布式执行（Centralized Training with Decentralized Execution, CTDE）框架\cite{trans_ref32}。策略$\pi$表示为参数化的深度神经网络$\pi^\theta$，其中$\theta$表示参数。评估网络由$\phi$参数化。参数通过以梯度$\nabla_\theta J(\pi^\theta)$为优化方向最大化目标函数$J(\pi^\theta)$来更新：  
+\begin{equation}  
+\nabla_\theta J(\pi^\theta) = \nabla_\theta \log \pi^\theta(a^t|s^t) \sum_{t'=t}^{\infty} \gamma^{t'-t} R^{t'}(s^{t'}, a^{t'})  
+\end{equation}  
+  
+更新参数时，引入重要性采样比（Importance Sampling Ratio）$l_t(\theta)$以提高样本效率：  
+\begin{equation}  
+l_t(\theta) = \frac{\pi^\theta(a^t|s^t)}{\pi^{\theta_{\text{old}}}(a^t|s^t)}  
+\end{equation}  
+其中$l_t(\theta)$表示似然比，$\theta_{\text{old}}$是更新前的策略参数。策略网络的损失函数定义如下：  
+\begin{equation}  
+L^\pi(\theta) = E\left[\min\left(l_t(\theta)\hat{A}^\theta_t(s^t, a^t), \text{clip}(l_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}^\theta_t(s^t, a^t)\right)\right]  
+\end{equation}  
+其中$\hat{A}^\theta_t$是广义优势估计（Generalized Advantage Estimation, GAE），clip函数$\text{clip}(l_t(\theta), 1-\epsilon, 1+\epsilon)$将$l_t(\theta)$约束在$[1-\epsilon, 1+\epsilon]$范围内以避免策略过度更新。价值网络的损失表示为$L^V(\phi)$。  
+  
+与其他MARL算法相比，MAPPO在收敛性和采样效率方面具有优越的性能。本文选择带有循环层的MAPPO变体rMAPPO作为基础训练算法。  
+  
+\subsection{课程学习}  
+  
+课程学习受人类学习过程启发，在难度逐渐增加的任务上逐步训练模型，从简单到复杂的数据。CL范式在DRL领域有广泛的应用\cite{trans_ref33}，因为它增强了样本效率、组织了模型探索并解决了稀疏奖励问题。此外，它有助于加速学习过程的收敛\cite{trans_ref34}。  
+  
+CL在DRL中的一个具体应用是在数据收集过程中控制数据难度，课程通常可以从以下几个方面设计：初始状态、奖励函数、目标、环境和对手\cite{trans_ref35}。在初始训练阶段，设计一个简化任务的简单课程以便于获取奖励。随着训练的推进，任务逐渐恢复到原始难度，从而增强模型对更具挑战性场景的适应性。  
+  
+\subsection{跳跃启动强化学习}  
+  
+在JSRL引入之前，基础控制器的概念已被用于促进机械臂控制的训练\cite{trans_ref36}。在此概念上改进，JSRL提供了一个令人信服的解决方案来解决RL中遇到的稀疏奖励挑战。它用预先存在的策略初始化RL策略，并与任何RL方法兼容\cite{trans_ref29}。JSRL使用两个策略来解决特定任务：引导策略$\pi^g$和学习策略$\pi^\theta$。引导策略由课程控制，并随着学习策略性能的提高而逐渐退出。经验和理论分析都表明，由于在样本效率方面的优势，JSRL显著优于现有的模仿学习算法。  
+  
+JSRL的机制描述如下。设$H$表示RL任务的时域，$\beta_{\text{thre}}$表示模型性能阈值。首先，选择一个引导步序列来展开引导策略$(H_1, H_2, \ldots, H_n)$，其中$H_i \in \{H\}$表示当前迭代中的引导步。设$h$为引导步序列$(H_1, H_2, \ldots, H_n)$的迭代器。在训练过程中，展开$\pi^g$ $h$步，$\pi^\theta$展开剩余的$H-h$步，即$\pi_{1:h} = \pi^g$，$\pi_{h+1:H} = \pi^\theta$。每次参数更新后，通过函数$V^*(\pi)$评估模型性能。当$V^*(\pi) > \beta_{\text{thre}}$时，迭代器$h$前进到引导步序列中的下一个值。这个训练过程循环继续，直到遍历完整个引导步序列。  
+  
+\section{面向策略的围捕控制学习}  
+  
+本节详细介绍MRA-RLEC和MARL框架的设计过程。训练分为多个线程，在每个线程内收集轨迹数据并调整为批次后再优化参数。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans3.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图4.1 MRA-RLEC整体架构。}
+\end{figure}
+
+\subsection{JSRL的引导策略}  
+  
+人工势场是一种经典的路径规划算法，将目标视为吸引源，将障碍物视为排斥源，引导智能体沿合力方向移动。然而，如第一节所述，APF方法有显著的缺点。尽管如此，APF仍能驱动追捕者向目标移动，这在一定程度上减少了探索空间。因此，我们采用APF作为JSRL的引导策略。为便于形成期望的围捕队形并避免局部极小值，我们只考虑三种不同的力：追捕者之间的排斥力（$f^{i,j}_r$）、追捕者与障碍物之间的排斥力（$f^{i,k}_o$）和追捕者与目标之间的吸引力（$f^{i,T}_a$），其中$i, j \in \mathcal{I}$，$k \in \mathcal{O}$。在期望的围捕队形中，相邻追捕者之间的距离为$L = 2d_c\sin(\alpha_{\exp}/2)$。力的生成如下：  
+\begin{equation}  
+f^{i,j}_r = \begin{cases} \frac{k_r(L - d_{i,j})}{d_{i,j}}(p^i - p^j), & d_{i,j} \leq L \\ 0, & d_{i,j} > L \end{cases}  
+\end{equation}  
+  
+\begin{equation}  
+f^{i,k}_o = \begin{cases} \frac{k_o(L_s - d_{i,k})}{d_{i,k}}(p^i - p^k), & d_{i,k} \leq L_s \\ 0, & d_{i,k} > L_s \end{cases}  
+\end{equation}  
+  
+\begin{equation}  
+f^{i,T}_a = \frac{k_a(d_{i,T} - d_c)}{d_{i,T}}(p^T - p^i)  
+\end{equation}  
+  
+为缓解振动，添加了包含$v^i$的阻尼项。追捕者$i$受到的总力为：  
+\begin{equation}  
+u^i = \sum_{j=1, j \neq i}^{N} f^{i,j}_r + \sum_{k=1}^{M} f^{i,k}_o + f^{i,T}_a - k_b v^i  
+\end{equation}  
+其中$k_r$、$k_o$、$k_a$和$k_b$是正的控制增益，$L_s$是与避碰相关的阈值参数。  
+  
+随着训练的推进，引导策略的初始步数逐渐减少，最终让位于学习策略。在JSRL中，引导步的减少基于性能阈值$\beta_{\text{thre}}$，要求学习策略在减少发生前满足特定标准。然而，评估策略性能给训练带来不确定性，难以预测策略何时达到目标水平，可能影响后续训练任务。为解决这个问题，我们引入一个非线性调节器来管理引导策略的退出，确保JSRL有一致的、预定的训练持续时间。  
+  
+设计的调节器旨在遵循S形曲线，原因如下。当JSRL开始时，追捕者需要在引导策略下有更多的探索空间，因此缓慢减少引导步对于鼓励更广泛的探索是必要的。随着训练的推进，追捕者已识别出高奖励的终止状态，允许更快地减少引导步。然而，在JSRL接近结束时，引导策略的缓慢退出是必要的，因为初始状态对未来轨迹有持久影响。如果学习策略尚未完全掌握初始状态附近的最优行为，此阶段的突然减少可能损害学习轨迹。因此，引导步的减少遵循S形曲线，确保从引导策略到学习策略执行的平滑过渡。  
+  
+为构建JSRL调节器的S形曲线，我们选择两个奇函数作为基础：$\tanh(x)$和$x^3$。由于$\tanh(x)$本身具有S形轮廓，$x^3$项用于调整端点处的函数值。为调节S曲线的陡峭程度，在变量$x$中引入缩放因子$k_s$。接下来，通过函数变换将水平和垂直坐标都映射到0-1范围。最终的调节器函数表示引导策略步数减少的速率，表述如下：  
+\begin{equation}  
+f(x) = \frac{1}{2}(-\tanh(k_s X) - \varepsilon X^3 + 1)  
+\end{equation}  
+其中$X = 2x - 1$，$\varepsilon = 1 + \tanh(-k_s)$，$f(\cdot)$表示JSRL调节器函数。  
+  
+设$E$表示总训练回合数，$c_g \in (0, 1)$是比率系数，$E_g = c_g E$定义为JSRL的训练回合数，$E_t$表示已完成的当前训练回合数。比率$E_t/E_g \in [0, 1]$作为JSRL阶段进度的指标。设$M$表示一个回合的总步数，$\rho_0$表示引导策略执行步数的初始比例，则当前引导步数$M^g$由$M^g = M \times \rho_0 \times f(E_t/E_g)$计算。学习策略执行的剩余步数$M^\theta$由$M^\theta = M - M^g$给出。当$E_t/E_g$达到1时，JSRL过程完成，训练继续，学习策略接管剩余训练回合的所有步数。  
+  
+\subsection{通过多课程调节器训练}  
+  
+由于EMOCA是一个复杂任务，仅依靠JSRL实现围捕具有挑战性。鉴于此，我们实施两阶段训练策略，第一阶段训练Base模型，在Fine Tune阶段训练更复杂的场景。我们根据不同目标将Base训练过程分为多个子任务。每个子任务在一定过程中通过CL训练，从简单到困难。之后，我们在Fine Tune阶段考虑增加的目标速度和各种逃跑策略。  
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans4.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图4.2 辅助训练的多调节器示意图。从左到右依次为角度和距离偏差、障碍物半径以及引导策略步数的演化过程。  }
+\end{figure}
+
+Base训练中有四个CL调节器：JSRL调节器、角度调节器、距离调节器和障碍物避让调节器。JSRL调节器如前所述帮助减少探索空间。角度调节器和距离调节器通过将角度偏差和距离偏差从大调整到小来控制终止围捕条件的难度。这种调整允许追捕者在训练过程早期获得奖励，即使他们还没有达到精确的围捕条件，从而缓解稀疏奖励问题。这两个调节器的训练回合数为$E_e = c_e E$，两个调节器都以线性形式定义：  
+\begin{equation}  
+\Delta_\alpha = \begin{cases} \Delta^{\text{sta}}_\alpha - (\Delta^{\text{sta}}_\alpha - \Delta^{\exp}_\alpha)E_t/E_e, & E_t \leq E_e \\ \Delta^{\exp}_\alpha, & E_t > E_e \end{cases}  
+\end{equation}  
+  
+\begin{equation}  
+\Delta_d = \begin{cases} \Delta^{\text{sta}}_d - (\Delta^{\text{sta}}_d - \Delta^{\exp}_d)E_t/E_e, & E_t \leq E_e \\ \Delta^{\exp}_d, & E_t > E_e \end{cases}  
+\end{equation}  
+其中上标"sta"表示起始值，"exp"表示期望值。与$c_g$类似，参数$c_e$是定义受调节器影响的回合比例的比率。后面提到的参数$c^{\text{lo}}$和$c^{\text{hi}}$同理。  
+  
+对于障碍物避让调节器，它在特定训练阶段调节障碍物的大小。考虑到障碍物显著影响围捕过程，我们引入一种机制，在训练期间障碍物不会立即以全尺寸呈现。相反，它们逐步出现，从点开始逐渐扩展到达原始尺寸。此过程发生在训练阶段$E^{\text{lo}}_o$和$E^{\text{hi}}_o$之间，其中$E^{\text{lo}}_o = c^{\text{lo}}E$和$E^{\text{hi}}_o = c^{\text{hi}}E$。对于$i \in \mathcal{O}$，在此期间障碍物$i$的半径定义如下：  
+\begin{equation}  
+r^i_o = \begin{cases} 0, & E_t < E^{\text{lo}}_o \\ r^{\exp}_o \times \frac{E_t - E^{\text{lo}}_o}{E^{\text{hi}}_o - E^{\text{lo}}_o}, & E^{\text{lo}}_o \leq E_t \leq E^{\text{hi}}_o \\ r^{\exp}_o, & E_t > E^{\text{hi}}_o \end{cases}  
+\end{equation}  
+其中$r^{\exp}_o$是障碍物$i$的原始半径。  
+  
+在Fine Tune阶段，目标以不同策略逃跑，其速度通过线性课程调节器逐渐增加。此外，碰撞惩罚增加，学习率设置更小。完整的MRA-RLEC方法在算法1中给出。  
+  
+\begin{algorithm}  
+\caption{MRA-RLEC}  
+\begin{algorithmic}[1]  
+\REQUIRE 总训练回合数$E$，最大回合步数$M$，学习率$l_r$，PPO梯度更新次数$K$  
+\ENSURE Actor网络$\theta$和Critic网络$\phi$  
+\STATE 初始化Actor参数$\theta$和Critic参数$\phi$，定义$E_t$为当前训练回合数  
+\FOR{$E_t = 1$ to $E$}  
+\STATE 计算$E_t/E$并选择相关调节器。通过式(13)和(14)计算$\Delta_\alpha$和$\Delta_d$。通过式(15)计算$r^i_o$并设置围捕场景  
+\STATE 计算$E_t/E_g$并通过JSRL调节器函数(12)获得引导步$M^g$  
+\FOR{step $= 1$ to $M$}  
+\STATE 执行联合动作$a^t_{1:N} = \pi(o_1, o_2, \ldots, o_N)$。如果step $< M^g$，则设$\pi = \pi^g$，否则设$\pi = \pi^\theta$  
+\STATE 运行$\pi^g$和$\pi^\theta$的混合策略共$M$个时间步，为每个智能体收集$\{o, a, r\}$并获得轨迹$\tau$。将$\tau$存入回放缓冲区  
+\ENDFOR  
+\STATE 从回放缓冲区的$\tau$估计优势函数$A_t$  
+\FOR{$k = 1$ to $K$}  
+\STATE 通过式(7)计算策略损失$L^\pi(\theta)$  
+\STATE 为每个智能体更新网络参数：$\theta' \leftarrow \theta - l_r\nabla_\theta L^\pi(\theta)$，$\phi' \leftarrow \phi - l_r\nabla_\phi L^V(\phi)$  
+\ENDFOR  
+\ENDFOR  
+\end{algorithmic}  
+\end{algorithm}  
+
+
+
+
+\subsection{MARL框架设计}  
+  
+\subsubsection{奖励函数}  
+  
+对于EMOCA问题，仅考虑最终状态来描述系统奖励是困难的，因为最终状态难以触发，通常导致稀疏奖励问题。为此，我们提出GERD方法允许对部分围捕给予奖励，奖励设计如下：在围捕完成之前，每个追捕者获得一个步奖励$R_{\text{step}}$作为个体奖励。为激励局部合作，只要追捕者$i$满足围捕条件，它将获得局部包围奖励$R_{\text{local}}$，此时我们认为追捕者$i$完成。完成后，追捕者继续调整其位置以维持部分围捕并获得持续奖励。这个过程持续到所有追捕者都完成，最终导致完全围捕。当所有追捕者成功围捕时，每个追捕者将获得全局捕获奖励$R_{\text{global}}$。追捕者$i$的奖励定义为：  
+\begin{equation}  
+R_i = \begin{cases} R_{\text{global}}, & \text{所有追捕者完成} \\ R_{\text{local}}, & \text{追捕者}i\text{完成} \\ R_{\text{step}}, & \text{其他情况} \end{cases}  
+\end{equation}  
+  
+在围捕过程中，追捕者团队需要同时实施包围和追逐动作。考虑到围捕任务的对称性质，追捕者与目标之间所有相对位置向量之和提供了围捕状态的自然表示。理想情况下，在实现完美围捕时，该聚合向量的幅度应收敛到零。将此定义为编队奖励$R_f$，它同时鼓励包围和追逐动作。为归一化此奖励，$R_f$定义为：  
+\begin{equation}  
+R_f = \exp\left(-k_1 \cdot \left\|\sum_{i=1}^{N}(p^T - p^i)\right\|\right) - 1  
+\end{equation}  
+  
+为确保追捕者达到指定的捕获距离$d_c$，我们引入距离奖励$R_d$定义如下：  
+\begin{equation}  
+R_d = \exp\left(-k_2 \cdot \sum_{i=1}^{N}(d_{i,T} - d_c)^2\right) - 1  
+\end{equation}  
+其中$k_1$和$k_2$是可调系数。最后，我们为碰撞建立固定惩罚，表示为$R_l$。步奖励$R_{\text{step}}$表述为编队奖励$R_f$、距离奖励$R_d$和碰撞惩罚$R_l$的加权和：  
+\begin{equation}  
+R_{\text{step}} = w_1 R_f + w_2 R_d + w_3 R_l  
+\end{equation}  
+其中$w_1$、$w_2$和$w_3$是决定每个分量在总奖励中相对重要性的权重。具体地，我们设置碰撞惩罚$R_l = -3$，局部合作奖励$R_{\text{local}} = 5$，成功完成围捕的奖励$R_{\text{global}} = 10$。选择这些值是为了创建平衡的激励结构，引导学习过程朝着有效的围捕策略发展同时避免碰撞。  
+  
+\subsubsection{状态空间和通信协议}  
+  
+在大多数多智能体协作任务中，智能体理想情况下应与所有其他智能体通信以获取完整信息。然而，在围捕等动态多智能体任务中，与所有智能体通信消耗资源并对通信带宽提出更高要求。考虑到终止围捕状态是一个标准圆，我们提出分布式双向通信协议，使每个追捕者只与其左邻居和右邻居交换信息。  
+  
+定义$S^i_t$为时刻$t$追捕者$i$的状态向量，其邻居为追捕者$j, k \in \mathcal{N}(i)$。$S^i_t$由四个不同分量组成：$S^{i,j}_t$、$S^{i,k}_t$、$S^{i,T}_t$和$S^{i,o}_t$。具体地，$S^{i,j}_t$和$S^{i,k}_t$表示追捕者$i$相对于其两个邻居的相对状态。例如，相对于其左邻居$P_j$的状态为$S^{i,j}_t = [\alpha_{i,j}, d_{i,j}, v_{i,j}, Q_{i,j}, Q_{j,i}]^\top$，其中$v_{i,j}$是相对速度的幅度，$Q_{i,j}$是从$P_i$的速度到指向$P_j$的位置向量的相对方位角。右邻居状态$S^{i,k}_t$具有相同的分量。项$S^{i,T}_t$表示观测到的目标状态，定义为$S^{i,T}_t = [d_{i,T}, \dot{d}_{i,T}, Q_{i,T}, \dot{Q}_{i,T}, \omega, \dot{\omega}]^\top$，其中$Q_{i,T}$是追捕者速度与相对位置向量之间的方位角，$\omega$表示从追捕者$i$视角观测的目标旋转速度。最近障碍物$o$的观测由$S^{i,o}_t = [x_{i,o}, y_{i,o}, d_{i,o}, d_{j,o}, d_{k,o}, r_o, v^i_x, v^i_y]^\top$捕获，其中$x_{i,o}$和$y_{i,o}$分别反映追捕者$i$与障碍物$o$沿$x$轴和$y$轴的位置差异。最后，导出级联状态$S^i_t$：  
+\begin{equation}  
+S^i_t = \left[(S^{i,j}_t)^\top, (S^{i,k}_t)^\top, (S^{i,T}_t)^\top, (S^{i,o}_t)^\top\right]^\top  
+\end{equation}  
+$S^i_t$是Actor网络的直接输入。  
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans5.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图4.3 围捕特征示意图。}
+\end{figure}
+
+\subsubsection{网络结构}  
+  
+鉴于MAPPO采用Actor-Critic架构，每个追捕者配备一个Actor网络将观测状态映射到其动作，整个系统有一个集中式Critic网络评估整体状态。Actor网络和Critic网络都基于全连接和循环神经网络（Recurrent Neural Network, RNN）结构，其中RNN中的隐藏状态$h^{\pi,V}$恢复历史信息并促进决策。全连接结构使用多层感知器（Multilayer Perceptron, MLP）构建，门控循环单元（Gated Recurrent Unit, GRU）作为RNN层来捕获时间依赖性。此外，选择$\tanh(\cdot)$作为激活函数，所有Actor网络具有相同的结构并共享模型参数。  
+  
+\section{仿真与结果}  
+  
+在本节中，我们将MRA-RLEC应用于不同的MARL算法以验证其鲁棒性和有效性，并使用不同数量的智能体训练模型以展示所提方法的可扩展性。不失一般性，我们选择默认智能体数量为5，即$N = 5$。此外，我们将MRA-RLEC与其他围捕算法进行比较以验证其有效性。我们还进行消融测试，并通过在Gazebo中使用自主设计的全向车辆进行实验来证明我们方法的实用性。  
+  
+\subsection{仿真设置}  
+  
+在Base训练过程中，我们将调节器参数$c_g$、$c_e$、$c^{\text{lo}}$和$c^{\text{hi}}$分别设置为0.6、0.75、0.45和0.75。折扣因子$\gamma$设置为0.985，裁剪系数$\epsilon$设置为0.15。步奖励的权重设置为$\omega_1 = 0.3$，$\omega_2 = 0.3$，$\omega_3 = 0.4$。在追捕动力学方面，追捕者的最大速度$v_{\max}$设置为0.5 m/s，而$v^T_{\max}$在Base中设置为0.15 m/s，在Fine Tune中设置为0.25 m/s。双方的加速度限制$u_{\max}$设置为0.5 m/s$^2$。  
+  
+对于围捕条件参数，我们设置$d_c = 1$ m，$\Delta_\alpha = 0.3$ rad，$\Delta_d = 0.1$ m。我们还设置引导策略中的参数为$k_r = 4.5$，$k_o = 4.0$，$k_a = 2.0$，$k_b = 1.5$，碰撞距离阈值为$L_s = 0.3$ m。此外，每个回合的最大步数设置为200，每个仿真时间间隔$dt$代表0.1 s。Base阶段设计进行总共$7.68 \times 10^6$训练步，而Fine Tune阶段包含$5.12 \times 10^6$步。  
+
+% ========== 表II：网络和训练相关参数 ==========  
+\begin{table}[htbp]  
+\centering  
+\caption{网络和训练相关参数}  
+\label{tab:network_training}  
+\begin{tabular}{cc}  
+\toprule  
+\textbf{名称} & \textbf{参数值} \\  
+\midrule  
+Actor网络MLP层数 & 2 \\  
+Actor网络隐藏单元数 & 128, 64 \\  
+Actor网络RNN隐藏单元数 & 32 \\  
+Critic网络MLP层数 & 3 \\  
+Critic网络隐藏单元数 & 256, 128, 64 \\  
+Critic网络RNN隐藏单元数 & 32 \\  
+RNN数据块长度 & 10 \\  
+更新批量大小 & 100 \\  
+Base阶段学习率 & 0.0002 \\  
+Fine Tune阶段学习率 & 0.00015 \\  
+PPO更新轮数 & 15 \\  
+\bottomrule  
+\end{tabular}  
+\end{table}  
+
+\subsection{MRA-RLEC的可扩展性和鲁棒性}  
+  
+为验证MRA-RLEC的可扩展性，我们在第二节介绍的环境中实现算法，追捕者数量从3到6变化。在Base训练期间，我们设置JSRL参数$k_s = 2.0$。在Fine Tune阶段，我们增加目标最大速度并使用线性CL调节器逐渐增加速度。选择势场策略（Potential Field Policy, PFP）\cite{trans_ref37}作为目标的逃跑策略，实验在rMAPPO方案下进行。  
+  
+从实验结果可以看出，在Base中奖励曲线通常在上升之前会经历下降。这种现象可归因于引导策略的退出，这可能导致训练奖励下降。而在Fine Tune中，没有引导策略，奖励稳步增加。奖励的收敛表明MRA-RLEC可扩展到不同数量的追捕者。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans6.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.1 不同追击者数量的训练奖励。(a) Base阶段奖励。(b) Fine Tune阶段奖励。 }
+\end{figure}
+
+模型进一步验证，围捕过程的轨迹可视化说明了成功的围捕队形形成，追捕者以目标为中心形成正多边形，满足$|\alpha_{i,j} - \alpha_{\exp}| < \Delta_\alpha$，$j \in \mathcal{N}(i)$和$|d_{i,T} - d_c| < \Delta_d$。此外，追捕者轨迹中任何明显的重叠是由于时间差异而非物理碰撞造成的。该图还确认轨迹与障碍物之间没有交叉，表明围捕过程中智能体与障碍物之间没有发生碰撞。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans7.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.2 使用MRA-RLEC和rMAPPO训练的不同追击者数量的围捕轨迹。坐标轴单位为米(m)。(a) 3个追击者围捕。(b) 4个追击者围捕。(c) 5个追击者围捕。(d) 6个追击者围捕。  }
+\end{figure}
+
+
+为验证MRA-RLEC的鲁棒性，我们将其应用于各种MARL算法来训练五追捕者围捕场景。在这些算法中，独立近端策略优化（Independent Proximal Policy Optimization, IPPO）方法提供了一种方案，其中每个智能体独立估计其局部价值函数\cite{trans_ref38}。与rMAPPO相比，MAPPO没有RNN层，在多智能体Transformer（MATransformer）中网络使用Transformer结构而非卷积神经网络\cite{trans_ref39}。此外，异构智能体PPO（Heterogeneous-Agent PPO, HAPPO）\cite{trans_ref40}、MADDPG\cite{trans_ref32}和多智能体双延迟DDPG（Multi-Agent Twin Delayed DDPG, MATD3）\cite{trans_ref41}都是MARL领域的突出算法。在我们的框架下所有方法的训练奖励都正确收敛。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans8.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.3 使用MRA-RLEC训练的不同MARL算法的训练奖励。(a) MAPPO。(b) IPPO。(c) HAPPO。(d) MATransformer。(e) MADDPG。(f) MATD3。 }
+\end{figure}
+
+
+在这些方法中，离线策略算法（Off-Policy Algorithm）（MADDPG和MATD3）区分目标策略和行为策略，更可能探索全局最优策略。这可能导致更多的奖励振荡，因为它们探索更多策略。因此，离策略算法具有更高的最大奖励和平均奖励标准差。相比之下，基于PPO的算法是在策略方法（On-Policy Method），可能陷入局部最优。此外，RNN层的存在，如MAPPO和rMAPPO之间的对比所示，显著影响平均奖励。  
+  
+%表三
+% ========== 表III：基于不同MARL算法使用MRA-RLEC的奖励指标 ==========    
+\begin{table*}[htbp]    
+\centering    
+\small  
+\caption{基于不同MARL算法使用MRA-RLEC的奖励指标}    
+\label{tab:reward_indices}    
+% 缩小列间距  
+\setlength{\tabcolsep}{3pt}   
+\begin{tabularx}{\textwidth}{@{}lXXXXX@{}}    
+\toprule    
+\textbf{训练方法} & \textbf{平均奖励 ($\uparrow$)} & \textbf{\makecell{达到平均奖励的\\训练步数 ($\downarrow$)}} & \textbf{最大奖励 ($\uparrow$)} & \textbf{\makecell{平均轮次\\标准差 ($\downarrow$)}} & \textbf{\makecell{平均奖励\\标准差 ($\downarrow$)}} \\    
+\midrule    
+rMAPPO & \textbf{4345.177} & 2630400 & 6390.158 & 599.2639 & 1908.99 \\    
+MAPPO & 2870.418 & 2598400 & 5941.362 & 567.4647 & 1942.78 \\    
+IPPO & 4141.887 & 2342400 & 6372.418 & 727.4509 & 1790.40 \\    
+HAPPO & 3366.252 & \textbf{1862400} & 5518.821 & 612.6576 & 1533.79 \\    
+MATransformer & 4290.802 & 2374400 & 6312.289 & 864.2967 & \textbf{1304.26} \\    
+MADDPG & 4017.395 & 2438400 & 6836.482 & 405.1290 & 2414.49 \\    
+MATD3 & 3977.205 & 2790400 & \textbf{6848.849} & \textbf{252.7119} & 2658.52 \\    
+\bottomrule    
+\end{tabularx}    
+\end{table*}   
+
+
+\subsection{消融测试}  
+  
+我们首先进行消融测试以证明JSRL调节器的有效性。在此实验中，关注五追捕者围捕场景，在训练过程中引入JSRL调节器。引导策略步数的初始比例$\rho_0$设置为0.8。通过改变JSRL参数$k_s$，我们生成一系列调节器函数，每个都用于训练模型。  
+  
+从实验结果可以看出，当比例曲线在初始阶段呈现凸形（$k_s > 1$）时，训练奖励实现收敛。然而，比例曲线不能过于凸，因为这可能导致引导策略在中间突然退出，从而影响探索。相反，当比例曲线为凹形（$k_s < 1$）时，模型的收敛性能下降。这与分析一致，即模型在初始阶段需要额外时间探索终止条件。此外，我们在训练几个回合后完全撤出引导策略以展示JSRL的影响，结果显示在如此复杂的场景中奖励无法收敛。  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans9.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.4 JSRL调节器消融实验。(a) 不同ks值下引导策略步数的比例曲线。(b) 不同JSRL调节器下的训练奖励。  }
+\end{figure}
+
+
+接下来，我们测试GERD的有效性。为简化场景，我们移除障碍物并使用JSRL调节器辅助训练。第一个实验包含GERD，为部分围捕给予局部奖励。在对比实验中，只有在形成完全围捕时才给予奖励。GERD的引入加速了奖励的增加并导致更高的收敛值。相比之下，没有GERD训练的模型花费更多时间探索完全围捕，产生较低的初始奖励。这一对比突出了GERD在增强训练效率和收敛方面的作用。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans10.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.5 奖励函数和通信设计的对比结果。(a) 有无GERD的训练奖励。(b) 不同围捕算法的元消息通信开销。  }
+\end{figure}
+
+我们进一步使用元消息（Meta-Message）\cite{trans_ref20}评估双向协议的通信效率，这可以衡量算法在单个时间步中的通信负载复杂度。定义$N_p$、$N_T$和$N_o$分别为追捕者、目标和障碍物的观测维度。双向协议下的总通信元消息计算为$(2N_p + N_T + N_o)N$，负载复杂度为$O(N)$。而在全连接情况下，通信负载为$((N-1)N_p + N_T + N_o)N$，复杂度为$O(N^2)$。ECBVC和APF方法要求每个追捕者对所有实体有完整了解，导致元消息随$N$的平方增长，负载复杂度也是$O(N^2)$。这一分析强调了我们双向协议在围捕任务中节省通信资源方面的效率。  
+  
+\subsection{与其他围捕算法的比较}  
+  
+在本节中，我们将MRA-RLEC与其他围捕算法进行比较。我们使用rMAPPO、MADDPG和MATD3作为基本RL框架，并在这些训练基础上集成MRA-RLEC，以APF作为引导策略。作为比较，我们选择了三种典型的传统方法：ECBVC\cite{trans_ref25}、基于伪力的围捕控制（Pseudo-Force-based Encirclement Control, PFEC）\cite{trans_ref23}和基于编队的围捕控制（Formation-Based Encirclement Control, FBEC）\cite{trans_ref11}。性能通过以下关键指标评估：平均步奖励、围捕时间、危险率和成功率。危险率表示两个实体过于接近的情况频率，这种情况由安全缓冲确定，特别是当$\|p^i - p^j\| < r^i + r^j + k_\delta \times (\delta^i + \delta^j)$时。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans11.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.6 基于ECBVC的围捕轨迹。(a) 成功围捕。(b) 未成功围捕。}
+\end{figure}
+
+
+为进一步评估不同围捕算法的通用性，我们为目标指定了不同的逃跑策略，概述如下：  
+  
+1 势场策略（PFP）考虑追捕者团队的联合威胁并帮助目标做出响应。相应的控制律$v^T_1$为：  
+\begin{equation}  
+v^T_1 = \|v^T_{\max}\| \frac{\sum_i \frac{\hat{d}_{i,T}}{\|p^T - p^i\|}(p^T - p^i)}{\left\|\sum_i \frac{\hat{d}_{i,T}}{\|p^T - p^i\|}(p^T - p^i)\right\|}  
+\end{equation}  
+其中$\hat{d}_{i,T} = d_{i,T} - (r^T + r^i)$，涉及实体半径来计算势力。  
+  
+2 贪婪策略（Greedy Policy, GP）驱动目标远离最近的追捕者$g$。相应的控制律$v^T_2$为：  
+\begin{equation}  
+v^T_2 = \|v^T_{\max}\| \frac{p^T - p^g}{\|p^T - p^g\|}  
+\end{equation}  
+  
+3 阿波罗尼斯策略（Apollonius Policy, AP）\cite{trans_ref42}帮助目标保持在其优势区域内并最大化追捕者的捕获时间。相应的控制律$v^T_3$为：  
+\begin{equation}  
+v^T_3 = \|v^T_{\max}\| \frac{p^A - p^T}{\|p^A - p^T\|}  
+\end{equation}  
+其中$p^A$是所有目标-追捕者对中最近阿波罗尼斯圆的最远边界点。  
+  
+4 移动到质心策略（Move-to-Centroid Policy, MCP）\cite{trans_ref25}通过向其Voronoi质心移动来使目标远离相邻追捕者。相应的控制律$v^T_4$为：  
+\begin{equation}  
+v^T_4 = \|v^T_{\max}\| \frac{C_{V^W_T} - p^T}{\|C_{V^W_T} - p^T\|}  
+\end{equation}  
+其中$C_{V^W_T}$是目标Voronoi单元的中心。  
+  
+我们进行了蒙特卡洛仿真（Monte Carlo Simulation），每个算法运行100次。结合MRA-RLEC的MADDPG和MATD3在围捕时间方面表现最佳，这归功于它们找到全局最优解的能力。对于基于RL的方法，追捕者形成围捕队形越快，累积的终止奖励越大，导致围捕时间越短。在危险率和成功率方面，基于RL的方法通常比传统方法表现更好。因为在传统方法中，历史信息几乎不被考虑，控制律很大程度上依赖于障碍物的位置，这在复杂的多障碍物环境中可能效果较差。结果是，大量时间花在避免碰撞上，导致围捕性能较差。  
+  
+另一个比较维度是计算复杂度。使用我们的双向协议和固定的网络结构，每个追捕者只处理来自两个邻居和最具威胁性障碍物的信息。因此，从信息角度来看，前向推理复杂度保持恒定。相比之下，对于需要全连接通信的其他方法，每个追捕者必须整合来自所有其他实体的信息，导致计算复杂度为$O(NM)$。从这个角度来看，我们的方法在效率方面展现出显著优势。  
+
+% ========== 表IV：不同方法在各种逃逸策略下的围捕指标 ==========  
+\begin{table*}[htbp]  
+\centering  
+\caption{不同方法在各种逃逸策略下的围捕指标}  
+\label{tab:encirclement_indices}  
+\begin{tabular}{cccccc}  
+\toprule  
+\textbf{逃逸策略} & \textbf{围捕方法} & \textbf{步奖励} & \textbf{围捕时间 (s)} & \textbf{危险率 (\%)} & \textbf{成功率 (\%)} \\  
+\midrule  
+\multirow{6}{*}{PFP}   
+& rMAPPO & \textbf{21.44} & $9.79 \pm 0.43$ & 7 & \textbf{100} \\  
+& MADDPG & 19.57 & $10.61 \pm 0.98$ & 16 & 99 \\  
+& MATD3 & 21.28 & $\mathbf{9.65 \pm 0.66}$ & 12 & \textbf{100} \\  
+& ECBVC & 8.73 & $13.07 \pm 1.23$ & 42 & 28 \\  
+& PFEC & 9.04 & $13.58 \pm 2.21$ & 79 & 41 \\  
+& FBEC & 10.69 & $14.33 \pm 1.51$ & 60 & 47 \\  
+\midrule  
+\multirow{6}{*}{GP}  
+& rMAPPO & \textbf{24.48} & $8.89 \pm 0.11$ & 11 & \textbf{100} \\  
+& MADDPG & 23.65 & $9.21 \pm 0.59$ & 15 & \textbf{100} \\  
+& MATD3 & 22.97 & $\mathbf{8.74 \pm 0.32}$ & 9 & \textbf{100} \\  
+& ECBVC & 7.29 & $12.38 \pm 1.12$ & 49 & 26 \\  
+& PFEC & 13.25 & $12.20 \pm 2.58$ & 58 & 67 \\  
+& FBEC & 11.99 & $13.51 \pm 3.97$ & 70 & 32 \\  
+\midrule  
+\multirow{6}{*}{AP}  
+& rMAPPO & 21.85 & $9.81 \pm 0.17$ & 12 & 99 \\  
+& MADDPG & 22.29 & $9.52 \pm 0.38$ & 7 & \textbf{100} \\  
+& MATD3 & \textbf{23.91} & $\mathbf{8.66 \pm 0.49}$ & 4 & \textbf{100} \\  
+& ECBVC & 8.83 & $13.21 \pm 1.96$ & 45 & 43 \\  
+& PFEC & 9.82 & $13.54 \pm 3.08$ & 79 & 52 \\  
+& FBEC & 8.80 & $14.57 \pm 1.86$ & 62 & 42 \\  
+\midrule  
+\multirow{6}{*}{MCP}  
+& rMAPPO & 25.43 & $8.13 \pm 0.11$ & 8 & \textbf{100} \\  
+& MADDPG & \textbf{26.78} & $\mathbf{7.45 \pm 0.20}$ & 6 & \textbf{100} \\  
+& MATD3 & 26.39 & $7.93 \pm 0.09$ & 5 & \textbf{100} \\  
+& ECBVC & 7.87 & $11.58 \pm 1.15$ & 39 & 37 \\  
+& PFEC & 10.77 & $11.96 \pm 2.45$ & 58 & 74 \\  
+& FBEC & 13.79 & $13.23 \pm 1.68$ & 34 & 72 \\  
+\bottomrule  
+\end{tabular}  
+\end{table*}  
+
+\subsection{性能分析}  
+  
+此外，我们进行了实验以验证算法在不同任务复杂度水平下的性能，并分析了在围捕移动目标和避开障碍物之间取得平衡的有效性。任务复杂度由目标最大速度决定，我们选择一系列典型速度进行蒙特卡洛测试，每个参数进行1000次试验。  
+  
+从实验结果可以观察到，当$v^T_{\max}$超过临界阈值时性能下降。这种下降归因于追捕者追上快速逃跑目标的难度增加。因此，模型优先最大化围捕奖励，可能以牺牲障碍物避让为代价，以获得更高的整体回报。这种行为反映了基于RL方法中固有的权衡，学习到的策略适应以最大化整体任务性能。因此，算法在任务简单时达到最佳效果，在高度复杂条件下可能表现较差。在极端情况下，特别是当$v^T_{\max}$接近$v_{\max}$时，追捕者无法追上目标，使围捕更加难以实现。  
+  
+\subsection{ROS2中不同逃跑策略下的实验}  
+  
+为未来的实际车辆部署，我们在Gazebo中进行了额外实验，使用ROS2管理车辆控制和通信。使用MRA-RLEC结合rMAPPO训练的模型从Actor网络生成加速度。车轮速度通过运动学进一步计算，控制命令通过ROS2系统发布。车辆通过共享消息池发布和订阅状态进行通信。我们使用不同的目标逃跑策略进行了五追捕者围捕测试。  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans12.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.7 使用MRA-RLEC框架和rMAPPO训练，在ROS2中运行的不同逃逸策略下的围捕轨迹。(a) PFP逃逸策略。(b) GP逃逸策略。(c) AP逃逸策略。(d) MCP逃逸策略。  }
+\end{figure}
+
+
+此外，可视化最小距离有助于评估避碰有效性。$D_o$定义为任意追捕者到障碍物的最小距离，计算为$D_o = \min_{i \in \mathcal{I}, j \in \mathcal{O}}(d_{i,j} - r^j_o)$，其中$r^j_o$是障碍物$j$的半径。实验结果说明$D_o$始终高于追捕者的半径，表明有效的障碍物避让。追捕者之间的最小距离为$D_p = \min_{i,j \in \mathcal{I}, i \neq j}(d_{i,j} - r^j)$，其中$r^j$是$P_j$的半径，确认围捕过程中追捕者之间没有发生碰撞。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans13.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.8 围捕目标时用于评估碰撞的距离。(a) 追击者与障碍物之间的最小距离Do(t)。(b) 所有追击者之间的最小距离Dp(t)。  }
+\end{figure}
+与围捕条件相关的误差分析表明，追捕者的平均距离误差，表示为$e_d = \frac{1}{N}\sum_{i \in \mathcal{I}}|d_{i,T} - d_c|$，逐渐下降到$\Delta_d$以下并收敛到零。类似地，期望围捕队形的平均角度误差，表示为$e_\alpha = \frac{1}{N}\sum_{i=1}^{N}|\alpha_{i,i+1} - \alpha_{\exp}|$，也下降到$\Delta_\alpha$以下并正确收敛。  
+
+% ========== 表V：不同围捕复杂度下的性能表现 ==========    
+\begin{table*}[htbp]    
+\centering    
+\small % 适当缩小字号  
+\caption{不同围捕复杂度下的性能表现}    
+\label{tab:performance_complexity}    
+% 极大压缩列间距以适应11列  
+\setlength{\tabcolsep}{4.5pt}   
+\begin{tabular}{@{}ccccccccccc@{}}    
+\toprule    
+\multirow{2}{*}{\textbf{方法}} & \multicolumn{2}{c}{$v^T_{\max}=0.10$ m/s} & \multicolumn{2}{c}{$v^T_{\max}=0.20$ m/s} & \multicolumn{2}{c}{$v^T_{\max}=0.25$ m/s} & \multicolumn{2}{c}{$v^T_{\max}=0.27$ m/s} & \multicolumn{2}{c}{$v^T_{\max}=0.30$ m/s} \\    
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}    
+& S (\%) & R & S (\%) & R & S (\%) & R & S (\%) & R & S (\%) & R \\    
+\midrule    
+MADDPG & 99.7 & 36.74 & 99.2 & 23.53 & 99.1 & 20.24 & 59.8 & 9.59 & 31.4 & 3.87 \\    
+MATD3 & 99.8 & 35.97 & 99.5 & 25.08 & 99.3 & 21.17 & 63.2 & 11.82 & 29.8 & 3.07 \\    
+RMAPPO & 99.8 & 39.48 & 99.3 & 25.76 & 98.7 & 20.65 & 65.7 & 13.37 & 34.2 & 4.16 \\    
+\bottomrule    
+\end{tabular}    
+\end{table*}  
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{trans14.png}
+    % \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+    \caption*{图5.9 四种逃逸策略下随时间变化的距离误差和角度误差。(a) 距离误差ed，由平均距离减去捕获半径计算得出。(b) 角度误差eα，由平均夹角减去期望围捕角度计算得出。}
+\end{figure}
+
+
+\section{结论与未来工作}  
+  
+本文提出了一种新颖的策略引导强化学习框架MRA-RLEC，用于解决多障碍物环境中移动目标的围捕问题。在MRA-RLEC中，设计了多个调节器来辅助训练，并提出了GERD方法来缓解奖励稀疏问题。此外，我们设计了一种节省资源的双向协议，其通信复杂度随追捕者数量线性增长。我们使用不同的追捕者数量和MARL结构测试了MRA-RLEC的可扩展性和鲁棒性，并将我们的方法与其他围捕算法进行比较，证明了我们的优越性。同时，我们还在物理仿真引擎Gazebo中进行了各种逃跑策略下的实验，以展示MRA-RLEC在实际应用中的潜力。  
+  
+虽然我们的实验结果在定义的设置中表现良好，但仍存在一定的局限性。一些存在于真实世界系统中的因素在我们的模型中没有完全考虑，如通信范围，且目标以相对较低的速度移动。在未来的工作中，我们打算通过进行具有更广泛感知范围的高机动性目标的真实世界实验来解决这些挑战。此外，值得注意的是，引导策略和课程调节器的概念可扩展到其他多智能体任务。该框架可能在任何采用RL方法的多智能体系统中提高训练效率。  
+  
+
+\newpage
+
+% 参考~\cite{zjuthesisrules, zjuthesis}
+
+\begingroup
+    \linespreadsingle{}
+    \printbibliography[title={外文翻译参考文献}]
+\endgroup

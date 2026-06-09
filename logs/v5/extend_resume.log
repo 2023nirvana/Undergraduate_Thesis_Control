@@ -1,0 +1,11 @@
+nohup: ignoring input
+Mon Apr 27 22:11:17 CST 2026: Extending 6 v5 experiments to 2M steps...
+Log dir: logs/v5/online
+  BPPO-A  PID=4662
+  BPPO-B  PID=4663
+  IQL-A   PID=4664
+  IQL-B   PID=4665
+  TD3BC-A PID=4666
+  TD3BC-B PID=4667
+
+Mon Apr 27 22:11:17 CST 2026: All 6 extended runs launched. Waiting...

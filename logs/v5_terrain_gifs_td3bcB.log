@@ -1,0 +1,83 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Device: cpu  ckpt: checkpoints/v5_td3bc_B/best.pth
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+  [default] ep=0 steps=25 success=True
+  [default] ep=1 steps=31 success=True
+  [default] ep=2 steps=12 success=True
+  [default] ep=3 steps=103 success=True
+  [default] ep=4 steps=24 success=True
+Generating GIF: 12 frames, skip=2, fps=20
+  Rendering 7 frames...
+    Frame 1/7
+    Frame 1/7
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_default.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_default_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_default.gif
+  [open] ep=0 steps=121 success=False
+  [open] ep=1 steps=28 success=True
+  [open] ep=2 steps=11 success=True
+  [open] ep=3 steps=121 success=False
+  [open] ep=4 steps=121 success=False
+Generating GIF: 11 frames, skip=2, fps=20
+  Rendering 6 frames...
+    Frame 1/6
+    Frame 1/6
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_open.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_open_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_open.gif
+  [corridor] ep=0 steps=8 success=True
+  [corridor] ep=1 steps=27 success=True
+  [corridor] ep=2 steps=121 success=False
+  [corridor] ep=3 steps=121 success=False
+  [corridor] ep=4 steps=34 success=True
+Generating GIF: 8 frames, skip=2, fps=20
+  Rendering 5 frames...
+    Frame 1/5
+    Frame 1/5
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_corridor.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_corridor_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_corridor.gif
+  [random] ep=0 steps=100 success=True
+  [random] ep=1 steps=33 success=True
+  [random] ep=2 steps=11 success=True
+  [random] ep=3 steps=120 success=True
+  [random] ep=4 steps=43 success=True
+Generating GIF: 11 frames, skip=2, fps=20
+  Rendering 6 frames...
+    Frame 1/6
+    Frame 1/6
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_random.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_random_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_random.gif
+  [maze] ep=0 steps=13 success=True
+  [maze] ep=1 steps=108 success=True
+  [maze] ep=2 steps=36 success=True
+  [maze] ep=3 steps=66 success=True
+  [maze] ep=4 steps=13 success=True
+Generating GIF: 13 frames, skip=2, fps=20
+  Rendering 7 frames...
+    Frame 1/7
+    Frame 1/7
+Saved: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_maze.gif
+Saved final frame: /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_maze_final.png
+  -> /root/autodl-tmp/pursue_20260302/visualization/gif_terrains_td3bcB/v5_td3bc_B_maze.gif

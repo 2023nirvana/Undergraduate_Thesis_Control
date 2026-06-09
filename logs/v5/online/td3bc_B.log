@@ -336,3 +336,1036 @@ Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
 Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
     [Eval] rew=228.46±11.5  sr=100.00%  steps=36  cap_steps=36
     [Eval Reward] event=200.0 shaping=40.1 sg_obs=-11.3 time=-0.4
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1056768, update=130)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 130/244 | steps=1064960 | ep_rew=197.4 | ep_len=54 | sr=83.78% | pi=0.006 vf=2.7 ent=1.836 kl=0.000 clip=0.07 | beta=0.000 lr=1.5e-05 | FPS=63
+    [Reward] event=166.6 shaping=45.3 sg_obs=-14.0 time=-0.5
+    [Eval] rew=216.65±58.9  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.7 sg_obs=-12.1 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=222.67±49.9  sr=95.00%  steps=35  cap_steps=31
+    [Eval Reward] event=190.0 shaping=44.2 sg_obs=-11.2 time=-0.4
+    [Eval] rew=227.72±12.7  sr=100.00%  steps=39  cap_steps=39
+    [Eval Reward] event=200.0 shaping=39.8 sg_obs=-11.7 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=211.36±63.0  sr=90.00%  steps=45  cap_steps=36
+    [Eval Reward] event=180.0 shaping=46.3 sg_obs=-14.5 time=-0.4
+  Update 140/244 | steps=1146880 | ep_rew=200.6 | ep_len=53 | sr=84.85% | pi=0.003 vf=2.7 ent=1.836 kl=0.000 clip=0.06 | beta=0.000 lr=1.3e-05 | FPS=57
+    [Reward] event=171.7 shaping=44.7 sg_obs=-15.3 time=-0.5
+    [Eval] rew=214.46±73.9  sr=95.00%  steps=44  cap_steps=40
+    [Eval Reward] event=187.5 shaping=46.2 sg_obs=-18.8 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=207.74±66.8  sr=90.00%  steps=38  cap_steps=28
+    [Eval Reward] event=180.0 shaping=42.1 sg_obs=-14.0 time=-0.4
+    [Eval] rew=211.67±62.7  sr=90.00%  steps=30  cap_steps=20
+    [Eval Reward] event=180.0 shaping=37.8 sg_obs=-5.8 time=-0.3
+    [Eval] rew=231.58±10.2  sr=100.00%  steps=34  cap_steps=34
+    [Eval Reward] event=200.0 shaping=41.8 sg_obs=-9.9 time=-0.3
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=212.37±70.1  sr=90.00%  steps=46  cap_steps=38
+    [Eval Reward] event=180.0 shaping=43.7 sg_obs=-10.9 time=-0.5
+  Update 150/244 | steps=1228800 | ep_rew=185.9 | ep_len=56 | sr=84.36% | pi=-0.000 vf=2.7 ent=1.837 kl=0.000 clip=0.05 | beta=0.000 lr=1.2e-05 | FPS=56
+    [Reward] event=158.7 shaping=42.4 sg_obs=-14.7 time=-0.6
+    [Eval] rew=195.25±79.8  sr=85.00%  steps=47  cap_steps=34
+    [Eval Reward] event=167.5 shaping=44.3 sg_obs=-16.0 time=-0.5
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=219.36±49.0  sr=95.00%  steps=32  cap_steps=27
+    [Eval Reward] event=190.0 shaping=37.4 sg_obs=-7.7 time=-0.3
+    [Eval] rew=232.88±11.8  sr=100.00%  steps=46  cap_steps=46
+    [Eval Reward] event=200.0 shaping=46.9 sg_obs=-13.6 time=-0.5
+    [Eval] rew=231.47±8.8  sr=100.00%  steps=36  cap_steps=36
+    [Eval Reward] event=200.0 shaping=43.0 sg_obs=-11.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+  Update 160/244 | steps=1310720 | ep_rew=185.8 | ep_len=59 | sr=84.30% | pi=0.001 vf=2.7 ent=1.837 kl=0.000 clip=0.06 | beta=0.000 lr=1.1e-05 | FPS=57
+    [Reward] event=159.0 shaping=45.4 sg_obs=-18.0 time=-0.6
+    [Eval] rew=224.05±48.3  sr=95.00%  steps=35  cap_steps=31
+    [Eval Reward] event=190.0 shaping=40.8 sg_obs=-6.4 time=-0.4
+    [Eval] rew=219.81±52.8  sr=95.00%  steps=41  cap_steps=37
+    [Eval Reward] event=190.0 shaping=44.3 sg_obs=-14.1 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=222.08±45.8  sr=95.00%  steps=38  cap_steps=34
+    [Eval Reward] event=190.0 shaping=44.6 sg_obs=-12.2 time=-0.4
+    [Eval] rew=207.81±74.2  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=177.5 shaping=42.5 sg_obs=-11.8 time=-0.4
+  Update 170/244 | steps=1392640 | ep_rew=189.3 | ep_len=52 | sr=84.01% | pi=0.001 vf=3.0 ent=1.838 kl=0.000 clip=0.05 | beta=0.000 lr=9.9e-06 | FPS=57
+    [Reward] event=162.5 shaping=43.1 sg_obs=-15.7 time=-0.5
+    [Eval] rew=230.53±8.9  sr=100.00%  steps=36  cap_steps=36
+    [Eval Reward] event=200.0 shaping=39.9 sg_obs=-9.0 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=232.81±10.5  sr=100.00%  steps=34  cap_steps=34
+    [Eval Reward] event=200.0 shaping=42.3 sg_obs=-9.1 time=-0.3
+    [Eval] rew=231.62±9.7  sr=100.00%  steps=31  cap_steps=31
+    [Eval Reward] event=200.0 shaping=39.6 sg_obs=-7.7 time=-0.3
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=201.19±82.5  sr=90.00%  steps=41  cap_steps=32
+    [Eval Reward] event=177.5 shaping=42.2 sg_obs=-18.1 time=-0.4
+  Update 180/244 | steps=1474560 | ep_rew=192.2 | ep_len=60 | sr=83.74% | pi=-0.001 vf=2.6 ent=1.839 kl=0.000 clip=0.05 | beta=0.000 lr=8.7e-06 | FPS=57
+    [Reward] event=164.1 shaping=47.1 sg_obs=-18.4 time=-0.6
+    [Eval] rew=204.81±77.8  sr=90.00%  steps=44  cap_steps=36
+    [Eval Reward] event=177.5 shaping=41.6 sg_obs=-13.9 time=-0.4
+    [Eval] rew=221.42±46.0  sr=95.00%  steps=37  cap_steps=32
+    [Eval Reward] event=190.0 shaping=39.9 sg_obs=-8.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=184.34±96.4  sr=80.00%  steps=49  cap_steps=32
+    [Eval Reward] event=157.5 shaping=44.0 sg_obs=-16.7 time=-0.5
+    [Eval] rew=221.72±49.7  sr=95.00%  steps=36  cap_steps=32
+    [Eval Reward] event=190.0 shaping=42.7 sg_obs=-10.7 time=-0.4
+  Update 190/244 | steps=1556480 | ep_rew=193.0 | ep_len=53 | sr=84.09% | pi=0.002 vf=2.6 ent=1.840 kl=0.000 clip=0.04 | beta=0.000 lr=7.5e-06 | FPS=57
+    [Reward] event=166.3 shaping=43.6 sg_obs=-16.4 time=-0.5
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=184.94±95.7  sr=80.00%  steps=45  cap_steps=26
+    [Eval Reward] event=160.0 shaping=39.7 sg_obs=-14.3 time=-0.4
+    [Eval] rew=215.78±58.8  sr=95.00%  steps=31  cap_steps=26
+    [Eval Reward] event=187.5 shaping=35.5 sg_obs=-6.9 time=-0.3
+    [Eval] rew=208.96±62.7  sr=90.00%  steps=30  cap_steps=20
+    [Eval Reward] event=180.0 shaping=36.1 sg_obs=-6.8 time=-0.3
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=196.87±80.4  sr=85.00%  steps=51  cap_steps=39
+    [Eval Reward] event=170.0 shaping=45.5 sg_obs=-18.1 time=-0.5
+  Update 200/244 | steps=1638400 | ep_rew=187.5 | ep_len=56 | sr=83.98% | pi=0.005 vf=2.9 ent=1.841 kl=0.000 clip=0.04 | beta=0.000 lr=6.3e-06 | FPS=57
+    [Reward] event=159.1 shaping=46.0 sg_obs=-17.1 time=-0.6
+    [Eval] rew=212.65±65.2  sr=90.00%  steps=36  cap_steps=27
+    [Eval Reward] event=180.0 shaping=39.1 sg_obs=-6.1 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=188.08±87.6  sr=80.00%  steps=50  cap_steps=33
+    [Eval Reward] event=160.0 shaping=39.7 sg_obs=-11.2 time=-0.5
+    [Eval] rew=196.95±72.1  sr=85.00%  steps=47  cap_steps=34
+    [Eval Reward] event=170.0 shaping=45.4 sg_obs=-18.0 time=-0.5
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1654784, update=203)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 203/244 | steps=1662976 | ep_rew=195.2 | ep_len=52 | sr=82.58% | pi=0.006 vf=2.7 ent=1.840 kl=0.000 clip=0.03 | beta=0.000 lr=6.0e-06 | FPS=64
+    [Reward] event=164.2 shaping=43.9 sg_obs=-12.4 time=-0.5
+    [Eval] rew=216.72±58.2  sr=95.00%  steps=36  cap_steps=31
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-11.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=192.63±86.8  sr=80.00%  steps=42  cap_steps=23
+    [Eval Reward] event=160.0 shaping=43.9 sg_obs=-10.8 time=-0.4
+    [Eval] rew=215.77±49.1  sr=95.00%  steps=41  cap_steps=37
+    [Eval Reward] event=190.0 shaping=39.5 sg_obs=-13.3 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+  Update 210/244 | steps=1720320 | ep_rew=197.9 | ep_len=52 | sr=86.38% | pi=0.011 vf=2.4 ent=1.841 kl=0.000 clip=0.03 | beta=0.000 lr=5.2e-06 | FPS=51
+    [Reward] event=167.0 shaping=44.8 sg_obs=-13.4 time=-0.5
+    [Eval] rew=211.00±70.6  sr=90.00%  steps=46  cap_steps=38
+    [Eval Reward] event=177.5 shaping=45.6 sg_obs=-11.7 time=-0.5
+    [Eval] rew=217.72±63.7  sr=95.00%  steps=48  cap_steps=44
+    [Eval Reward] event=190.0 shaping=45.6 sg_obs=-17.4 time=-0.5
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=210.52±66.2  sr=90.00%  steps=40  cap_steps=31
+    [Eval Reward] event=180.0 shaping=42.0 sg_obs=-11.1 time=-0.4
+    [Eval] rew=222.35±56.0  sr=95.00%  steps=30  cap_steps=25
+    [Eval Reward] event=190.0 shaping=36.9 sg_obs=-4.2 time=-0.3
+  Update 220/244 | steps=1802240 | ep_rew=197.5 | ep_len=52 | sr=85.77% | pi=0.002 vf=2.6 ent=1.841 kl=0.000 clip=0.03 | beta=0.000 lr=4.0e-06 | FPS=44
+    [Reward] event=167.0 shaping=44.3 sg_obs=-13.3 time=-0.5
+    [Eval] rew=211.90±62.2  sr=90.00%  steps=47  cap_steps=39
+    [Eval Reward] event=180.0 shaping=42.9 sg_obs=-10.6 time=-0.5
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=235.78±10.2  sr=100.00%  steps=37  cap_steps=37
+    [Eval Reward] event=200.0 shaping=43.5 sg_obs=-7.3 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=187.24±90.7  sr=80.00%  steps=56  cap_steps=40
+    [Eval Reward] event=157.5 shaping=44.2 sg_obs=-13.9 time=-0.6
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=216.38±51.3  sr=95.00%  steps=34  cap_steps=30
+    [Eval Reward] event=190.0 shaping=38.8 sg_obs=-12.1 time=-0.3
+  Update 230/244 | steps=1884160 | ep_rew=197.7 | ep_len=51 | sr=84.86% | pi=0.006 vf=2.8 ent=1.841 kl=0.000 clip=0.03 | beta=0.000 lr=2.8e-06 | FPS=39
+    [Reward] event=170.4 shaping=44.1 sg_obs=-16.3 time=-0.5
+    [Eval] rew=222.55±45.7  sr=95.00%  steps=50  cap_steps=46
+    [Eval Reward] event=190.0 shaping=46.7 sg_obs=-13.6 time=-0.5
+    [Eval] rew=221.99±45.3  sr=95.00%  steps=38  cap_steps=33
+    [Eval Reward] event=190.0 shaping=42.8 sg_obs=-10.4 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+    [Eval] rew=224.42±48.0  sr=95.00%  steps=34  cap_steps=29
+    [Eval Reward] event=190.0 shaping=40.5 sg_obs=-5.7 time=-0.3
+    [Eval] rew=210.08±70.3  sr=90.00%  steps=43  cap_steps=34
+    [Eval Reward] event=180.0 shaping=42.6 sg_obs=-12.1 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/latest.pth
+  Update 240/244 | steps=1966080 | ep_rew=201.5 | ep_len=52 | sr=84.83% | pi=0.002 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=38
+    [Reward] event=171.3 shaping=43.5 sg_obs=-12.8 time=-0.5
+    [Eval] rew=211.09±65.2  sr=90.00%  steps=38  cap_steps=29
+    [Eval Reward] event=180.0 shaping=43.2 sg_obs=-11.8 time=-0.4
+    [Eval] rew=198.13±82.8  sr=85.00%  steps=40  cap_steps=26
+    [Eval Reward] event=167.5 shaping=42.8 sg_obs=-11.8 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=44
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=42
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=49
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=50
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=60
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=56
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=56
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=59
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=64
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=63
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=68
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=64
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=62
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=65
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=63
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=63
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=63
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=67
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=62
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=62
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5
+    [Eval] rew=215.90±58.3  sr=95.00%  steps=37  cap_steps=33
+    [Eval Reward] event=187.5 shaping=41.0 sg_obs=-12.2 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/best.pth
+    [Eval] rew=213.69±63.6  sr=90.00%  steps=36  cap_steps=26
+    [Eval Reward] event=180.0 shaping=43.5 sg_obs=-9.5 time=-0.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/v5_td3bc_B/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/v5_td3bc_B/online_ppo_curves.png
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+Online PPO fine-tuning done.
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Resumed from checkpoints/v5_td3bc_B/latest.pth (step=1957888, update=240)
+Online PPO: 244 updates, 2048 steps × 4 envs = 8192/update [reward-norm]
+Reward params: {'R_catch': 200.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 1.0, 'd_sg_safe': 1.5, 'c_path': 1.0, 'lam_time': 0.01}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 240/244 | steps=1966080 | ep_rew=203.7 | ep_len=51 | sr=86.71% | pi=-0.000 vf=2.4 ent=1.841 kl=0.000 clip=0.02 | beta=0.000 lr=1.6e-06 | FPS=63
+    [Reward] event=172.8 shaping=45.2 sg_obs=-13.7 time=-0.5

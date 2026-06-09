@@ -1,0 +1,21 @@
+{
+  "name": "marl_n3_guided_residual_alpha02",
+  "policy_type": "ring_guided_residual_actor",
+  "environment": "MultiPursuitEnvV2",
+  "low_level_policy": "low_near/v5_direct_thrust/checkpoints/best.pth",
+  "high_level_actor_checkpoint": "checkpoints/marl_n3_ring_bc_resume/best.pth",
+  "guide_policy": "RingAssignmentGuidePolicy",
+  "residual_alpha": 0.2,
+  "action": "(1 - residual_alpha) * ring_guide_action + residual_alpha * learned_actor_action",
+  "n_pursuers": 3,
+  "subgoal_range": 0.3,
+  "low_steps": 10,
+  "dc": 3.0,
+  "eval_output_dir": "evaluation/marl_encirclement_final_guided_residual",
+  "eval_episodes": 20,
+  "eval_success_rate": 0.8,
+  "mean_high_steps": 201.1,
+  "mean_final_angle_err": 0.8637569352984429,
+  "mean_final_uniformity": 0.8321527653319446,
+  "notes": "Keeps the V5 low-level AUV controller, obstacle environment, and kinematic settings unchanged. The ring guide provides stable slot assignment, while the learned actor contributes a small residual correction."
+}

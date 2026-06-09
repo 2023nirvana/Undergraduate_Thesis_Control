@@ -1,0 +1,51 @@
+nohup: ignoring input
+==========================================
+ Pipeline Watcher Started: Tue Apr 21 16:44:35 CST 2026
+==========================================
+[watch] Waiting for data/expert_high_level/expert_dataset.npz ...
+[watch] Phase 1 data ready at Tue Apr 21 16:44:35 CST 2026: data/expert_high_level/expert_dataset.npz
+-rw-r--r-- 1 root root 11M Apr 21 16:05 data/expert_high_level/expert_dataset.npz
+
+==========================================
+ [Phase 2] Offline PPO @ Tue Apr 21 16:44:35 CST 2026
+==========================================
+Device: cuda
+Loaded 79270 transitions from data/expert_high_level/expert_dataset.npz
+  obs_dim=21, act_dim=2
+  success_rate=?
+  reward normalized: mean=5.545 std=20.577
+Offline PPO (high-level): 500 iters, 79270 transitions
+  Iter 1/500 | loss=6.2375 actor=-0.0480 critic=12.1286 bc=0.4788 ent=1.822 (6s)
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/offline_high_level_v1/best.pth
+  Iter 10/500 | loss=7.2373 actor=-0.0072 critic=14.2219 bc=0.2975 ent=1.529 (48s)
+  Iter 20/500 | loss=6.8752 actor=0.0063 critic=13.5041 bc=0.2554 ent=1.084 (96s)
+  Iter 30/500 | loss=6.6823 actor=0.0379 critic=13.0134 bc=0.2874 ent=0.611 (142s)
+  Iter 40/500 | loss=15.0365 actor=8.3398 critic=12.8937 bc=0.5028 ent=0.149 (187s)
+  Iter 50/500 | loss=157.8569 actor=151.1707 critic=12.4059 bc=0.9609 ent=-0.281 (229s)
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/offline_high_level_v1/latest.pth
+  [WARN] Iter 55: loss=2.9694e+10, rolling back to best (streak=1)
+  Iter 60/500 | loss=7.0985 actor=-0.0150 critic=13.9059 bc=0.3548 ent=1.677 (267s)
+  Iter 70/500 | loss=7.1481 actor=-0.0016 critic=14.0600 bc=0.2648 ent=1.265 (312s)
+  Iter 80/500 | loss=6.8452 actor=0.0125 critic=13.4159 bc=0.2657 ent=0.801 (359s)
+  Iter 90/500 | loss=6.9654 actor=0.1827 critic=13.2116 bc=0.3607 ent=0.350 (400s)
+  Iter 100/500 | loss=1477.0497 actor=1470.5121 critic=12.3274 bc=0.7469 ent=-0.040 (447s)
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/offline_high_level_v1/latest.pth
+  Iter 110/500 | loss=527.0760 actor=520.0033 critic=12.6869 bc=1.4496 ent=-0.436 (495s)
+  [WARN] Iter 118: loss=2.4953e+18, rolling back to best (streak=1)
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/offline_high_level_v1/best.pth
+  Iter 120/500 | loss=6.2704 actor=-0.0224 critic=12.2031 bc=0.4182 ent=1.789 (543s)
+  Iter 130/500 | loss=7.0785 actor=-0.0004 critic=14.0064 bc=0.1857 ent=1.710 (590s)
+  Iter 140/500 | loss=6.8177 actor=-0.0014 critic=13.5185 bc=0.1502 ent=1.523 (636s)
+  Iter 150/500 | loss=6.5507 actor=0.0041 critic=12.9490 bc=0.1673 ent=1.146 (683s)
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/offline_high_level_v1/latest.pth
+  Iter 160/500 | loss=6.4774 actor=0.0137 critic=12.7485 bc=0.1927 ent=0.690 (730s)
+  Iter 170/500 | loss=6.3883 actor=0.0262 critic=12.4647 bc=0.2660 ent=0.325 (779s)
+  Iter 180/500 | loss=14.1598 actor=7.7635 critic=12.2955 bc=0.4967 ent=-0.019 (826s)
+  Iter 190/500 | loss=6.5959 actor=0.0906 critic=12.0396 bc=0.9658 ent=-0.268 (873s)
+  Iter 200/500 | loss=8.7637 actor=2.1659 critic=11.8174 bc=1.3700 ent=-0.410 (913s)
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/offline_high_level_v1/latest.pth
+  [WARN] Iter 204: loss=2.8915e+12, rolling back to best (streak=1)
+  Iter 210/500 | loss=7.1290 actor=-0.0029 critic=14.0332 bc=0.2657 ent=1.754 (960s)
+  Iter 220/500 | loss=6.7018 actor=-0.0008 critic=13.2882 bc=0.1497 ent=1.634 (1010s)
+  Iter 230/500 | loss=6.6986 actor=0.0024 critic=13.2717 bc=0.1478 ent=1.348 (1051s)
+  Iter 240/500 | loss=6.4069 actor=0.0067 critic=12.6555 bc=0.1630 ent=0.911 (1100s)

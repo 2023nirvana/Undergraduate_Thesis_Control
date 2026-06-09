@@ -1,0 +1,456 @@
+\section{面向未知海洋扰动的鲁棒 Lyapunov 强化学习方法}
+\label{ch:robust}
+
+第\,\ref{sec:lac}\,章解决的是名义环境下的安全协同控制问题。但真实海洋中，执行器偏差、USBL/IMU 观测噪声和 Lamb--Oseen 涡流增益变化会同时作用于 AUV，使第\,\ref{thm:main}\,节中的段内下降余量被逐步消耗。本章将扰动诱发的退化划分为三类作用机理互补的失效模式，并分别设计 EALF、PPC、BLF 三个滤波器，形成 \textbf{LAC-Robust} 算法。
+
+%--------------------------------------------------------------------
+\subsection[问题分析]{问题分析：扰动 MDP 与三类鲁棒性失效模式}
+\label{sec:p2-prelim}
+%--------------------------------------------------------------------
+
+\subsubsection{三类物理扰动}
+
+在第\,3\,章名义 MDP $\mathcal M_0=(\mathcal S,\mathcal A,P,r,c,\gamma,d_0)$ 基础上，引入扰动旋钮 $\bar w\in[0,\bar w^*]$，得到扰动 MDP $\mathcal M_{\bar w}$。扰动分三路注入：
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \textbf{执行器偏差：}动作变为 $a'=a+\nu_a$，$\nu_a\sim\mathcal N(0,(\bar w\sigma_a)^2I)$；
+\item \textbf{观测偏差：}USBL/IMU 估计位置变为 $\tilde{\boldsymbol x}=\boldsymbol x+\nu_o$，$\|\nu_o\|\le\bar w\sigma_o$；
+\item \textbf{环境偏差：}Lamb--Oseen 涡流速度场整体增益变为 $(1+\bar w\mu_c)$，等价于涡环量 $\Gamma_k$ 的未知乘性偏移。
+\end{enumerate}
+真实位移与标称预测的差定义为速度 gap：
+\begin{equation}
+\Delta\boldsymbol v(\boldsymbol x)=\boldsymbol v^{\rm act}(\boldsymbol x)-\boldsymbol v^{\rm nom}(\boldsymbol x),
+\label{eq:p2-vgap}
+\end{equation}
+它可以由相邻位置差减去动作预测在线测量，是 EALF 估计扰动的核心信号。
+
+\begin{lemma}[Lamb--Oseen 场的局部 Lipschitz 界]
+\label{lem:p2-lamb}
+对单个 Lamb--Oseen 涡 $\boldsymbol v_\Gamma(\boldsymbol r)$，增益扰动导致的速度偏差满足
+\begin{equation}
+\left\|\boldsymbol v_{(1+\bar w\mu_c)\Gamma}-\boldsymbol v_\Gamma\right\|\le \bar w\mu_c\frac{|\Gamma|}{2\pi\delta}\phi(\|\boldsymbol r\|/\delta),\quad \phi(u)\le0.64.
+\label{eq:p2-lamb-bound}
+\end{equation}
+叠加多个涡后，可由风险场
+\begin{equation}
+V_{\rm env}(\boldsymbol x)=\sum_k\frac{|\Gamma_k|}{2\pi}\exp\left(-\frac{\|\boldsymbol x-\boldsymbol c_k\|^2}{2\delta_k^2}\right)
+\label{eq:p2-risk}
+\end{equation}
+给出位置相关上界。
+\end{lemma}
+
+\begin{proof}
+Lamb--Oseen 速度对环量 $\Gamma$ 线性，因此乘性扰动贡献为 $\bar w\mu_c$ 倍的标称速度幅值。函数 $(1-e^{-u^2})/u$ 在 $u\ge0$ 上有全局上界 $0.64$；多涡叠加时利用三角不等式，并用高斯核近似涡心附近影响，即得\,\eqref{eq:p2-risk}\,。\qed
+\end{proof}
+
+\begin{lemma}[Lyapunov TD 目标的偏差--方差分解]
+\label{lem:p2-bias}
+若 $L$ 与 $c$ 关于位置 Lipschitz，则在扰动 MDP 中 TD 目标 $y_t=c(s_t)+\gamma L(s_{t+1})$ 相对名义 MDP 满足
+\begin{align}
+\left|\mathbb E[y_t|s;\mathcal M_{\bar w}]-\mathbb E[y_t|s;\mathcal M_0]\right|&\le C_{\rm bias}\bar w\mu_c V_{\rm env}(\boldsymbol x),\label{eq:p2-bias}\\
+\mathrm{Var}(y_t|s;\mathcal M_{\bar w})&\le \mathrm{Var}(y_t|s;\mathcal M_0)+C_{\rm var}\bar w^2.\label{eq:p2-var}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+由引理\,\ref{lem:p2-lamb}\,，位置偏移 $\Delta\boldsymbol x=\Delta\boldsymbol v\Delta t$ 与 $\bar w V_{\rm env}$ 成正比；Lipschitz 性将位置偏移传递到 $L$ 与 $c$ 的 TD 目标偏移。方差项使用 $\mathrm{Var}(A+B)\le2\mathrm{Var}(A)+2\mathrm{Var}(B)$，执行器与观测噪声各给出 $O(\bar w^2)$ 项。\qed
+\end{proof}
+
+由此得到三类作用机理互补的失效模式：\textbf{F1} 位置相关目标偏差，\textbf{F2} Slater 内点收缩，\textbf{F3} 尾部硬约束触界。这里“互补”是指三者在不同计算层上作用：F1 在 TD 目标期望层体现，F2 在可行域几何层体现，F3 在状态边界层体现，因此任一模块的梯度理论上不会完全覆盖另两者。单一惩罚系数无法同时解决三者，因此需要三类模块分别作用在估计层、跟踪层和状态空间层。
+
+%--------------------------------------------------------------------
+\subsection[理论推导]{理论推导：三滤波器设计与鲁棒下降条件}
+\label{sec:p2-filters}
+%--------------------------------------------------------------------
+
+\subsubsection{EALF：环境感知 Lyapunov 滤波}
+
+EALF 对应 F1。它通过速度 gap 在线估计扰动强度，并把段内下降率从常数 $\alpha_3^0$ 改写为自适应量：
+\begin{equation}
+\widehat w_t=\beta\widehat w_{t-1}+(1-\beta)\|\Delta\boldsymbol v_t\|,
+\quad
+\alpha_3^{\rm eff}(t)=\alpha_3^0(1+\kappa\widehat w_t)\wedge(\alpha_3^0\alpha_{3,\max}^{\rm mul}).
+\label{eq:ealf-alpha}
+\end{equation}
+直观上，当前位置附近涡流越强，Critic 的 TD 偏差越大，策略就需要更大的段内下降余量来抵消该偏差。
+
+\begin{proposition}[EALF 对 TD 偏差的主项吸收]
+\label{prop:p2-ealf}
+若 $\mathbb E\widehat w_t=C_w\bar w\mu_c+O(1-\beta)$，则使用\,\eqref{eq:ealf-alpha}\,后，段内到达时间满足
+\begin{equation}
+T^*_{\bar w}\le T_0^*\frac{1}{1+\kappa C_w\bar w\mu_c}=T_0^*(1-\kappa C_w\bar w\mu_c+O(\bar w^2)).
+\label{eq:ealf-time}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+EMA 的稳态均值等于输入均值；由\,\eqref{eq:p2-bias}\,，扰动引起的 TD 偏差一阶依赖 $\bar w\mu_c$。段内 Lyapunov 下降率从 $\alpha_3^0$ 提升到 $\alpha_3^{\rm eff}$ 后，几何收敛时间常数按 $1/\alpha_3^{\rm eff}$ 缩短，展开即得\,\eqref{eq:ealf-time}。\qed
+\end{proof}
+
+\subsubsection{PPC：规定性能包络}
+
+PPC 对应 F2。设跟踪误差 $e_t=\|\boldsymbol x_{\rm auv}(t)-\boldsymbol p_{\rm tgt}\|$，预设包络为
+\begin{equation}
+\rho(t)=(\rho_0-\rho_\infty)e^{-kt}+\rho_\infty,
+\label{eq:p2-funnel}
+\end{equation}
+并引入 log-ratio 变换
+\begin{equation}
+z(e,t)=\log(1+e/\rho(t))-\log(1-e/\rho(t)),\quad c_{\rm ppc}=|z(e,t)|.
+\label{eq:p2-ppc}
+\end{equation}
+当 $e$ 接近包络边界时，$c_{\rm ppc}$ 发散，使策略获得明确的“把误差拉回包络内”的梯度信号。
+
+\begin{proposition}[PPC 对 Slater 内点的保持]
+\label{prop:p2-ppc}
+若 $|e_0|\le e_{\max}^{\rm init}$、$\rho_0\ge2e_{\max}^{\rm init}$，且包络衰减慢于策略 Bellman 收缩，则 $|e_t|/\rho(t)\le1/2$ 在期望意义下保持，进而 $c_{\rm ppc}\le\log3$，段内 Slater 条件不因扰动收缩而丢失。
+\end{proposition}
+
+\begin{proof}
+$t=0$ 时比值至多 $1/2$。若 $\mathbb E|e_{t+1}|\le\kappa_\pi |e_t|$ 且 $\rho(t+1)/\rho(t)\ge\kappa_\pi$，则 $\mathbb E|e_{t+1}|/\rho(t+1)\le |e_t|/\rho(t)$，归纳得比值不增；代入\,\eqref{eq:p2-ppc}\,得 $c_{\rm ppc}\le\log3$。\qed
+\end{proof}
+
+\subsubsection{BLF：状态级正不变安全集}
+
+BLF 对应 F3。对 AUV--AUV 距离、边界距离与速度饱和等硬约束，构造对称对数屏障
+\begin{equation}
+B(e;k)=\frac12\log\left(1+\frac{e^2}{k^2-e^2+\varepsilon}\right),\quad |e|<k.
+\label{eq:p2-blf}
+\end{equation}
+总屏障 $B_{\rm tot}=\sum_iw_iB(e_i;k_i)$ 作为 Lyapunov 代价的一部分加入 Critic 与 Actor。
+
+\begin{proposition}[BLF 的正不变集]
+\label{prop:p2-blf}
+若 $B_{\rm tot}(s_0)<\infty$，且算法满足 $\mathbb E[B_{\rm tot}(s_{t+1})-B_{\rm tot}(s_t)|s_t]\le0$，则 $\{s:B_{\rm tot}(s)\le B_{\max}\}$ 为正不变集，且
+\begin{equation}
+\mathbb P\left(\sup_t B_{\rm tot}(s_t)\ge M\right)\le \frac{B_{\rm tot}(s_0)}{M}.
+\label{eq:doob-blf}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+$B_{\rm tot}$ 是非负上鞅，Doob 极大不等式直接给出\,\eqref{eq:doob-blf}\,。令 $M\to\infty$ 可知触碰屏障奇点的概率受初值势能控制。\qed
+\end{proof}
+
+三模块接口是互补的：EALF 调整下降率，PPC 保持可行内点，BLF 封闭尾部状态风险。它们分别作用于学习率、代价形状和状态空间，不互相替代。
+
+%--------------------------------------------------------------------
+\subsection[算法实现]{算法实现：LAC-Robust 训练流程与主定理}
+\label{sec:p2-theory}
+%--------------------------------------------------------------------
+
+\subsubsection{三模块接口与代价合成}
+
+鲁棒模块不能简单写成三个互相独立的惩罚项，否则训练会出现尺度竞争：某个模块的梯度过大时，Actor 只会学会规避该模块，而不是同时完成数据采集。本文采用表\,\ref{tab:p2-module-interface}\,所示的分层接口，使三个模块分别进入不同的计算位置。
+
+\begin{table}[htbp]
+\centering
+\caption{EALF/PPC/BLF 三模块接口。}
+\label{tab:p2-module-interface}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}}
+\toprule
+模块 & 对应失效 & 输入信号 & 注入位置 \\
+\midrule
+EALF & F1：TD 目标偏差 & 速度 gap $\Delta\boldsymbol v_t$、风险场 $V_{\rm env}$ & 调整 $\alpha_3^{\rm eff}$ \\
+PPC & F2：内点收缩 & 跟踪误差 $e_t$、漏斗 $\rho(t)$ & 追加 $c_{\rm ppc}$ \\
+BLF & F3：硬约束触界 & 距离余量、边界余量、速度余量 & 追加 $B_{\rm tot}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+合成后的段内鲁棒代价写为
+\begin{equation}
+c_k^{\rm rob}(s,a,t)=c_k(s,a)+\omega_p c_{\rm ppc}(e,t)+\omega_b B_{\rm tot}(s),
+\label{eq:p2-rob-cost}
+\end{equation}
+而下降条件中的收缩率替换为 $\alpha_3^{\rm eff}(t)$：
+\begin{equation}
+\Delta L_k^{\rm rob}=L_{\bar\phi}(s')-L_\phi(s)+\alpha_3^{\rm eff}(t)c_k^{\rm rob}(s,a,t)\le0.
+\label{eq:p2-rob-decay}
+\end{equation}
+这种写法保留了第\,\ref{sec:lac}\,章的段感知 TD 截断，同时把扰动响应嵌入到“下降余量”和“代价几何”两个位置：EALF 负责让系统知道海流更强，PPC/BLF 负责告诉系统误差和安全边界应该如何变化。
+
+\begin{algorithm}[htbp]
+\caption{LAC-Robust 训练流程}
+\label{alg:lacrobust}
+\begin{algorithmic}[1]
+\Require LAC-Tracking 参数，模块权重 $\omega_p,\omega_b$，EALF 参数 $\beta,\kappa$，扰动训练强度 $\bar w=1$
+\For{episode $=1,\dots,E$}
+	\State 重置扰动 MDP $\mathcal M_{\bar w}$，采样执行器、观测与海流扰动
+	\For{$t=0,\dots,T-1$}
+		\State 执行动作，记录名义速度 $\boldsymbol v^{\rm nom}_t$ 与真实速度 $\boldsymbol v^{\rm act}_t$
+		\State EALF: 用 $\Delta\boldsymbol v_t=\boldsymbol v^{\rm act}_t-\boldsymbol v^{\rm nom}_t$ 更新 $\widehat w_t$ 与 $\alpha_3^{\rm eff}(t)$
+		\State PPC: 根据 $e_t/\rho(t)$ 计算 $c_{\rm ppc}(e,t)$
+		\State BLF: 根据距离余量与边界余量计算 $B_{\rm tot}(s_t)$
+		\State 构造 $c_k^{\rm rob}$ 与 $\Delta L_k^{\rm rob}$，存入回放池
+		\State 按\,\eqref{eq:p2-rob-decay}\,更新 Lyapunov Critic、Actor 与 $\log\lambda$
+	\EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{主定理与四项性能保证}
+
+\begin{assumption}[扰动幅度处于可控区]
+\label{asm:distbound}
+扰动幅度 $\bar w\in[0,\bar w^*]$，其中
+\begin{equation}
+\bar w^*=\frac{(1-\gamma)\alpha_3^0e_{\min}}{4C_{\rm bias}\mu_c\overline V_{\rm env}}.
+\label{eq:wstar-def}
+\end{equation}
+该条件表示平均扰动幅度不超过名义段内下降余量的保守工作范围。
+\end{assumption}
+
+\begin{theorem}[LAC-Robust 四项性能保证]
+\label{thm:robust-lac}
+在假设\,\ref{asm:distbound}\,以及第\,\ref{sec:lac}\,章全部分段 LAC 假设下，启用 EALF/PPC/BLF 的 LAC-Robust 策略在扰动 MDP $\mathcal M_{\bar w}$ 上满足：
+\begin{enumerate}[label=\textnormal{(\alph*)},leftmargin=2em]
+\item 任务吞吐：$\mathbb E[\mathrm{idu}]\ge M(1-\gamma^{T^*_{\bar w}})-C_1\bar w$，且 $T^*_{\bar w}\le T_0^*$；
+\item 能耗与安全代价：$\mathbb E[J_c]\le J_c^{\max}+C_2\bar w$；
+\item 几何安全尾部：$\mathbb P(\sup_tB_{\rm tot}\ge M)\le B_{\rm tot}(s_0)/M$；
+\item PPC 跟踪包络：$\mathbb P(\sup_{t\le T}|e(t)|\ge\rho(T))\le C_3\bar w^2/(1-\gamma)$。
+\end{enumerate}
+其中 $C_1,C_2,C_3$ 仅依赖系统 Lipschitz 常数、折扣因子和模块超参数。
+\end{theorem}
+
+\begin{proof}
+(a) 由引理\,\ref{lem:p2-bias}\,，扰动使段内 Lyapunov 目标产生 $O(\bar w)$ 偏移；由命题\,\ref{prop:p2-ealf}\,，EALF 将 $\alpha_3$ 提升到同阶，抵消该偏移主项并缩短到达时间，代回第\,\ref{thm:main}\,节任务收益界。 (b) 占据测度偏移由\,\eqref{eq:p2-bias}\,控制，积分后得到 $O(\bar w)$ 的代价膨胀。 (c) 直接由命题\,\ref{prop:p2-blf}\,的 Doob 上界。 (d) PPC 包络失败由执行器和观测噪声协方差控制，为 $O(\bar w^2)$。
+
+四个常数与系统物理量的对应关系如下：$C_1\propto\mu_c\overline V_{\rm env}/\alpha_3^0$ 反映环境感知误差经 EALF 抵消后的剩余项；$C_2\propto C_{\rm bias}/(1-\gamma)$ 反映 TD 偏差经折扣求和后的代价膨胀；$C_3\propto\sigma_a^2+\sigma_o^2$ 反映执行器与观测噪声协方差对包络失效概率的二阶贡献。它们都属于式\,\eqref{eq:wstar-def}\,中给出的“可控扰动区”系数族，因此假设\,\ref{asm:distbound}\,与四项界中的常数定义自洽。\qed
+\end{proof}
+
+%--------------------------------------------------------------------
+\subsection[实验分析]{实验分析：鲁棒性多角度验证}
+\label{sec:p2-exp}
+%--------------------------------------------------------------------
+
+\subsubsection{系统级整体鲁棒性能}
+
+\paragraph{实验环境与整体评估。}
+
+实验采用训练扰动 $\bar w=1.0$，评估扫描 $\bar w\in\{0,0.5,1,1.5,2,2.5,3,4\}$。算法集合包括 LAC-Robust 的 8 个模块开关组合、SAC、CMDP-Lagrangian，以及域随机化和对抗 RL 外部基线。本章将实验组织为四个互补的观测视角：主鲁棒性结果表回答端到端性能是否提升；模块内部诊断回答每个模块是否按设计工作；扰动源解耦扫描回答模块是否具有物理归因；OOD/Pareto/时变扰动回答训练分布外是否仍有优势。
+
+表\,\ref{tab:p2-configs}\,给出受控配置集合。三个模块开关取笛卡尔积，是为了排除“某个单模块其实已经足够”的解释。若全模块优于单模块和双模块，才能说明 EALF、PPC、BLF 的互补性真实存在。
+
+\begin{table}[htbp]
+\centering
+\caption{第\,4\,章受控算法集合。}
+\label{tab:p2-configs}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X}
+\toprule
+配置 & 含义 \\
+\midrule
+LAC-Robust（无附加滤波） & 保留分段 LAC 主体，不启用 EALF/PPC/BLF \\
+LAC-Robust + EALF/PPC/BLF & 仅启用一个模块，用于单模块边际分析 \\
+LAC-Robust + 双模块 & 启用两个模块，用于观察训练耦合 \\
+LAC-Robust（全模块） & EALF、PPC、BLF 全部启用 \\
+SAC & 无安全机制的奖励驱动基线 \\
+CMDP-Lagrangian & 经典拉格朗日约束基线 \\
+DR/RARL & 域随机化与对抗扰动外部鲁棒基线 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+表\,\ref{tab:p2-main}\,摘录主鲁棒性结果。这里恢复完整的多扰动列，用于展示算法在训练扰动、中高扰动和 OOD 扰动下的连续变化。为避免大表占据整页，表格采用紧凑字号；详细的指标分解由图\,\ref{fig:p2-robustness-panel}\,和后续曲线给出。
+
+\begin{table}[htbp]
+\centering\small
+\caption{第\,4\,章主鲁棒性结果（mean $\pm$ std）。全模块在高扰动下保持 idu 不退化，并压缩 crash 长尾。}
+\label{tab:p2-main}
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.04}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc|ccc}
+\toprule
+配置 & $\bar w=0$ idu & $\bar w=1$ idu & $\bar w=2$ idu & $\bar w=3$ idu & $\bar w=1$ crash & $\bar w=2$ crash & $\bar w=3$ crash \\
+\midrule
+SAC & $16.8\pm11.7$ & $18.6\pm12.1$ & $21.8\pm11.3$ & $20.4\pm9.6$ & $7.9\pm20.0$ & $4.8\pm8.2$ & $2.3\pm3.8$ \\
+CMDP-Lagrangian & $7.3\pm5.9$ & $8.8\pm6.0$ & $7.3\pm5.4$ & $8.1\pm5.5$ & $52.9\pm145$ & $40.2\pm119$ & $17.7\pm74.4$ \\
+LAC-Robust（无附加） & $15.5\pm4.4$ & $16.4\pm4.7$ & $16.4\pm3.1$ & $14.8\pm2.2$ & $6.6\pm12.7$ & $1.2\pm2.9$ & $7.2\pm19.1$ \\
+LAC-Robust + EALF & $12.2\pm4.9$ & $13.3\pm5.4$ & $14.8\pm4.9$ & $14.0\pm3.9$ & $1.2\pm4.1$ & $1.8\pm4.3$ & $1.0\pm1.9$ \\
+LAC-Robust + PPC & $14.9\pm5.1$ & $15.1\pm5.3$ & $16.1\pm4.6$ & $15.7\pm4.8$ & $3.3\pm6.2$ & $3.9\pm13.1$ & $4.7\pm8.6$ \\
+LAC-Robust + BLF & $13.2\pm5.3$ & $13.6\pm5.3$ & $14.3\pm5.2$ & $13.2\pm4.5$ & $1.6\pm4.6$ & $2.6\pm5.7$ & $1.3\pm2.1$ \\
+\textbf{LAC-Robust（全模块）} & $14.7\pm5.9$ & $\mathbf{16.9\pm3.8}$ & $\mathbf{16.5\pm3.5}$ & $\mathbf{16.8\pm2.8}$ & $3.5\pm7.7$ & $3.3\pm6.7$ & $4.2\pm7.4$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+表\,\ref{tab:p2-main}\,的重点不是某一格均值最高，而是“idu 不退化且 crash 方差不爆炸”，这与风险敏感强化学习中以 CVaR 等尾部指标取代纯均值评估的取向\cite{final_ref36}一致。SAC 的 idu 较高但 seed 方差较大，缺少可解释的鲁棒机制；CMDP-Lagrangian 在扰动下任务效率低且安全长尾明显；单模块配置可缓解局部失效，但难以同时兼顾三类扰动。全模块配置在 $\bar w=3$ 时 idu 相比无附加滤波提升 13.5\%，并将 crash 均值从 $7.2$ 降至 $4.2$，说明 EALF/PPC/BLF 的互补性在 OOD 扰动下仍然有效。为给出明确的尾部量化，表\,\ref{tab:p2-cvar}\,在已有 OOD 扫描的 per-episode 数据上算出 CVaR$_{5\%}$。结果显示，CMDP-Lagrangian 的 crash 上尾在 $\bar w=1,2,3$ 上分别达到 540、398、342 次（量纲为单 episode 累计碰撞），存在严重的灾难性长尾；SAC 的尾部 crash 在 $\bar w=1$ 时为 74，并随 $\bar w$ 上升反而下降，提示其策略以增加碰撞为代价保 idu。LAC-Robust 全模块的 crash 上尾稳定在 25--39 之间，与无附加 LAC-Robust（$\bar w=3$ 上尾达 70）相比明显更短；其 idu 下尾在 6--8 区间，比 SAC 的 3--7 更稳健。该表由 \texttt{script/postprocess\_p2.py} 在 \texttt{robustness.json} 的 raw[] 字段上后置处理生成。
+
+\input{body/undergraduate/final/tables/p2_cvar.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_p2_robustness_panel.png}
+\caption{扰动幅值扫描下的鲁棒性总览。全模块配置在 idu、crash、Jain、USBL 误差等指标上形成更均衡的 Pareto 前沿。}
+\label{fig:p2-robustness-panel}
+\end{figure}
+
+\paragraph{极限测试：OOD泛化与时变扰动。}
+
+为检验训练分布外泛化，评估将 $\bar w$ 推到 $2.5,3,4$。图\,\ref{fig:p2-ood-curve}\,显示，LAC-Robust 全模块在 OOD 区域 idu 没有随扰动单调下降，符合定理\,\ref{thm:robust-lac}\,中“EALF 抵消主项偏差”的预测。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_p2_ood_curve.png}
+\caption{极端 OOD 扰动下 idu/crash 曲线。红色阴影为训练未见区域，全模块配置维持较高 idu。}
+\label{fig:p2-ood-curve}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\linewidth]{phase2/fig_p2_pareto_w1.5.png}\hfill
+\includegraphics[width=0.48\linewidth]{phase2/fig_p2_pareto_w3.0.png}
+\caption{每 seed 的 idu--crash Pareto 散点。左：$\bar w=1.5$；右：$\bar w=3.0$。理想区域为右下角，全模块在高扰动下保持非劣。}
+\label{fig:p2-pareto}
+\end{figure}
+
+最后，在 burst 与正弦时变扰动中不重新训练，直接 zero-shot 评估。图\,\ref{fig:p2-timevar}\,显示，全模块在突发扰动后能逐步回到基线带，在周期扰动下误差中位数保持较低；这说明其鲁棒性不是只记住了某个固定 $\bar w$，而是在策略级形成了扰动响应机制。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{phase2/fig_p2_burst_recovery.png}\\[0.4em]
+\includegraphics[width=0.82\linewidth]{phase2/fig_p2_sin_response.png}
+\caption{时变扰动响应。上：burst 模式；下：正弦模式。LAC-Robust 全模块在未重新训练的条件下保持可恢复性。}
+\label{fig:p2-timevar}
+\end{figure}
+
+
+
+\subsubsection{模块机制提取与归因验证}
+
+\paragraph{模块内部状态诊断。}
+
+EALF 的内部状态 $\widehat w_t$ 应与真实扰动幅值在扰动激活区单调相关。对 $\bar w\in\{0.5,1,1.5,2\}$ 的拟合显示，EALF、EALF+PPC、EALF+BLF 的 $R^2$ 分别达到 0.930、0.919、0.878，说明它不是盲目调参，而是从动力学残差中恢复了扰动强度的顺序。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_ealf_estimation.png}
+\caption{EALF 在线估计与真实扰动幅值的关系。排除 $\bar w=0$ 的噪声底板后，$\widehat w_\infty$ 与 $\bar w$ 呈近似线性关系。}
+\label{fig:ealf-estimation}
+\end{figure}
+
+PPC 主要改变跟踪误差的衰减形状。图\,\ref{fig:ppc-envelope}\,显示，在高扰动 $\bar w=2$ 下，无 PPC 配置的误差波动明显放大，而 EALF+PPC 和全模块配置仍保持随包络衰减的形状。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_ppc_envelope.png}
+\caption{PPC 规定性能包络与跟踪误差曲线。PPC 单独作用有限，但与 EALF 联用后能显著降低稳态误差并规整衰减形状。}
+\label{fig:ppc-envelope}
+\end{figure}
+
+BLF 则直接诊断状态是否贴近硬约束边界。单开 BLF 在 $\bar w=2$ 时屏障峰值约为名义工况的 50 倍，而 EALF+BLF 把峰值压到 $0.03$ 以下，全模块下屏障函数几乎处于“闲置但备用”状态。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_blf_safeset.png}
+\caption{BLF 安全集与屏障代价诊断。单开 BLF 在强扰动下接近饱和，加入 EALF 后屏障峰值被显著压低。}
+\label{fig:blf-safeset}
+\end{figure}
+
+除最终稳态估计外，EALF 的时间响应同样重要。图\,\ref{fig:ealf-dynamics}\,展示扰动估计量、有效下降系数和速度 gap 的动态变化。若 $\widehat w_t$ 过慢，策略在强扰动刚出现时仍按名义下降率更新，会在短时间内积累较大跟踪误差；若 $\widehat w_t$ 过快，则估计会追随随机观测噪声振荡，导致 $\alpha_3^{\rm eff}$ 在相邻 batch 间剧烈变化。本文采用 EMA 正是为了在响应速度和方差抑制之间折中。图中可以看到，EALF 在扰动激活后逐渐上升，而不是瞬时跳变，这与命题\,\ref{prop:p2-ealf}\,证明中 $O(1-\beta)$ 的估计残差项一致。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_ealf_dynamics.png}
+\caption{EALF 动态响应诊断。$\widehat w_t$ 通过 EMA 平滑速度 gap，进而调节 $\alpha_3^{\rm eff}$，避免扰动刚激活时 Lyapunov 下降余量不足。}
+\label{fig:ealf-dynamics}
+\end{figure}
+
+\paragraph{扰动源解耦与归因。}
+
+将扰动拆成动作、观测、海流三路分别注入，可以验证三个模块是否真的“各治其病”。表\,\ref{tab:p2-source-decompose}\,给出 $\bar w\in\{1,2,3\}$ 三档强度下的单一通道评估结果（每档汇集 3 seed × 1 episode）。三个共性结论可被多 $\bar w$ 数据进一步加强：(i) \emph{EALF 专治观测通道}——仅观测扫描下，LAC-Robust + EALF 的 crash 在 $\bar w=2$ 时由无附加滤波的 $5.5\pm8.9$ 压到 $1.0\pm2.2$，且在 $\bar w=3$ 进一步降至 $0.0\pm0.0$，呈强度单调改善；(ii) \emph{PPC 专治执行通道}——仅动作扫描下，LAC-Robust + PPC 在 $\bar w=2$ 把 crash 由 $8.3\pm11.5$ 压到 $1.3\pm3.1$，三档强度下均维持个位数水平；(iii) \emph{BLF 封闭海流通道}——仅海流扫描下，LAC-Robust + BLF 在 $\bar w\in\{1,2,3\}$ 三档下均实现 crash $=0.0\pm0.0$，体现状态级硬约束的不变性。全模块（EPB）配置在 $\bar w=2$ 的动作/海流通道下达成 crash $=0$，仅在观测通道保留轻微长尾；当强度提升到 $\bar w=3$ 时动作通道出现一定回升（$11.0\pm21.2$，对应少数极端 episode），表明在最大强度下三模块叠加的执行端鲁棒性已逼近边界。该表由 \texttt{script/postprocess\_p2.py} 从 \texttt{phase2\_robust/results/*/source\_decomp\_w\{1,2,3\}.0.json} 后处理生成。
+
+\input{body/undergraduate/final/tables/p2_source_decompose.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_module_summary.png}
+\caption{EALF/PPC/BLF 三模块的作用层级示意：估计层、跟踪层、状态安全层分别对应 F1/F2/F3。}
+\label{fig:module-summary}
+\end{figure}
+
+\paragraph{理论预言的定量实测比对。}
+
+定理\,\ref{thm:robust-lac}\,的核心定量预言是：$T^\star\propto1/\bar w$、$E^\star\propto1+O(\bar w^2)$、安全失效尾部 $\propto\bar w^2$、PPC 包络违例率 $\propto\exp(-c/\bar w)$。图\,\ref{fig:p2-theory-vs-exp}\,以四子图在同一坐标系下打包展示：idu 、crash、USBL 误差、Jain 公平性随 $\bar w$ 的实测曲线（均值 $\pm$ seed std 阴影），以及黑色虚线给出的理论参考斜率（crash 子图中以全模块配置拟合 $\bar w^2$ 的系数 $C$，idu 子图中以一阶多项式给出任务退化斜率）。该图由 \texttt{script/postprocess\_p2.py} 从 \texttt{robustness.json} 后处理生成。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{phase2/fig_p2_theory_vs_exp.png}
+\caption{理论预测与实验测量的定量比对。(a) idu 随 $\bar w$ 一阶退化；(b) crash 安全尾部随 $\bar w^2$ 增长；(c) USBL 误差；(d) Jain 公平性。黑色虚线为由定理\,\ref{thm:robust-lac}\,预言的斜率拟合，彩色阴影为跨 seed 标准差带。}
+\label{fig:p2-theory-vs-exp}
+\end{figure}
+
+这些失败模式解释了为什么第\,\ref{thm:robust-lac}\,节的扰动上界假设必不可少。若 $\bar w$ 远超可控区，EALF 即使把 $\alpha_3^{\rm eff}$ 提高到上限，也只能增加下降约束权重，无法改变推进器物理能力；PPC 漏斗若设置得比系统可达速度更快，也会把可行集变成空集；BLF 只能保证不穿越边界，不能凭空提供足够控制力。因此 Robust-LAC 的正确使用方式不是把三模块权重无限增大，而是在物理可达范围内给策略提供结构化安全梯度。
+
+轨迹层证据见图\,\ref{fig:p2-trajectory-grid}。与第\,3\,章的名义轨迹相比，本图同时改变扰动强度和模块配置，因此更适合判断鲁棒模块是否改变了策略行为。轨迹图能揭示三类数值表难以表达的信息：一是 AUV 是否在目标附近形成稳定停留，而不是高速掠过触发半径；二是在强扰动下路径是否出现大幅绕行、边界贴近或多艇聚集；三是多模块叠加后是否仍保留目标访问顺序。全模块轨迹在高扰动下仍保留清晰的目标访问结构，说明 EALF/PPC/BLF 的组合并未破坏第\,3\,章学到的分段采集能力。若某配置在表格中 idu 较高但轨迹长期贴边或多艇重叠，则该配置不应被视为工程可用。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{phase2/fig_trajectory_grid.png}
+\caption{不同扰动与模块配置下的轨迹网格。轨迹层证据用于判断算法是否保持“目标访问--悬停上传--重新选点”的结构，而不是只在数值上提高 idu。}
+\label{fig:p2-trajectory-grid}
+\end{figure}
+
+从论文结论角度，本章实验应被理解为“鲁棒边界扩大”而不是“任意扰动安全”。在 $\bar w=4$ 的极端 OOD 情形下，部分 seed 仍会出现任务效率下降或安全长尾，这与理论中的 $O(\bar w)$ 与 $O(\bar w^2)$ 残差项一致。相比无结构基线，LAC-Robust 的优势在于退化更慢、故障更可诊断、模块作用更可解释。
+
+
+
+\subsubsection{工程局限性与综合探讨}
+
+\paragraph{多维指标权衡。}
+
+鲁棒控制实验最容易出现的误判是只报告 idu。若某算法通过高速冲向目标获得较高 idu，但同时造成大量碰撞或严重定位漂移，它在水下平台上并不可用。因此本章将鲁棒性拆成 idu、crash、Jain、公平通信量和 USBL 误差等指标分别观察。图\,\ref{fig:p2-metric-decomp}\,给出这些指标的分解曲线。可以看到，全模块配置在 idu 上并不总是每个扰动点的最高值，但它在 crash 长尾、Jain 公平性和 USBL 误差上更稳定。换言之，LAC-Robust 的价值不是把单个指标推到极致，而是在海流、观测和执行器同时变化时保持多指标不崩溃。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.48\linewidth]{phase2/fig_p2_robustness_idu.png}\hfill
+\includegraphics[width=0.48\linewidth]{phase2/fig_p2_robustness_crash.png}\\[0.4em]
+\includegraphics[width=0.48\linewidth]{phase2/fig_p2_robustness_jain.png}\hfill
+\includegraphics[width=0.48\linewidth]{phase2/fig_p2_robustness_usbl_err.png}
+\caption{鲁棒性指标分解。仅看 idu 会掩盖安全长尾；LAC-Robust 全模块的优势体现在效率、安全、公平性和定位误差的综合稳定。}
+\label{fig:p2-metric-decomp}
+\end{figure}
+
+图\,\ref{fig:p2-mbits}\,进一步给出累计上行数据量。该指标比 idu 更接近海洋观测任务的实际收益，因为不同节点的数据缓存量和上传链路速率并不完全一致。全模块在中高扰动区保持较高 Mbits，说明它并非只增加了“小数据量节点”的访问次数，而是确实维持了有效数据采集能力。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{phase2/fig_p2_robustness_mbits.png}
+\caption{累计上行通信量对比。LAC-Robust 全模块在 OOD 扰动下仍保持较高数据收益，说明 idu 提升具有实际任务意义。}
+\label{fig:p2-mbits}
+\end{figure}
+
+\paragraph{典型失败模式。}
+
+图\,\ref{fig:p2-failure-modes}\,总结了鲁棒控制实验中出现的典型失败模式。第一类是\textbf{过度保守}：安全模块权重过大时，AUV 在目标附近徘徊但不进入触发半径，idu 下降而 crash 很低。第二类是\textbf{屏障饱和}：单开 BLF 时，强扰动会把状态持续推向边界，屏障代价变得很大，Actor 梯度主要用于逃离边界，任务推进停止。第三类是\textbf{漏斗失配}：PPC 漏斗收缩过快时，执行器噪声使误差短时间内越过漏斗边界，导致 $c_{\rm ppc}$ 梯度过强，训练振荡。第四类是\textbf{观测偏差积累}：USBL 噪声持续偏置目标相对位置，使 Critic 估计的 TD 目标偏离真实轨迹。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase2/fig_p2_failure_modes.png}
+\caption{第\,4\,章失败模式统计。不同模块失败机制不同，全模块配置通过 EALF/PPC/BLF 的互补性降低单一失败模式占比。}
+\label{fig:p2-failure-modes}
+\end{figure}
+
+\paragraph{超参数敏感规律。}
+
+EALF、PPC 和 BLF 都引入了新的超参数，因此必须说明这些参数的工程含义。EALF 中最关键的是 EMA 系数 $\beta$ 与增益 $\kappa$。$\beta$ 越大，$\widehat w_t$ 越平滑，但对突发扰动响应越慢；$\beta$ 越小，估计能快速跟随速度 gap，但会把执行器噪声和 USBL 噪声误认为环境扰动。实践中可先在固定 $\bar w=1$ 的验证集上观察 $\widehat w_t$ 的方差，再选择使估计曲线单调但不过度振荡的 $\beta$。$\kappa$ 则决定扰动估计如何转化为 $\alpha_3^{\rm eff}$，过小会无法抵消 TD 偏差，过大则会使 Actor 过分追求 Lyapunov 下降而牺牲 idu。
+
+PPC 的敏感性集中在 $\rho_0,\rho_\infty,k$ 三个参数。$\rho_0$ 必须覆盖初始目标距离，否则 episode 一开始就处于漏斗外，$c_{\rm ppc}$ 会给出巨大梯度；$\rho_\infty$ 不能小于定位误差和悬停触发半径的量级，否则即使物理上已经完成上传，数学误差仍被判定过大；$k$ 则必须小于系统最大可达收敛速率。BLF 的敏感性主要来自安全半径 $k_b$ 与权重 $\omega_b$。若 $k_b$ 过大，AUV 在远离真实边界时就被惩罚，任务效率下降；若 $k_b$ 过小，屏障在危险区域才激活，留给策略修正的时间不足。
+
+因此，三模块调参应遵循由内到外的顺序：先在无强扰动下调 BLF，使安全边界不过早激活；再调 PPC，使名义轨迹能落入漏斗；最后调 EALF，使扰动出现时下降率自适应增强。若反过来先调 EALF，策略可能通过增大 $\alpha_3^{\rm eff}$ 掩盖 PPC/BLF 设置不合理的问题，导致 OOD 测试中突然失效。
+
+\paragraph{统计误差与解读边界。}
+
+本文表格采用 mean $\pm$ std 报告，是为了保留强化学习训练的 seed 方差。读者不应把均值相差很小的配置理解为严格排序，尤其是双模块组合 seed 数较少时。更稳健的读法是观察三个层面：第一，某配置是否在多个扰动点上持续非劣；第二，标准差是否显著小于均值差异；第三，内部诊断是否与理论预期一致。例如，全模块在某些单点 idu 未必最高，但其 crash 方差、PPC 包络和 BLF 屏障诊断同时更稳定，因此比单看 idu 的排序更可信。
+
+这也是本章强调多角度验证而不是单表冠军的原因。安全强化学习的实验结论若只建立在一个最终表格上，很容易受到 seed、初始节点分布或偶然轨迹的影响；但若主表、内部诊断、扰动源解耦、OOD 曲线和失败模式均指向同一解释，则结论更可靠。第\,4\,章的实验组织正是为了达到这一点。
+
+\subsection{本章小结}
+\label{sec:p2-summary}
+
+本章在分段 LAC 基础上，引入 EALF、PPC、BLF 三个鲁棒滤波器，分别处理目标偏差、Slater 内点收缩和尾部硬约束触界三类失效。引理\,\ref{lem:p2-bias}\,量化了扰动对 Lyapunov TD 目标的影响；命题\,\ref{prop:p2-ealf}、\ref{prop:p2-ppc}、\ref{prop:p2-blf}\,分别证明三模块的主要作用；定理\,\ref{thm:robust-lac}\,给出扰动下的任务吞吐、能耗、安全尾部和 PPC 包络保证。实验部分从主鲁棒性结果、模块诊断、扰动源解耦和时变扰动四个方面展示：全模块在 OOD 测试中表现出更均衡的鲁棒性。下一章进一步考虑通信受限导致的第四类失效模式。

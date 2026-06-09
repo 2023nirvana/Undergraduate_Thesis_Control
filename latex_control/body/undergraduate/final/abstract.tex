@@ -1,0 +1,30 @@
+\phantomsection
+\addcontentsline{toc}{section}{摘要}
+\thispagestyle{previous}
+\begin{center}
+    \bfseries \zihao{3} 摘~要
+\end{center}
+
+水下自主航行器（Autonomous Underwater Vehicle，AUV）在复杂海域执行非对称追逃博弈任务时，同时面临强非线性动力学、推进器饱和、海流扰动、地形遮挡以及奖励信号稀疏等多重挑战。传统几何制导律在面对主动机动逃逸目标和复杂障碍布局时往往陷入局部最优，而完全端到端的深度强化学习又面临样本效率低、训练不稳定与稀疏奖励难以传播等问题。针对上述困难，本文以"动力学建模--低层运动控制--一追一博弈--多追一协同"为主线，构建并实现一套面向水下追逃任务的分层强化学习框架。
+
+在低层控制方面，本文基于六自由度刚体动力学模型构建了水平面与三维全自由度两类仿真环境，并训练直接推力执行器，使追击者能够在饱和约束与水流扰动下稳定跟踪给定子目标，为高层提供物理一致的执行接口。在一追一高层策略方面，本文先以多种经典制导律串联冻结低层采集成功示范，再依次结合行为克隆与数据集聚合扩展专家覆盖范围，比较多种代表性离线强化学习算法获得高质量预训练策略，最后以受散度约束的在线策略优化对其进行微调。在多追一协同围捕方面，本文在多智能体集中训练分散执行框架下，引入短时目标预测、环形槽位最优分配以及引导退火机制，并以引导残差形式融合规则动作与策略动作。
+
+实验结果表明，所构建的低层控制器能在二维与三维场景下稳定跟踪子目标，跟踪误差较开环规则有显著下降；一追一阶段经过示范聚合与离线预训练再叠加在线微调后，在多类未见地图上均取得明显高于基线的捕获率，对障碍布局和逃避者机动表现出较好的鲁棒性与泛化能力，并通过消融实验确认了散度约束、低层步数与子目标范围等关键超参数的合适取值区间；多追一阶段，引入环形槽位与引导残差机制后，三追一围捕任务的成功率与角度均匀性较纯学习策略均有显著提升，能够稳定形成几何互补的围捕队形。
+
+综上所述，本文提出的"经典制导先验、示范聚合、离线预训练与在线约束微调"分层链路，能够在动力学约束、地形遮挡和稀疏奖励共同作用下显著提升单体追击的样本效率与泛化能力，并可自然扩展到多追一协同围捕。研究结果为水下机器人在复杂海域执行非对称追逃任务提供了一条可解释、可扩展且与真实动力学接口相容的分层强化学习路径。
+
+\textbf{关键词：}水下自主航行器；非对称追逃博弈；分层强化学习；离线强化学习；多智能体协同围捕
+\clearpage
+\begin{center}
+    \bfseries \zihao{3} Abstract
+\end{center}
+
+When performing asymmetric pursuit-evasion tasks in complex underwater environments, an Autonomous Underwater Vehicle (AUV) faces strongly nonlinear dynamics, thruster saturation, persistent ocean-current disturbances, severe terrain occlusion and highly sparse reward signals. Classical geometric guidance laws tend to be trapped in local optima against actively maneuvering evaders and obstacle-laden maps, while end-to-end deep reinforcement learning suffers from poor sample efficiency, training instability and difficulty in propagating sparse rewards. To address these issues, this thesis follows a four-stage roadmap of "dynamics modeling, low-level motion control, one-versus-one engagement and multi-versus-one cooperative containment", and develops a hierarchical reinforcement-learning framework dedicated to underwater pursuit-evasion.
+
+For low-level control, both a horizontal-plane environment and a three-dimensional full-degree-of-freedom environment are constructed on a six-degree-of-freedom rigid-body model, and a direct-thrust actuator is trained so that the pursuer can track given sub-goals stably under saturation limits and current disturbances, providing a physically consistent execution interface. For the one-versus-one high-level policy, several classical guidance laws are first cascaded with the frozen low-level controller to collect successful demonstrations; behavior cloning together with dataset aggregation is then used to extend the expert coverage; representative offline reinforcement-learning algorithms are systematically compared on the resulting dataset, after which a divergence-constrained on-policy fine-tuning step is applied. For multi-versus-one cooperative containment, a multi-agent reinforcement-learning algorithm is adopted under a centralized-training-decentralized-execution paradigm; short-horizon target prediction, optimal ring-slot assignment and a guidance annealing schedule are integrated, and rule-based guidance is fused with the learned policy in a guided-residual fashion.
+
+Experimental results show that the low-level controller tracks sub-goals stably in both two- and three-dimensional scenarios, with the mean tracking error markedly reduced compared with open-loop rules. After demonstration aggregation, offline pre-training and on-policy fine-tuning, the one-versus-one policy achieves capture rates substantially higher than baselines on multiple unseen maps, exhibiting good robustness and generalization with respect to obstacle layouts and evader maneuvers; ablation studies further confirm proper ranges for key hyper-parameters such as the divergence coefficient, the low-level step ratio and the sub-goal range. In the three-versus-one containment task, introducing the ring-slot assignment and the guided residual significantly improves both the success rate and the angular uniformity over a purely learned actor, and consistently yields geometrically complementary encirclement formations.
+
+In summary, the proposed pipeline of classical-guidance prior, demonstration aggregation, offline pre-training and divergence-constrained online fine-tuning markedly improves sample efficiency and generalization for single-pursuer engagements under coupled dynamic constraints, terrain occlusion and sparse rewards, and extends naturally to multi-pursuer cooperative containment. The results provide an interpretable, extensible and dynamics-aware hierarchical reinforcement-learning solution for underwater asymmetric pursuit-evasion tasks.
+
+\textbf{Keywords:} Autonomous Underwater Vehicle; Asymmetric Pursuit-Evasion Game; Hierarchical Reinforcement Learning; Offline Reinforcement Learning; Multi-Agent Cooperative Containment

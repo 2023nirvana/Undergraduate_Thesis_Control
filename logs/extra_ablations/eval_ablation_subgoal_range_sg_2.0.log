@@ -1,0 +1,45 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Evaluating 50 episodes...
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Evaluated 10/50 episodes, success rate: 100.0%
+Evaluated 20/50 episodes, success rate: 100.0%
+Evaluated 30/50 episodes, success rate: 96.7%
+Evaluated 40/50 episodes, success rate: 95.0%
+Evaluated 50/50 episodes, success rate: 96.0%
+
+=== Evaluation Summary ===
+Success Rate: 48/50 (96.0%)
+Collision Rate: 17/50 (34.0%)
+Avg Steps (success): 41.8
+Avg Reward: 246.76
+
+Selecting 5 representative cases...
+  fastest_success: seed=21, SUCCESS, steps=8, min_dist=1.597
+  slowest_success: seed=40, SUCCESS, steps=118, min_dist=1.690
+  close_call: seed=47, SUCCESS, steps=100, min_dist=1.985
+  median_success: seed=41, SUCCESS, steps=43, min_dist=1.078
+  best_failure: seed=35, FAILED, steps=120, min_dist=2.769
+
+Generating visualizations...
+Generating visualization for fastest_success...
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_fastest_success.png
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_fastest_success.gif
+Generating visualization for slowest_success...
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_slowest_success.png
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_slowest_success.gif
+Generating visualization for close_call...
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_close_call.png
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_close_call.gif
+Generating visualization for median_success...
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_median_success.png
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_median_success.gif
+Generating visualization for best_failure...
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_best_failure.png
+  Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_best_failure.gif
+Saved: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals/best_eval_results.json
+
+Done! Visualizations saved to: checkpoints/ablation_subgoal_range_sg_2.0/eval_visuals

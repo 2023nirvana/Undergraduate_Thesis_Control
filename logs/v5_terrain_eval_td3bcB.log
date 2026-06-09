@@ -1,0 +1,28 @@
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Device: cpu  |  episodes=20
+Ckpts:    ['v5_td3bc_B']
+Terrains: ['default', 'open', 'corridor', 'random', 'maze']
+
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+v5_td3bc_B     | default   | sr= 95.0%  rew=  256.5± 42.8  steps=   35  cap=   30  oob=   0%  coll=   5%  ( 33.1s)
+v5_td3bc_B     | open      | sr= 50.0%  rew=  259.6± 23.7  steps=   70  cap=   20  oob=   0%  coll=   0%  ( 28.1s)
+v5_td3bc_B     | corridor  | sr= 70.0%  rew=  168.6±173.2  steps=   74  cap=   55  oob=   0%  coll=  25%  ( 50.8s)
+v5_td3bc_B     | random    | sr=100.0%  rew=  261.1± 37.2  steps=   42  cap=   42  oob=   0%  coll=   0%  ( 30.7s)
+v5_td3bc_B     | maze      | sr=100.0%  rew=  243.6± 25.8  steps=   39  cap=   39  oob=   0%  coll=   5%  ( 25.3s)
+
+
+Total time: 168.0s
+Saved: /root/autodl-tmp/pursue_20260302/evaluation/v5_terrain_results_td3bcB.json
+
+=== Success Rate (%) ===
+| ckpt | default | open | corridor | random | maze |
+|---|---|---|---|---|---|
+| v5_td3bc_B | 95 | 50 | 70 | 100 | 100 |
+
+=== Mean Reward ===
+| ckpt | default | open | corridor | random | maze |
+|---|---|---|---|---|---|
+| v5_td3bc_B | 256.5 | 259.6 | 168.6 | 261.1 | 243.6 |

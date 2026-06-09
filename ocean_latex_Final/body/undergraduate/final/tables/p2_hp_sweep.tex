@@ -1,0 +1,21 @@
+% TBD placeholder. Run scripts/run_hp_sweep.py and overwrite this file.
+% Hyperparameter sensitivity: each row sweeps one knob; \bar w=2, 2 seeds per cell.
+\begin{table}[htbp]
+\centering\small
+\caption{超参敏感性扫描（占位，实验运行后替换）。每模块仅扫描其关键超参，固定其余为默认值；$\bar w=2$，每格 2 seed。}
+\label{tab:p2-hpsweep}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xccccc}
+\toprule
+扫描参数 & 取值 1 & 取值 2 & 取值 3 & 取值 4 & 取值 5 \\
+\midrule
+EALF $\kappa\in\{0,0.05,0.1,0.2,0.5\}$ idu  & TBD & TBD & TBD & TBD & TBD \\
+EALF $\kappa$ crash                          & TBD & TBD & TBD & TBD & TBD \\
+PPC $\rho_\infty\in\{0.05,0.1,0.2\}$ idu    & TBD & TBD & TBD & --  & --  \\
+PPC $\rho_\infty$ crash                      & TBD & TBD & TBD & --  & --  \\
+BLF $\omega_b\in\{0.5,1,2,5\}$ idu          & TBD & TBD & TBD & TBD & --  \\
+BLF $\omega_b$ crash                         & TBD & TBD & TBD & TBD & --  \\
+\bottomrule
+\end{tabularx}
+\end{table}

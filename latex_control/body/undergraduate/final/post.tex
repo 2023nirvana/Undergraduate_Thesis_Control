@@ -1,0 +1,18 @@
+ \newpage  % 保证参考文献从新的一页开始
+
+\addcontentsline{toc}{chapter}{\zihao{-4}\heiti 参考文献} 
+
+\begingroup
+    \linespreadsingle{}
+    \centering  % 确保内容居中
+    % 使用加粗命令 \textbf{} 来显示标题，并确保标题居中
+    \textbf{\Large 参考文献}
+    \vspace{10pt}  % 在标题和参考文献条目之间添加一些垂直空间
+
+    % 打印参考文献，不自动生成标题
+    \printbibliography[heading=none]
+\endgroup
+
+\inputbody{final/3-appendix}
+\ifthenelse{\equal{\BlindReview}{true}}{}{\inputbody{final/4-cv}}
+

@@ -1,0 +1,97 @@
+nohup: ignoring input
+Loading v5 direct thrust model: low_near/v5_direct_thrust/checkpoints/best.pth
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+
+==================================================
+  PurePursuit
+==================================================
+  [10/50] caught=8/10
+  [20/50] caught=18/20
+  [30/50] caught=27/30
+  [40/50] caught=36/40
+  [50/50] caught=45/50
+  => catch=90%  steps=30  min_d=1.25
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/PurePursuit/PurePursuit.png
+
+==================================================
+  LeadPursuit
+==================================================
+  [10/50] caught=9/10
+  [20/50] caught=19/20
+  [30/50] caught=29/30
+  [40/50] caught=39/40
+  [50/50] caught=48/50
+  => catch=96%  steps=25  min_d=1.05
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/LeadPursuit/LeadPursuit.png
+
+==================================================
+  ProNav(N=4.0)
+==================================================
+  [10/50] caught=10/10
+  [20/50] caught=20/20
+  [30/50] caught=29/30
+  [40/50] caught=39/40
+  [50/50] caught=49/50
+  => catch=98%  steps=36  min_d=1.00
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/ProNavN4.0/ProNavN4.0.png
+
+==================================================
+  AugProNav(N=4.0)
+==================================================
+  [10/50] caught=10/10
+  [20/50] caught=18/20
+  [30/50] caught=26/30
+  [40/50] caught=34/40
+  [50/50] caught=44/50
+  => catch=88%  steps=31  min_d=1.38
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/AugProNavN4.0/AugProNavN4.0.png
+
+==================================================
+  ConstantBearing(K=8.0)
+==================================================
+  [10/50] caught=10/10
+  [20/50] caught=20/20
+  [30/50] caught=27/30
+  [40/50] caught=37/40
+  [50/50] caught=47/50
+  => catch=94%  steps=42  min_d=1.03
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/ConstantBearingK8.0/ConstantBearingK8.0.png
+
+==================================================
+  DeviatedPursuit(δ=20.0°)
+==================================================
+  [10/50] caught=9/10
+  [20/50] caught=19/20
+  [30/50] caught=28/30
+  [40/50] caught=37/40
+  [50/50] caught=46/50
+  => catch=92%  steps=28  min_d=1.12
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/DeviatedPursuitδ20.0°/DeviatedPursuitδ20.0°.png
+
+==================================================
+  Expert(pred=2.0s)
+==================================================
+  [10/50] caught=8/10
+  [20/50] caught=18/20
+  [30/50] caught=27/30
+  [40/50] caught=37/40
+  [50/50] caught=47/50
+  => catch=94%  steps=31  min_d=1.15
+  Saved PNG: evaluation/strategy_comparison_direct_thrust_v2/Expertpred2.0s/Expertpred2.0s.png
+
+Saved comparison: evaluation/strategy_comparison_direct_thrust_v2/comparison.png
+
+==================================================
+  DONE
+==================================================
+  PurePursuit              : catch=90%  steps=30
+  LeadPursuit              : catch=96%  steps=25
+  ProNav(N=4.0)            : catch=98%  steps=36
+  AugProNav(N=4.0)         : catch=88%  steps=31
+  ConstantBearing(K=8.0)   : catch=94%  steps=42
+  DeviatedPursuit(δ=20.0°) : catch=92%  steps=28
+  Expert(pred=2.0s)        : catch=94%  steps=31

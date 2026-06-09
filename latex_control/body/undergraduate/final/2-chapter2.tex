@@ -1,0 +1,366 @@
+\cleardoublepage
+
+\section{系统建模与分层强化学习框架}
+\label{sec:modeling}
+
+本章给出本文后续算法设计所依赖的系统模型。与单纯的二维几何追逃不同，本文的追击者是具有水动力学约束的 AUV，因此高层策略输出的子目标必须经过低层控制器执行后才会改变追逃状态。为避免后续章节反复解释符号和接口，本章首先描述 AUV 动力学模型，再给出强化学习基础、高层子目标接口以及分层执行机制。
+
+\subsection{AUV 动力学模型与执行约束}
+
+水下机器人在追逃任务中所表现出的执行能力，归根结底由其六自由度动力学方程与推进器配置共同决定。与陆地或空中平台相比，AUV 同时受到流体附加质量、科氏力、水动力阻尼以及恢复力等多种耦合作用，加之推进器存在饱和、死区与响应滞后，使得任何高层指令都不可能被瞬时精确执行。本节首先给出本文采用的六自由度刚体动力学模型与推进器分配关系，再说明二维水平面约束下的状态更新方式，为后续低层控制和高层追逃之间的接口定义提供物理基础。
+
+\subsubsection{六自由度动力学基础}
+定义 AUV 在机体坐标系下的速度向量为
+\begin{equation}
+    \boldsymbol{\nu}=[u,v,w,p,q,r]^\top,
+\end{equation}
+其中 $u,v,w$ 分别表示纵荡、横荡和垂荡速度，$p,q,r$ 分别表示横滚、纵倾和艏摇角速度。惯性坐标系下的位置与姿态向量为
+\begin{equation}
+    \boldsymbol{\eta}=[x,y,z,\phi,\theta,\psi]^\top.
+\end{equation}
+两类状态之间通过姿态相关的雅可比矩阵联系：
+\begin{equation}
+    \dot{\boldsymbol{\eta}}=\boldsymbol{J}(\boldsymbol{\eta})\boldsymbol{\nu}.
+\end{equation}
+在 Fossen 海洋航行器建模框架下，AUV 的六自由度动力学可写为\cite{review_ref23}
+\begin{equation}
+    \boldsymbol{M}\dot{\boldsymbol{\nu}}+\boldsymbol{C}(\boldsymbol{\nu})\boldsymbol{\nu}+\boldsymbol{D}(\boldsymbol{\nu})\boldsymbol{\nu}+\boldsymbol{g}(\boldsymbol{\eta})=\boldsymbol{\tau}_{\mathrm{ctrl}}+\boldsymbol{\tau}_{\mathrm{env}},
+    \label{eq:fossen}
+\end{equation}
+其中 $\boldsymbol{M}$ 为刚体惯性与附加质量矩阵，$\boldsymbol{C}$ 为科氏力与向心力矩阵，$\boldsymbol{D}$ 为水动力阻尼矩阵，$\boldsymbol{g}$ 为重力与浮力恢复项，$\boldsymbol{\tau}_{\mathrm{ctrl}}$ 为推进器产生的控制力与力矩，$\boldsymbol{\tau}_{\mathrm{env}}$ 表示水流等外部扰动。式\,\eqref{eq:fossen}\,体现了 AUV 控制的主要难点：动作并不直接改变位置，而是先经过推进器、速度、姿态和水动力耦合后才影响任务状态。
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figure/zuobiao2.png}
+    \caption{AUV 体坐标系与世界坐标系示意。}
+    \label{fig:robot_model}
+\end{figure}
+\FloatBarrier
+
+\subsubsection{二维追踪任务中的约束化模型}
+为了逐步验证算法，本文首先将底层控制约束在固定深度水平面内。此时有效位姿为 $(x,y,\psi)$，有效速度为 $(u,v,r)$，垂荡、横滚和纵倾相关状态在环境步进后被约束到标称值。二维化并不意味着忽略动力学，而是将式\,\eqref{eq:fossen}\,中与水平运动最相关的自由度保留，并仍然通过推进器力、推进器响应和水动力积分更新状态。
+
+这种处理具有两层含义。第一，策略并不能直接改变 $x$、$y$ 或 $\psi$，所有运动都必须由推进器力矩和动力学方程产生；第二，固定深度约束使本文能够把主要注意力放在水平追逃、避障和围捕队形上，避免三维深度规划在本科阶段实验中引入过多额外变量。后续章节中的低层控制器，均指在该二维约束动力学下训练得到的直接推力控制策略。
+
+\subsection{强化学习理论基础}
+\label{sec:rl_basics}
+
+本节将后续章节用到的强化学习概念集中给出，统一符号体系并给出关键算法的推导脉络，以便第三、四、五章只关注与水下追逃任务相关的具体修改，而不再重复一般性的算法推导。
+
+\subsubsection{马尔可夫决策过程与值函数}
+\label{sec:rl_mdp}
+
+强化学习问题通常被建模为有折扣马尔可夫决策过程（Markov Decision Process, MDP）
+\begin{equation}
+    \mathcal{M}=\langle \mathcal{S},\mathcal{A},P,R,\rho_0,\gamma\rangle,
+    \label{eq:mdp_general}
+\end{equation}
+其中 $\mathcal{S}$ 为状态空间，$\mathcal{A}$ 为动作空间，$P(s'|s,a)$ 为状态转移概率，$R(s,a)$ 为即时奖励，$\rho_0$ 为初始状态分布，$\gamma\in(0,1)$ 为折扣因子。智能体策略
+\begin{equation}
+    \pi(a|s):\mathcal{S}\to\Delta(\mathcal{A})
+\end{equation}
+将状态映射为动作分布，对应折扣回报为
+\begin{equation}
+    G_t=\sum_{k=0}^{\infty}\gamma^{k}r_{t+k},
+\end{equation}
+策略价值定义为初始分布下的期望折扣回报：
+\begin{equation}
+    J(\pi)=\mathbb{E}_{s_0\sim\rho_0,\,a_t\sim\pi(\cdot|s_t),\,s_{t+1}\sim P}\Big[\sum_{t=0}^{\infty}\gamma^t r_t\Big].
+    \label{eq:rl_objective}
+\end{equation}
+为评价单个状态或状态-动作对，引入状态值函数与动作值函数
+\begin{equation}
+    V^\pi(s)=\mathbb{E}_\pi[G_t\mid s_t=s],\quad
+    Q^\pi(s,a)=\mathbb{E}_\pi[G_t\mid s_t=s,\,a_t=a],
+    \label{eq:value_funcs}
+\end{equation}
+二者满足贝尔曼期望方程
+\begin{equation}
+    Q^\pi(s,a)=R(s,a)+\gamma\,\mathbb{E}_{s'\sim P,\,a'\sim\pi}\big[Q^\pi(s',a')\big],
+\end{equation}
+对应的最优值函数 $Q^\star(s,a)=\max_\pi Q^\pi(s,a)$ 满足贝尔曼最优方程
+\begin{equation}
+    Q^\star(s,a)=R(s,a)+\gamma\,\mathbb{E}_{s'\sim P}\big[\max_{a'}Q^\star(s',a')\big].
+    \label{eq:bellman_optimal}
+\end{equation}
+本文随后涉及的 PPO、TD3、IQL 等算法，均可视为对式\,\eqref{eq:rl_objective}\,的近似优化以及对式\,\eqref{eq:bellman_optimal}\,的近似求解。
+
+\subsubsection{策略梯度与行动者-评论家方法}
+
+直接基于式\,\eqref{eq:rl_objective}\,优化参数化策略 $\pi_\theta$ 的方法称为策略梯度。设折扣访问分布
+$d^\pi(s)=(1-\gamma)\sum_{t=0}^{\infty}\gamma^t \Pr(s_t=s\mid \pi)$，
+策略梯度定理给出\cite{review_ref15}
+\begin{equation}
+    \nabla_\theta J(\pi_\theta)=\mathbb{E}_{s\sim d^{\pi_\theta},\,a\sim\pi_\theta}\big[\nabla_\theta\log\pi_\theta(a|s)\,Q^{\pi_\theta}(s,a)\big].
+    \label{eq:policy_gradient_thm}
+\end{equation}
+为降低方差，常以优势函数 $A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s)$ 替换 $Q$，并由独立的 Critic $V_\phi$ 估计。在有限 rollout 上，本文采用广义优势估计（Generalized Advantage Estimation, GAE）\cite{schulman2016gae}
+\begin{equation}
+    \hat A^{\mathrm{GAE}(\gamma,\lambda)}_t=\sum_{l=0}^{T-t-1}(\gamma\lambda)^l\delta_{t+l},\quad
+    \delta_t=r_t+\gamma V_\phi(s_{t+1})-V_\phi(s_t),
+    \label{eq:gae}
+\end{equation}
+其中 $\lambda\in[0,1]$ 用于在偏差和方差之间折中：$\lambda=0$ 退化为单步 TD 残差，$\lambda=1$ 退化为蒙特卡洛回报。行动者-评论家（Actor-Critic）框架下，策略与价值网络共同训练：策略由式\,\eqref{eq:policy_gradient_thm}\,中的 $A$-加权对数似然驱动，价值由 TD 目标 $r_t+\gamma V_\phi(s_{t+1})$ 进行回归。这一结构是后续 PPO 与 BPPO 算法的共同骨架。
+
+\subsubsection{从 TRPO 到 PPO 的近端策略优化}
+\label{sec:rl_ppo_derivation}
+
+朴素策略梯度对学习率非常敏感：一次较大的更新可能使策略快速偏离已被 $V_\phi$ 较好估计的状态分布，导致后续若干次更新都在追赶错误的基线。信赖域策略优化（Trust Region Policy Optimization, TRPO）将单步更新限制在新旧策略 KL 散度的约束球内\cite{schulman2015trpo}：
+\begin{equation}
+    \max_{\theta}\;\mathbb{E}_{s\sim d^{\pi_{\theta_{\mathrm{old}}}},\,a\sim\pi_{\theta_{\mathrm{old}}}}\!\left[\frac{\pi_\theta(a|s)}{\pi_{\theta_{\mathrm{old}}}(a|s)}\hat A(s,a)\right],\quad
+    \text{s.t.}\;\;\bar D_{\mathrm{KL}}\!\big(\pi_{\theta_{\mathrm{old}}}\,\|\,\pi_\theta\big)\le\delta.
+    \label{eq:trpo}
+\end{equation}
+TRPO 通过共轭梯度近似求解上述带约束问题，但实现较为复杂，对超参数 $\delta$ 也较敏感。
+
+近端策略优化（Proximal Policy Optimization, PPO）以一阶剪切目标取代 TRPO 的二阶约束，在保留单调改进直觉的同时显著简化了实现\cite{proposal_ref27}。设重要性比
+\begin{equation}
+    \rho_t(\theta)=\frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{\mathrm{old}}}(a_t|s_t)},
+\end{equation}
+PPO 优化的剪切目标为
+\begin{equation}
+    L^{\mathrm{CLIP}}(\theta)=\mathbb{E}_t\Big[\min\!\big(\rho_t(\theta)\hat A_t,\;\mathrm{clip}(\rho_t(\theta),\,1-\epsilon,\,1+\epsilon)\hat A_t\big)\Big].
+    \label{eq:ppo_clip_general}
+\end{equation}
+当 $\hat A_t>0$ 时，上式在 $\rho_t>1+\epsilon$ 处饱和；当 $\hat A_t<0$ 时，在 $\rho_t<1-\epsilon$ 处饱和。两种情形都限制策略在优势较大的样本上更新过度，从而隐式地约束了 $\pi_\theta$ 与 $\pi_{\theta_{\mathrm{old}}}$ 之间的差距。完整 PPO 损失通常还包含价值函数误差和策略熵正则：
+\begin{equation}
+    L(\theta,\phi)=L^{\mathrm{CLIP}}(\theta)-c_v\mathbb{E}_t\!\left[(V_\phi(s_t)-\hat R_t)^2\right]+c_e\mathbb{E}_t[\mathcal{H}(\pi_\theta(\cdot|s_t))],
+    \label{eq:ppo_full}
+\end{equation}
+其中 $\hat R_t=\hat A_t+V_{\phi_{\mathrm{old}}}(s_t)$ 为 GAE 修正后的回报目标，$\mathcal{H}$ 为策略熵，$c_v,c_e$ 为权重。
+
+剪切目标的另一个直接好处是允许在同一批 rollout 数据上进行多次小批量梯度更新而不发散，从而显著提升样本效率。这一性质对水下追逃尤其重要：仿真步进涉及 6-DOF 动力学和推进器响应，单步代价较高，希望尽可能用少量交互获得稳定改进。本文第三章低层控制器、第四章一追一高层 PPO 与 BPPO 微调、第五章多追一 MAPPO 均共享式\,\eqref{eq:ppo_full}\,的框架，仅在状态-动作维度、价值函数共享方式与 KL 约束方式上有所区别。
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figure/ch2_ppo_clip_illustration.png}
+    \caption{PPO 剪切代理目标随重要性比 $\rho_t(\theta)$ 的变化示意（$\epsilon=0.2$）。}
+    \label{fig:ch2_ppo_clip}
+\end{figure}
+
+\subsubsection{确定性策略梯度与 TD3}
+\label{sec:rl_td3}
+
+PPO 处理随机策略，对于推进器力或子目标这种连续动作空间，另一类常用做法是确定性策略梯度（Deterministic Policy Gradient, DPG）。其核心是把策略 $\mu_\phi:\mathcal{S}\to\mathcal{A}$ 视为确定性映射，则策略梯度退化为
+\begin{equation}
+    \nabla_\phi J(\mu_\phi)=\mathbb{E}_{s\sim d^{\mu_\phi}}\!\left[\nabla_\phi \mu_\phi(s)\,\nabla_a Q^{\mu_\phi}(s,a)\big|_{a=\mu_\phi(s)}\right].
+    \label{eq:dpg}
+\end{equation}
+深度确定性策略梯度（DDPG）将上式与 DQN 结合，使用经验回放和目标网络稳定训练，但对超参数仍十分敏感。双延迟深度确定性策略梯度（Twin Delayed Deep Deterministic Policy Gradient, TD3）在三方面给出改进\cite{fujimoto2018td3}：
+
+\begin{enumerate}
+    \item \textbf{双 $Q$ 网络}：维护两套 Critic $Q_{\theta_1},Q_{\theta_2}$，TD 目标取较小者
+    \begin{equation}
+        y=r+\gamma\min_{i=1,2}Q_{\theta_i^{-}}\!\big(s',\,\tilde a'\big),
+        \label{eq:td3_target_y}
+    \end{equation}
+    用以缓解 DQN/DDPG 对最大值估计的系统性高估；
+    \item \textbf{目标策略平滑}：在目标动作上注入裁剪噪声
+    \begin{equation}
+        \tilde a'=\mathrm{clip}\!\big(\mu_{\phi^{-}}(s')+\mathrm{clip}(\epsilon,-c,c),\,a_{\min},a_{\max}\big),\quad \epsilon\sim\mathcal{N}(0,\sigma^2),
+    \end{equation}
+    使 $Q$ 在动作邻域内更平滑，抑制对个别动作的过拟合；
+    \item \textbf{延迟 Actor 更新}：每 $d$ 步 Critic 更新才进行一次 Actor 与目标网络更新，缓解策略与价值之间的耦合震荡。
+\end{enumerate}
+
+TD3 的目标网络以软更新维护：$\theta_i^{-}\!\leftarrow\!\tau\theta_i+(1-\tau)\theta_i^{-}$。本文并不直接使用纯 TD3，而是在第四章离线高层策略中采用其变体 TD3+BC：在式\,\eqref{eq:dpg}\,的 Actor 损失中加入对数据集动作的 $L_2$ 模仿项，以避免离线场景下的分布外动作高估。这一改动的具体形式与 IQL、BPPO 一并放在第\,\ref{subsec:ch4_offline_pretrain}\,节展开。
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.66\textwidth]{figure/ch2_td3_overestimation_schematic.png}
+    \caption{TD3 双 $Q$ 取最小值缓解过估计的示意。}
+    \label{fig:ch2_td3_min}
+\end{figure}
+
+\subsubsection{在线与离线强化学习的对比}
+\label{sec:rl_online_offline}
+
+按照与环境交互的方式不同，强化学习算法可分为在线与离线两大类。
+
+\textbf{在线强化学习}假设智能体能持续与环境交互，新策略产生的数据立即被用于下一次更新。PPO、TD3、DDPG 等都属于这一类。在线方法的样本复杂度通常较高，但能不断纠正策略与价值之间的偏差，最终性能由探索能力决定。本文低层控制器与高层 PPO 微调阶段均采用在线训练。
+
+\textbf{离线强化学习}\cite{levine2020offline,cn_pan2021offline}则只允许智能体使用一份预先收集的固定数据集 $\mathcal{D}=\{(s_i,a_i,r_i,s'_i)\}$，训练过程中不与环境交互。这一设定更贴近水下机器人等高交互成本场景：仿真步进慢、真机实验更受限。然而，离线 RL 面临一个核心困难——\emph{分布偏移}（distribution shift）。设数据集对应行为策略 $\pi_b$，学习策略 $\pi$ 在 $\pi_b$ 未覆盖的状态-动作上查询 $Q$ 函数时，由于贝尔曼回归并未在这些样本上提供监督，$Q$ 网络会出现严重外推误差，并通过最大化操作不断自我强化，使训练发散。形式化地，最优贝尔曼算子在数据外动作上不可靠：
+\begin{equation}
+    \big|\hat Q(s,a)-Q^\star(s,a)\big|\;\text{在}\;(s,a)\notin\mathrm{supp}(\pi_b)\;\text{处不受控制}.
+    \label{eq:offline_extrap}
+\end{equation}
+
+为缓解上述困难，离线强化学习算法主要沿三条思路展开：（i）\emph{策略约束}，强制学习策略接近 $\pi_b$，如 BCQ\cite{fujimoto2019bcq}、TD3+BC\cite{fujimoto2021td3bc}；（ii）\emph{价值正则化}，对数据外动作的 $Q$ 值施加额外惩罚，如 CQL\cite{kumar2020cql}；（iii）\emph{保守值估计}，避免显式查询数据外动作，如 IQL\cite{kostrikov2021iql} 通过 expectile regression 直接学习数据集中高价值动作的价值。本文第四章选用 TD3+BC、IQL 与 BPPO 三类代表性算法，分别覆盖策略约束、保守值估计与近端比例三种思路，以便对比它们在水下追逃任务中的样本利用能力。
+
+在分层框架中，离线与在线方法并非互斥。本文先用专家与 DAgger 数据离线学习初始策略 $\pi_0$，再在真实环境中以 $\pi_0$ 作为参考分布、由 PPO 在 KL 球内继续改进，从而兼顾离线数据的样本效率与在线交互的纠偏能力。第四章将给出该过程的具体损失函数和实验结果。低层控制任务的状态、动作和奖励将在第三章集中定义，本章不再重复展开。
+
+\subsection{高层追逃任务接口与分层执行机制}
+\label{sec:ch2_high_interface}
+
+在分层强化学习框架下，高层策略不直接驱动推进器，而是以低频率向低层控制器发出局部子目标，由低层在 AUV 动力学上执行。本节只定义后续章节共同使用的接口，包括高层观测、子目标动作、低层接管方式与时间尺度。具体奖励函数、终止条件、初始分布和随机地图设置将在第四章一追一任务与第五章多追一任务中分别给出。
+
+\textbf{高层观测。}设追击者位置为 $p_p\in\mathbb{R}^2$、逃避者位置为 $p_e\in\mathbb{R}^2$。高层观测以追逃任务状态而非推进器状态为单位，统一记为
+\begin{equation}
+    o_t^{high}\in\mathbb{R}^{n_h},
+    \label{eq:ch2_high_obs}
+\end{equation}
+具体包括追逃相对位置、双方速度与加速度、相对距离、速度夹角、本体到地图边界的距离以及若干方向的障碍射线距离。一追一任务（$n_h=21$）与多追一任务（按追击者数量扩维）共享上述基本构造，差异仅在于是否加入队友相关的相对状态项，详见第四章与第五章。
+
+\textbf{子目标动作。}高层动作为归一化的二维偏移：
+\begin{equation}
+    g_t = p_p + r_{\mathrm{sg}}\,a_t^{H},\qquad a_t^{H}\in[-1,1]^2,
+    \label{eq:ch2_subgoal}
+\end{equation}
+其中 $r_{\mathrm{sg}}>0$ 为子目标半径，限定单次子目标距离当前位置的最远范围。把动作约束在归一化方框内既便于 Actor 网络以 $\tanh$ 输出动作，也保证子目标落在低层控制器可达邻域内，减少因子目标过远造成的低层执行失败。
+
+\textbf{分层执行与时间尺度解耦。}给定 $g_t$ 后，低层直接推力控制器在接下来的 $K$ 个物理仿真步内追踪该子目标：
+\begin{equation}
+    s_{k+1}=P_{\mathrm{low}}\!\big(s_k,\pi_{\mathrm{low}}(o_k^{low}\mid g_t)\big),\quad k=t,t+1,\dots,t+K-1,
+    \label{eq:ch2_hier_exec}
+\end{equation}
+其中 $\pi_{\mathrm{low}}$ 由第三章训练得到，$P_{\mathrm{low}}$ 涵盖式\,\eqref{eq:fossen}\,所给的 AUV 动力学、推进器响应与海流扰动。$K$ 个低层步执行结束后，环境把更新后的本体位置、速度、累计碰撞与逃避者响应汇总为高层下一时刻状态 $s_{t+1}^{high}$ 反馈给高层。由此，高层时间步与低层物理时间步之间形成 $1{:}K$ 的尺度比：高层策略在较低频率上选择局部子目标，低层控制器在较高频率上完成推力分配。
+
+这种接口设计带来两点直接好处。其一，高层动作不再被解释为瞬时位移，而是必须经过低层动力学才能实现的局部目标，推进器饱和、姿态耦合与海流扰动都保留在 $P_{\mathrm{low}}$ 内；其二，第三章训练完成的低层控制器在第四章、第五章中保持冻结，使追逃博弈层面的实验对比主要反映高层策略差异，避免低层能力变化与高层算法变化相互混淆。
+
+至此，本文已经给出高层观测式\,\eqref{eq:ch2_high_obs}\,、子目标动作式\,\eqref{eq:ch2_subgoal}\,与分层执行式\,\eqref{eq:ch2_hier_exec}\,。其余与任务场景直接相关的 MDP 要素，将在第四章一追一任务和第五章多追一任务中分别定义。
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/HRL.png}
+    \caption{本文采用的分层强化学习框架。高层输出子目标，低层根据 AUV 动力学执行连续控制。}
+    \label{fig:hrl_framework}
+\end{figure}
+\FloatBarrier
+
+\subsection{地形、逃逸者与非对称设定}
+\label{sec:asymmetric_pe}
+
+追逃博弈的经典理论可以追溯到微分博弈奠基性工作\cite{isaacs1965differential}。在最简洁的同速质点模型中，给定追击者位置 $p_p$、逃避者位置 $p_e$ 与同一速度上限 $V$，所有追击者能够先于逃避者到达的目标点构成著名的\emph{Apollonius 圆}：当追逃双方速度比为 $k=V_p/V_e$ 时，集合
+\begin{equation}
+    \mathcal{R}_p=\Big\{q\in\mathbb{R}^2\,\Big|\,\frac{\|q-p_p\|}{V_p}\le\frac{\|q-p_e\|}{V_e}\Big\}
+    =\Big\{q\,\Big|\,\|q-p_e\|\ge k^{-1}\|q-p_p\|\Big\}
+    \label{eq:apollonius}
+\end{equation}
+是一个圆盘（$k>1$ 时退化为半空间），其边界即 Apollonius 圆\cite{proposal_ref7}。当 $k<1$，即追击者最大速度小于逃避者时，$\mathcal{R}_p$ 不再覆盖整个平面，逃避者总能找到位于 $\mathcal{R}_p$ 之外的目标点并安全逃离。这一几何事实直接说明：在无障碍的开阔水域、单追击者且追击者速度劣势的设定下，捕获\emph{在数学上不可保证}。
+
+\textbf{本文非对称设定的具体表述。}本文进一步把非对称细分为运动学非对称与控制非对称两类。设追击者最大速度为 $V_p$、最大加速度为 $A_p$，逃避者对应为 $V_e$、$A_e$；本文取
+\begin{equation}
+    V_p< V_e,\qquad A_p> A_e.
+    \label{eq:asym_inequalities}
+\end{equation}
+速度上限的不等号刻画了追击者持续航行能力的劣势，加速度上限的不等号则反映追击者可借助高响应推进器进行短时机动反超的能力。换言之，在长时间尺度上 $V_e>V_p$ 使逃避者占优，但在短时间尺度上追击者可借助 $A_p>A_e$ 改变相对运动趋势。从能量与机动性角度看，这种设定对应小型 AUV 追击较大体型目标、短航程高机动平台追击长航程巡航目标等场景，比单纯比较速度上限更接近实际任务。
+
+上述分析只用于说明任务难度：在开阔平面和单追击者条件下，速度劣势会使捕获缺少一般保证。本文后续并不求解完整的可捕获边界，而是在仿真任务中考察三类具体因素的作用：地形障碍会改变逃避者可选方向，低层直接推力控制可以体现短时机动能力，多追击者协同则通过空间分工扩大有效围捕范围。这样的处理与第四章的一追一地形感知追逃、第五章的多追一槽位分配相对应，也避免在第二章给出后文没有充分展开的理论分类。
+
+\textbf{障碍与感知的紧凑表示。}为简化高层观测建模并降低状态维度，本文将水下环境中形状各异的障碍统一抽象为水平面上的轴对齐矩形包络（axis-aligned bounding rectangle），即障碍物以二维矩形形式进入高层环境。对追击者而言，障碍既是碰撞风险，也是战术资源：在一追一场景中，策略需要学习绕开障碍并选择可执行子目标；在多追一场景中，障碍会影响围捕槽位的可达性和目标逃逸方向。考虑到本文方法在有限训练时间内的可调试性，本文没有将地形信息直接作为完整栅格图输入，而是采用边界距离和射线感知描述局部地形。这种紧凑表示维度较低，便于与 PPO\cite{proposal_ref27}、离线强化学习\cite{kostrikov2021iql,fujimoto2021td3bc,zhuang2023bppo} 和 MAPPO\cite{trans_ref31} 等算法结合，并避免在端到端学习中引入不必要的高维表征噪声。
+
+\subsection{经典追逃制导律}
+\label{sec:classical_guidance}
+
+由式\,\eqref{eq:apollonius}\,与式\,\eqref{eq:asym_inequalities}\,的几何分析可知，几何制导本身无法保证非对称追逃任务的捕获性，但其在追击方向上提供的可解释先验仍可作为分层强化学习冷启动阶段的高层动作来源。本节按照从直接追踪到预测拦截、再到视线角反馈的顺序，给出第四章用作专家策略的六类经典制导律。
+
+设惯性系下追击者位置为 $p_p\in\mathbb{R}^2$、速度为 $v_p$、航向为 $\psi_p$；逃避者位置 $p_e$、速度 $v_e$、航向 $\psi_e$。定义视线（Line-of-Sight，LOS）向量与视线角
+\begin{equation}
+    \boldsymbol{r}=p_e-p_p,\qquad d=\|\boldsymbol{r}\|,\qquad \lambda_{\mathrm{los}}=\operatorname{atan2}(r_y,r_x).
+    \label{eq:los_def}
+\end{equation}
+六类制导律均输出一个期望航向 $\psi^{\mathrm{cmd}}$，再由分层框架转换为高层子目标 $g=p_p+r_{\mathrm{sg}}\,(\cos\psi^{\mathrm{cmd}},\sin\psi^{\mathrm{cmd}})$。
+
+\subsubsection{纯追踪与偏置纯追踪}
+
+纯追踪（Pure Pursuit, PP）是最早期的拦截规律，其思想是把速度方向时刻指向目标当前位置：
+\begin{equation}
+    \psi^{\mathrm{cmd}}_{\mathrm{PP}}=\lambda_{\mathrm{los}}.
+    \label{eq:pp}
+\end{equation}
+PP 在 $V_p\ge V_e$ 时几乎总能完成捕获，但其轨迹常呈尾追曲线，弯折严重，不利于面对横向高速机动目标。
+
+偏置纯追踪（Deviated Pursuit, DP）在 PP 基础上叠加一个沿目标速度方向的偏置角 $\delta$，迫使追击者主动绕到目标速度的一侧：
+\begin{equation}
+    \psi^{\mathrm{cmd}}_{\mathrm{DP}}=\lambda_{\mathrm{los}}+\delta\cdot\operatorname{sign}\big(\sin(\psi_e-\lambda_{\mathrm{los}})\big),\quad \delta\in[5^\circ,30^\circ].
+\end{equation}
+这一额外偏置可在水下障碍邻域将目标驱赶向障碍方向，从而局部恢复 Apollonius 圆条件\cite{trans_ref15}。
+
+\subsubsection{先导追踪：朝预测拦截点机动}
+
+先导追踪（Lead Pursuit, LP）改用零阶外推估计一个未来拦截点 $p_e^\star$。设目标在拦截区间内做匀速直线运动，则求解二次方程
+\begin{equation}
+    \|p_e+v_e\tau\,\hat{\boldsymbol{\psi}}_e-p_p\|^2=(V_p\tau)^2
+    \label{eq:lp_quad}
+\end{equation}
+得到最小正根 $\tau^\star$，对应预测拦截点 $p_e^\star=p_e+v_e\tau^\star\hat{\boldsymbol{\psi}}_e$。命令航向取为
+\begin{equation}
+    \psi^{\mathrm{cmd}}_{\mathrm{LP}}=\operatorname{atan2}\big((p_e^\star-p_p)_y,\,(p_e^\star-p_p)_x\big).
+\end{equation}
+当 $V_p<V_e$ 时式\,\eqref{eq:lp_quad}\,可能无实根，此时回退为纯追踪。LP 在中长距离段显著缩短拦截路径，但对目标机动模型敏感。
+
+\subsubsection{比例导引与增强比例导引}
+
+比例导引（Proportional Navigation, PN）的核心观察是：碰撞航线（collision course）满足视线方向不旋转，即视线角速率 $\dot\lambda_{\mathrm{los}}=0$。\cite{trans_ref37}由此构造比例反馈律
+\begin{equation}
+    \dot\psi^{\mathrm{cmd}}_{\mathrm{PN}}=N\,\dot\lambda_{\mathrm{los}},\quad N\in[3,5],
+    \label{eq:pn}
+\end{equation}
+其中 $N$ 为有效导航比。视线角速率可由相对运动学求出
+\begin{equation}
+    \dot\lambda_{\mathrm{los}}=\frac{r_x \dot r_y - r_y \dot r_x}{d^2},\qquad
+    \dot{\boldsymbol{r}}=v_e\hat{\boldsymbol{\psi}}_e-v_p\hat{\boldsymbol{\psi}}_p.
+\end{equation}
+高层每个决策周期对 $\psi^{\mathrm{cmd}}$ 离散积分一次即可。
+
+当目标存在显著加速度 $a_e$ 时，PN 会出现稳态视线偏置；增强比例导引（Augmented PN, APN）在式\,\eqref{eq:pn}\,基础上增加目标加速度前馈\cite{trans_ref42}：
+\begin{equation}
+    \dot\psi^{\mathrm{cmd}}_{\mathrm{APN}}=N\,\dot\lambda_{\mathrm{los}}+\frac{N}{2}\,\frac{a_{e,\perp}}{V_c},
+    \label{eq:apn}
+\end{equation}
+其中 $a_{e,\perp}$ 为目标加速度在垂直 LOS 方向的分量，$V_c=-\dot d$ 为接近速度。式\,\eqref{eq:apn}\,在拦截目标做恒加速机动时近似最优，可显著减小 miss distance。
+
+\subsubsection{常方位（碰撞航线）追踪}
+
+常方位追踪（Constant-Bearing pursuit, CB）直接以视线角的比例反馈维持碰撞航线\cite{proposal_ref7}。给定追击者参考航向 $\psi_p$，命令航向调整量满足
+\begin{equation}
+    \psi^{\mathrm{cmd}}_{\mathrm{CB}}=\psi_p+K_{\mathrm{cb}}\big(\lambda_{\mathrm{los}}-\lambda_{\mathrm{los}}^{\mathrm{ref}}\big),\quad K_{\mathrm{cb}}\in[1,3],
+\end{equation}
+其中 $\lambda_{\mathrm{los}}^{\mathrm{ref}}$ 为期望保持的参考方位，常取最近若干步的滑动均值。CB 在追击者具备较强机动性时可避免 PN 的高频视线噪声放大，并在视线角接近常值时退化为协调直线追击。
+
+\subsubsection{六类制导律的统一比较}
+
+表\,\ref{tab:ch2_guidance_summary}\,汇总了上述六类制导律的输入信号与适用场景。在水下追逃问题中，PP/DP 适合短距离追击与障碍封锁，LP/PN/APN 在中远距离 + 高目标机动场景下表现更好，CB 则提供了一条对视线噪声更鲁棒的折中路径。第四章将以这六条规则联合采集专家轨迹，作为离线强化学习的初始数据来源。
+
+\begin{table}[!htb]
+    \centering
+    \caption{六类经典追逃制导律的统一比较}
+    \label{tab:ch2_guidance_summary}
+    \zihao{5}\songti\renewcommand{\arraystretch}{1.0}
+    \begin{tabularx}{0.95\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.35\textwidth}>{\raggedright\arraybackslash}X@{}}
+        \toprule
+        制导律 & 主要输入信号 & 适用场景 \\
+        \midrule
+        纯追踪 PP             & $\lambda_{\mathrm{los}}$                                   & 短距离、$V_p\ge V_e$ \\
+        偏置追踪 DP           & $\lambda_{\mathrm{los}}, \psi_e$                            & 障碍邻域驱赶、要求绕侧 \\
+        先导追踪 LP           & $p_e, v_e, V_p$                                            & 中远距离、目标近似匀速 \\
+        比例导引 PN           & $\dot\lambda_{\mathrm{los}}$                               & 高速机动目标、碰撞航线 \\
+        增强比例导引 APN      & $\dot\lambda_{\mathrm{los}}, a_{e,\perp}, V_c$              & 目标恒加速、最优拦截 \\
+        常方位追踪 CB         & $\lambda_{\mathrm{los}}, \lambda_{\mathrm{los}}^{\mathrm{ref}}$ & 视线噪声大、要求平滑控制 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[!tbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{figure/ch2_classical_guidance.png}
+    \caption{六类经典追逃制导律示意：（左上）纯追踪 PP 始终指向目标当前位置；（中上）偏置追踪 DP 在 LOS 上叠加沿目标速度方向的偏置角；（右上）先导追踪 LP 求解未来拦截点；（左下）比例导引 PN 沿视线角速率比例修正航向；（中下）增强比例导引 APN 在 PN 基础上前馈目标加速度；（右下）常方位追踪 CB 通过维持视线方位保持碰撞航线。}
+    \label{fig:ch2_classical_guidance}
+\end{figure}
+\FloatBarrier
+
+\subsection{海流扰动与不确定性建模}
+\label{sec:current_disturbance}
+
+水下机器人长期工作在具有海流的环境中，外部扰动是 AUV 控制不可忽视的部分。本文将海流扰动统一建模为惯性坐标系下的二维速度场 $\boldsymbol{v}_c=[v_{c,x},v_{c,y},0]^\top$，其作用通过相对速度反映在式\,\eqref{eq:fossen}\,中的水动力阻尼项与外力项 $\boldsymbol{\tau}_{\mathrm{env}}$ 上：
+\begin{equation}
+    \boldsymbol{\nu}_r=\boldsymbol{\nu}-\boldsymbol{R}_n^b(\boldsymbol{\Theta})\boldsymbol{v}_c,\quad
+    \boldsymbol{D}(\boldsymbol{\nu})\boldsymbol{\nu} \to \boldsymbol{D}(\boldsymbol{\nu}_r)\boldsymbol{\nu}_r .
+\end{equation}
+也就是说，海流不仅给 AUV 引入额外漂移，还改变了水动力阻尼力相对机体的方向与大小。本文通过在每个训练或评估回合内随机采样海流速度幅值与方向 $(v_c,\theta_c)\sim U(v_{\min},v_{\max})\times U(-\pi,\pi)$，将该不确定性以域随机化方式引入 MDP 转移函数中。这一处理使后续低层控制器、一追一策略以及多追一协同围捕策略均能够在统一的扰动建模下进行训练与评估，而不必针对某一固定海流方向重新整定参数。
+
+\subsection{分阶段训练流程}
+
+本文采用分阶段训练而非端到端联合训练。第一阶段训练低层直接推力控制器，获得可复用的 AUV 子目标跟踪控制策略；第二阶段冻结低层参数，将其作为高层追逃策略的执行器；第三阶段在一追一任务中利用传统专家、DAgger\cite{ross2011dagger}、三类离线强化学习算法\cite{kostrikov2021iql,fujimoto2021td3bc,zhuang2023bppo} 和在线 PPO 微调提升高层策略；第四阶段将场景扩展为多追一，使用 MAPPO\cite{trans_ref31}、JSRL 引导\cite{trans_ref29}、环形槽位分配和引导残差机制学习协同围捕。
+
+这种流程具有明确的数据依赖关系。低层控制越稳定，高层观察到的子目标执行噪声越小；一追一策略越成熟，多追一协同中的单体追击能力越可靠；多智能体阶段再重点解决队形协同和信用分配问题。该分阶段安排与分层强化学习\cite{review_ref21,proposal_ref36} 以及课程学习\cite{trans_ref33,trans_ref34} 的一般做法一致。后续章节即按照这一逻辑展开。

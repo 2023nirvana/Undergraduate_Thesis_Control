@@ -1,0 +1,322 @@
+\cleardoublepage
+% 翻译待完成
+
+% - 摘要  √
+% - 表格插入 √
+% - 图片描述 √
+% - 内容核查
+% - 参考文献与格式调整
+\newrefsection
+
+\chapter{外文翻译}
+\setcounter{equation}{0}
+\renewcommand{\theequation}{\arabic{equation}}
+\section*{译文题目：具有稳定性保证的演员-评论家强化学习控制}
+\section*{原文题目：Actor-Critic Reinforcement Learning for Control With Stability Guarantee}
+
+%\noindent{\CJKfamily{fs}\fontsize{16pt}{20pt}\selectfont\textbf{原稿出处：}}\hspace{0.5em}\parbox[t]{0.85\linewidth}{\raggedright\uline{Guangjie Han, \allowbreak Zixiao Feng,\allowbreak Hao Wang,\allowbreak Yun Hou,\allowbreak and Fan Zhang,\allowbreak IEEE Transactions on Mobile Computing,\allowbreak 2024,\allowbreak Vol.23,\allowbreak 13033--13047.}}
+\noindent{\CJKfamily{fs}\fontsize{16pt}{20pt}\selectfont\textbf{原稿出处：}}\hspace{0.5em}\parbox[t]{0.85\linewidth}{\raggedright\uline{M.\allowbreak Han,\allowbreak L.\allowbreak Zhang,\allowbreak J.\allowbreak Wang,\allowbreak and\allowbreak W.\allowbreak Pan,\allowbreak IEEE Robotics and Automation Letters,\allowbreak 2020,\allowbreak Vol.\allowbreak 5,\allowbreak No.\allowbreak 4,\allowbreak pp.\allowbreak 6217--6224.}}
+\sectionnonum{摘要}
+强化学习及其与深度学习的结合，在各种机器人控制任务中，从运动规划与导航到端到端的视觉操控，均取得了令人印象深刻的性能。然而，在无模型强化学习中，仅使用数据并不能保证稳定性。从控制理论的角度来看，稳定性是任何控制系统最重要的属性，因为它与机器人系统的安全性、鲁棒性和可靠性密切相关。本文提出一种用于控制的演员-评论家强化学习框架，该框架能够通过采用控制理论中经典的李雅普诺夫方法来保证闭环稳定性。首先，为以马尔可夫决策过程建模的随机非线性系统提出了一个基于数据的稳定性定理。随后，我们展示了该稳定性条件可作为演员-评论家强化学习中的评论家，用于学习控制器/策略。最后，在三个不同的流行物理仿真平台上，通过数个著名的三维机器人控制任务以及一个合成生物学基因网络跟踪任务，评估了我们方法的有效性。作为对稳定性优势的经验性评估，我们证明了学习到的策略能够在系统受到一定程度的不确定性（如系统参数变化和外部扰动）干扰时，使系统恢复到平衡点或路径点。
+
+\vspace{1em}
+\noindent{\textbf{关键词:}}
+\vspace{0.5em}
+\noindent 强化学习，稳定性，李雅普诺夫方法，演员-评论家，机器人控制
+
+\section{引言}  
+强化学习在处理具有大规模状态空间和动作空间的高度非线性机器人控制系统方面展现出巨大潜力\cite{trans_ref1}。近年来，深度学习与强化学习的结合取得了重大进展。在一系列高维机器人控制任务中取得了令人印象深刻的成果，实现了复杂且难以工程化设计的行为\cite{trans_ref2,trans_ref3,trans_ref4,trans_ref5}。然而，强化学习智能体（Agent）的性能主要通过试错方式进行评估，强化学习很难为所学习控制策略的可靠性提供任何保证。  
+对于任何控制系统，无论采用何种控制器设计方法，首要且最重要的需要保证的系统特性是稳定性，因为不稳定的控制系统通常是无用的且具有潜在危险性\cite{trans_ref6}。一个稳定的系统能够保证收敛到平衡点（Equilibrium）或参考信号，并且即使在存在参数不确定性和扰动的情况下也能恢复到这些目标\cite{trans_ref7}。因此，稳定性与机器人系统的鲁棒性（Robustness）、安全性和可靠性密切相关。  
+研究机器人系统稳定性最实用和最通用的方法是李雅普诺夫方法\cite{trans_ref8}，它在控制工程中占据主导地位\cite{trans_ref9,trans_ref10}。在李雅普诺夫方法中，构造一个称为李雅普诺夫函数（Lyapunov Function）$L$的标量"类能量"函数来分析系统的稳定性。控制器的设计需要确保李雅普诺夫函数沿状态轨迹的差分在所有时刻都是负定的，从而使状态沿着李雅普诺夫函数值减小的方向演化，最终收敛到平衡点\cite{trans_ref11,trans_ref12}。在学习方法中，由于动态模型未知，"能量递减"条件必须通过尝试状态空间中所有可能的连续数据对来验证，即验证无穷多个不等式$L_{t+1} - L_t < 0$。显然，"无穷"的要求是不可能实现的，因此直接应用李雅普诺夫方法是不可行的。  
+在本文中，我们提出了一个基于数据的稳定性定理和一个演员-评论家强化学习算法，用于联合学习控制器/策略和李雅普诺夫评价函数（Lyapunov Critic Function），两者均由深度神经网络（Deep Neural Network）参数化，重点关注机器人系统的镇定（Stabilization）和跟踪（Tracking）任务。本文的贡献可总结如下：  
+\begin{itemize}  
+    \item 提出了一个新颖的基于数据的稳定性定理，其中只需评估状态空间上期望值的一个不等式；  
+    \item 利用上述稳定性条件的采样近似来推导演员-评论家算法，以搜索具有渐近稳定性保证（在数据点数量上）的控制器；  
+    \item 我们通过实验表明，所学习的控制器能够在受到一定程度的未见扰动和系统参数变化等不确定性干扰时稳定系统。在实验中，我们展示了具有稳定性保证的控制器在处理不确定性方面比没有这种保证的控制器更有能力，实验涵盖了包括经典的倒立摆（CartPole）镇定任务、三维腿式机器人和机械臂控制，以及合成生物学基因调控网络（Gene Regulatory Network, GRN）的参考跟踪任务等非线性控制问题。  
+\end{itemize}  
+\subsection{相关工作}  
+在无模型强化学习中，由于以无模型方式分析和设计闭环系统动力学面临巨大挑战\cite{trans_ref13}，稳定性问题很少被讨论，无模型强化学习中相关的稳定性理论仍是一个开放性问题\cite{trans_ref13,trans_ref14}。  
+近年来，李雅普诺夫分析被用于无模型强化学习以解决具有安全约束的控制问题\cite{trans_ref15,trans_ref16}。在文献\cite{trans_ref15}中，提出了基于李雅普诺夫的方法来解决约束马尔可夫决策过程（Constrained MDP），并采用了一种通过线性规划构造李雅普诺夫函数的新方法。在文献\cite{trans_ref16}中，上述结果被进一步推广到连续控制任务。尽管这些研究采用了基于李雅普诺夫的方法，但它们都没有讨论系统的稳定性问题。在本文中，我们推导了动态系统稳定的充分条件。此外，我们证明这些条件可以通过采样验证并通过无模型学习来保证。  
+近年来还报道了其他关于基于学习的控制系统稳定性的有趣成果。在文献\cite{trans_ref17}中，针对具有无限时域折扣代价最优控制器的确定性非线性系统，基于折扣因子足够接近1的假设，提出了稳定性分析的初步结果。然而，在实践中，除非对系统动力学做出某些假设，否则很难保证所学习策略的最优性\cite{trans_ref18}。此外，使用多层神经网络作为函数逼近器\cite{trans_ref19}进一步增加了这一要求的不切实际性。在本文中，我们证明通过满足在采样上评估的李雅普诺夫准则就足以保证稳定性，因此无需寻找最优/次优解。在文献\cite{trans_ref20}中，通过在学习模型（高斯过程，Gaussian Process）的帮助下，在状态空间子集的离散化点上验证"能量递减"条件来分析Lipschitz连续动态系统的局部稳定性。然而，随着维数和感兴趣空间的增加，离散化技术可能变得不可行，限制了其在相对简单和低维系统中的应用。在本文中，所提出的方法适用于由马尔可夫决策过程建模的一般随机动态系统，并且不需要为稳定性分析和控制器设计学习模型。  
+\section{问题描述}  
+在本文中，我们关注由马尔可夫决策过程建模的系统的镇定和跟踪任务。机器人及其环境在时刻$t$的状态由状态$s_t \in \mathcal{S} \subseteq \mathbb{R}^n$给出，其中$\mathcal{S}$表示状态空间（State Space）。然后，机器人根据随机策略（Stochastic Policy）$\pi(a_t|s_t)$采取动作$a_t \in \mathcal{A} \subseteq \mathbb{R}^m$，产生下一个状态$s_{t+1}$。状态转移由转移概率（Transition Probability）$P(s_{t+1}|s_t, a_t)$建模。在镇定和跟踪任务中，总是存在一个代价函数（Cost Function）$c(s_t, a_t)$来衡量状态-动作对的好坏程度。  
+在镇定任务中，目标是找到一个策略$\pi$使得状态$s_t$的范数最终趋于零，其中$\|\cdot\|$表示欧几里得范数。在这种情况下，代价函数$c(s_t, a_t) = \mathbb{E}_{P(\cdot|s_t,a_t)}\|s_{t+1}\|$。在跟踪任务中，我们将状态$s$分为两个向量$s^1$和$s^2$，其中$s^1$由需要跟踪参考信号$r$的$s$的元素组成，而$s^2$包含其余部分。参考信号可以是期望的速度、路径，甚至是以特定姿态抓取物体的图像。对于跟踪任务，$c(s_t, a_t) = \mathbb{E}_{P(\cdot|s_t,a_t)}\|s^1_{t+1} - r\|$。  
+从控制角度来看，镇定和跟踪任务都与策略$\pi$下闭环系统（Closed-loop System）（或误差系统）的渐近稳定性（Asymptotic Stability）相关，即从初始点出发，状态轨迹总是收敛到原点或参考轨迹。令$c_\pi(s_t) \triangleq \mathbb{E}_{a\sim\pi}c(s_t, a_t)$表示策略$\pi$下的代价函数，本文研究的稳定性定义如下。  
+ \textbf{定义1（均值代价稳定性）：} 如果对于任意初始条件$s_0 \in \{s_0|c_\pi(s_0) \leq b\}$，均有$\lim_{t\to\infty} \mathbb{E}_{s_t} c_\pi(s_t) = 0$成立，则称随机系统是均值代价稳定的（Stable in Mean Cost）。如果$b$可以任意大，则称该随机系统是全局均值代价稳定的。  
+当代价$c$选择为状态的范数时，上述定义等价于均方稳定性（Mean Square Stability）\cite{trans_ref21,trans_ref22}；当$c(s_t, a_t) = \mathbb{E}_{P(\cdot|s_t,a_t)}\|s^1_{t+1} - r\|$时，它也等价于部分稳定性（Partial Stability）\cite{trans_ref23,trans_ref24}。因此，镇定和跟踪任务可以统一概括为：找到一个策略$\pi$，使得根据定义1，闭环系统是均值代价稳定的。  
+在继续之前，需要定义一些符号。$\rho(s_0)$表示初始状态的分布。闭环转移概率表示为$P_\pi(s'|s) \triangleq \int_{\mathcal{A}} \pi(a|s)P(s'|s, a)da$。我们还引入某一时刻$t$的闭环状态分布$P(s|\rho, \pi, t)$，它可以迭代定义为：  
+\begin{equation}  
+P(s'|\rho, \pi, t+1) = \int_{\mathcal{S}} P_\pi(s'|s)P(s|\rho, \pi, t)ds, \quad \forall t \in \mathbb{Z}_+  
+\end{equation}  
+且$P(s|\rho, \pi, 0) = \rho(s)$。  
+\section{基于数据的稳定性分析}  
+在本节中，我们提出随机系统稳定性分析的主要假设和新定理。我们假设由策略$\pi$诱导的马尔可夫链（Markov Chain）是遍历的（Ergodic），具有唯一的平稳分布（Stationary Distribution）$q_\pi$，  
+\begin{equation}  
+q_\pi(s) = \lim_{t\to\infty} P(s|\rho, \pi, t)  
+\end{equation}  
+这是许多强化学习文献中常用的假设\cite{trans_ref25,trans_ref26,trans_ref27,trans_ref28}。  
+在定义1中，稳定性是相对于初始状态集合定义的，该集合也称为吸引域（Region of Attraction, ROA）。如果均方稳定系统从吸引域内启动，其轨迹必然会被吸引到平衡点。为了建立基于数据的稳定性保证，我们需要确保吸引域中的状态可用于稳定性分析。因此，做出以下假设以确保吸引域中的每个状态都有机会被采样为初始状态。  
+\textbf{假设1：} 存在一个正常数$b$使得$\rho(s) > 0$，$\forall s \in \{s|c_\pi(s) \leq b\}$。  
+  
+我们的方法是构造/寻找一个李雅普诺夫函数$L : \mathcal{S} \to \mathbb{R}_+$，其沿状态轨迹的差分是负定的，从而使状态沿着李雅普诺夫函数值减小的方向演化，最终收敛到原点。李雅普诺夫方法长期以来被用于控制理论中的稳定性分析和控制器设计\cite{trans_ref29}，但主要与已知模型一起使用，以便将整个状态空间上的能量递减条件转化为关于模型参数的一个不等式\cite{trans_ref6,trans_ref30}。接下来，我们将证明在没有动态模型的情况下，这个"无穷"问题可以通过采样来解决，并给出随机系统均值代价稳定的充分条件。  
+  
+\textbf{定理1：} 如果存在函数$L : \mathcal{S} \to \mathbb{R}_+$和正常数$\alpha_1$、$\alpha_2$和$\alpha_3$，使得  
+\begin{equation}  
+\alpha_1 c_\pi(s) \leq L(s) \leq \alpha_2 c_\pi(s)  
+\end{equation}  
+\begin{equation}  
+\mathbb{E}_{s\sim\mu_\pi}(\mathbb{E}_{s'\sim P_\pi}L(s') - L(s)) \leq -\alpha_3 \mathbb{E}_{s\sim\mu_\pi} c_\pi(s)  
+\end{equation}  
+其中  
+\begin{equation}  
+\mu_\pi(s) \triangleq \lim_{N\to\infty} \frac{1}{N} \sum_{t=0}^{N} P(s_t = s|\rho, \pi, t)  
+\end{equation}  
+是（无限）采样分布（Sampling Distribution），则随机系统是均值代价稳定的。  
+  
+\textbf{证明：} 采样分布$\mu_\pi(s)$的存在性由$q_\pi(s)$的存在性保证。由于序列$\{P(s|\rho, \pi, t), t \in \mathbb{Z}_+\}$当$t$趋于无穷时收敛到$q_\pi(s)$，根据阿贝尔定理（Abelian Theorem），序列$\{\frac{1}{N}\sum_{t=0}^{N} P(s|\rho, \pi, t), N \in \mathbb{Z}_+\}$也收敛，且$\mu_\pi(s) = q_\pi(s)$。结合$\mu_\pi$的形式，式(4)推出  
+\begin{equation}  
+\int_{\mathcal{S}} \lim_{N\to\infty} \frac{1}{N} \sum_{t=0}^{N} P(s|\rho, \pi, t)(\mathbb{E}_{P_\pi(s'|s)}L(s') - L(s))ds \leq -\alpha_3 \mathbb{E}_{s\sim q_\pi} c_\pi(s)  
+\end{equation}  
+  
+首先，在左边，根据式(3)，对于所有$s \in \mathcal{S}$有$L(s) \leq \alpha_2 c_\pi(s)$。由于概率密度函数$P(s|\rho, \pi, t)$对于所有$t$在$\mathcal{S}$上是（假设的）有界函数，因此存在常数$M$使得  
+\begin{equation}  
+P(s|\rho, \pi, t)L(s) \leq M\alpha_2 c_\pi(s), \quad \forall s \in \mathcal{S}, \forall t \in \mathbb{Z}_+  
+\end{equation}  
+  
+其次，序列$\{\frac{1}{N}\sum_{t=0}^{N} P(s|\rho, \pi, t)L(s), N \in \mathbb{Z}_+\}$逐点收敛到函数$q_\pi(s)L(s)$。根据勒贝格控制收敛定理（Lebesgue's Dominated Convergence Theorem）\cite{trans_ref31}，如果序列$f_n(s)$逐点收敛到函数$f$并且被某个可积函数$g$控制，即  
+\begin{equation}  
+|f_n(s)| \leq g(s), \quad \forall s \in \mathcal{S}, \forall n  
+\end{equation}  
+则有  
+\begin{equation}  
+\lim_{n\to\infty} \int_{\mathcal{S}} f_n(s)ds = \int_{\mathcal{S}} \lim_{n\to\infty} f_n(s)ds  
+\end{equation}  
+  
+因此式(6)的左边  
+\begin{align}  
+&\int_{\mathcal{S}} \lim_{N\to\infty} \frac{1}{N} \sum_{t=0}^{N} P(s|\rho, \pi, t)\left(\int_{\mathcal{S}} P_\pi(s'|s)L(s')ds' - L(s)\right)ds \nonumber \\  
+&= \lim_{N\to\infty} \frac{1}{N}\left(\sum_{t=1}^{N+1} \mathbb{E}_{P(s|\rho,\pi,t)}L(s) - \sum_{t=0}^{N} \mathbb{E}_{P(s|\rho,\pi,t)}L(s)\right) \nonumber \\  
+&= \lim_{N\to\infty} \frac{1}{N}\left(\mathbb{E}_{P(s|\rho,\pi,N+1)}L(s) - \mathbb{E}_{\rho(s)}L(s)\right)  
+\end{align}  
+  
+因此，综合以上关系，式(6)推出  
+\begin{equation}  
+\lim_{N\to\infty} \frac{1}{N}\left(\mathbb{E}_{P(s|\rho,\pi,N+1)}L(s) - \mathbb{E}_{\rho(s)}L(s)\right) \leq -\alpha_3 \lim_{t\to\infty} \mathbb{E}_{P(s|\rho,\pi,t)}c_\pi(s)  
+\end{equation}  
+  
+由于$\mathbb{E}_{\rho(s)}L(s)$是有限值且$L$是正定的，因此  
+\begin{equation}  
+\lim_{t\to\infty} \mathbb{E}_{P(s|\rho,\pi,t)}c_\pi(s) \leq \lim_{N\to\infty} \frac{1}{N}\left(\frac{1}{\alpha_3}\mathbb{E}_{\rho(s)}L(s)\right) = 0  
+\end{equation}  
+  
+假设存在状态$s_0 \in \{s_0|c_\pi(s_0) \leq b\}$和正常数$d$使得$\lim_{t\to\infty} \mathbb{E}_{P(s|s_0,\pi,t)}c_\pi(s) = d$，或$\lim_{t\to\infty} \mathbb{E}_{P(s|s_0,\pi,t)}c_\pi(s) = \infty$。由于对于$\{s_0|c_\pi(s_0) \leq b\}$中的所有初始状态有$\rho(s_0) > 0$（假设1），因此$\lim_{t\to\infty} \mathbb{E}_{s_t\sim P(\cdot|\pi,\rho)}c_\pi(s_t) > 0$，这与式(12)矛盾。因此$\forall s_0 \in \{s_0|c_\pi(s_0) \leq b\}$，$\lim_{t\to\infty} \mathbb{E}_{P(s|s_0,\pi,t)}c_\pi(s) = 0$。根据定义1，系统是均值代价稳定的。$\blacksquare$  
+  
+式(3)指导了李雅普诺夫函数的选择和构造，其细节将在第四节中详述。式(4)称为能量递减条件（Energy Decreasing Condition），是确定稳定性的主要准则。  
+  
+\textbf{注1：} 本注释讨论与先前关于随机系统稳定性结果的联系。应该注意到，马尔可夫链的稳定性条件已在文献\cite{trans_ref21,trans_ref32}中报道，但如果$\mathcal{S}$是连续的，其验证需要在状态空间上验证无穷多个不等式。相反，我们的方法仅验证与采样分布$\mu$相关的一个不等式(4)，这进一步支持了基于数据的稳定性分析和策略学习。  
+  
+\section{算法}  
+  
+在本节中，我们提出一种演员-评论家强化学习算法来学习随机系统的稳定性保证策略。首先，我们介绍李雅普诺夫评价函数$L_c$并展示如何构造它。然后，基于最大熵演员-评论家（Maximum Entropy Actor-Critic）框架，我们在策略梯度公式中使用李雅普诺夫评价函数。  
+  
+\subsection{李雅普诺夫评价函数}  
+  
+在我们的框架中，李雅普诺夫评价函数$L_c$在稳定性分析和演员（Actor）的学习中都起着重要作用。为了实现演员-评论家学习，李雅普诺夫评价函数被设计为依赖于$s$和$a$，并满足$L(s) = \mathbb{E}_{a\sim\pi}L_c(s, a)$与李雅普诺夫函数$L(s)$的关系，使其可用于判断式(4)的值。鉴于上述要求，$L_c$应该是状态和动作的非负函数，$L_c : \mathcal{S} \times \mathcal{A} \to \mathbb{R}_+$。在本文中，我们使用以下参数化技术构造李雅普诺夫评价函数：  
+\begin{equation}  
+L_c(s, a) = f_\phi(s, a)^T f_\phi(s, a)  
+\end{equation}  
+其中$f_\phi$是参数为$\phi$的全连接神经网络（Fully Connected Neural Network）的输出向量。这种参数化确保了$L_c(s, a)$的正定性，这是必要的，因为根据式(3)$L(s)$是正定的，而$L(s)$是$L_c(s, a)$关于动作分布的期望。  
+  
+理论上，某些函数，如状态的范数和值函数（Value Function），自然满足作为李雅普诺夫函数的基本要求(3)。这些函数被称为李雅普诺夫候选函数（Lyapunov Candidates）。然而，李雅普诺夫候选函数是没有任何参数化的概念函数，因此它们关于控制器的梯度是难以计算的，不能直接应用于演员-评论家学习过程。在所提出的框架中，李雅普诺夫候选函数在$L_c$的训练过程中充当监督信号。在训练过程中，$L_c$被更新以最小化以下目标函数：  
+\begin{equation}  
+J(L_c) = \mathbb{E}_{\mathcal{D}}\left[\frac{1}{2}(L_c(s, a) - L_{\text{target}}(s, a))^2\right]  
+\end{equation}  
+其中$L_{\text{target}}$是与所选李雅普诺夫候选函数相关的近似目标，$L(s) = \mathbb{E}_{a\sim\pi}L_{\text{target}}(s, a)$，$\mathcal{D}$是收集的转移对集合。在文献\cite{trans_ref15}和\cite{trans_ref20}中，值函数已被证明是有效的李雅普诺夫候选函数，其近似目标为  
+\begin{equation}  
+L_{\text{target}}(s, a) = c + \max_{a'} \gamma L'_c(s', a')  
+\end{equation}  
+其中$L'_c$是由$\phi'$参数化的目标网络（Target Network），这是演员-评论家方法中常用的技术\cite{trans_ref19,trans_ref33}。$L'_c$与$L_c$具有相同的结构，但参数$\phi'$通过$L_c$权重的指数移动平均更新，由超参数$\tau \in \mathbb{R}_{(0,1)}$控制，$\phi'_{k+1} \leftarrow \tau\phi_k + (1 - \tau)\phi'_k$。  
+  
+除了值函数，有限时间域上的代价之和也可以作为李雅普诺夫候选函数，这在模型预测控制（Model Predictive Control, MPC）文献\cite{trans_ref10,trans_ref34}中用于稳定性分析。在这种情况下，  
+\begin{equation}  
+L_{\text{target}}(s, a) = \sum_{t}^{t+N} \mathbb{E}c_t  
+\end{equation}  
+这里，时间域$N$是一个需要调整的超参数，其影响将在第五节的实验中展示。  
+李雅普诺夫候选函数的选择在策略学习中起着重要作用。值函数评估无限时间域，因此通常提供更好的性能，但由于显著的方差和偏差\cite{trans_ref35}，难以近似。另一方面，有限时域代价之和为学习李雅普诺夫函数提供了明确的目标，从而固有地减少了偏差并增强了学习过程。然而，由于模型未知，基于当前状态和动作预测未来代价不可避免地引入方差，随着预测时域的延长而增长。原则上，对于具有简单动力学的任务，代价之和选择增强了学习的收敛性和训练策略的鲁棒性，而对于复杂系统，值函数的选择通常产生更好的性能。在本文中，我们同时使用值函数和代价之和作为李雅普诺夫候选函数。在第五节中，我们将展示这些不同选择对训练策略性能和鲁棒性的影响。  
+\subsection{李雅普诺夫演员-评论家算法}  
+在本小节中，我们将重点介绍如何在一种称为李雅普诺夫演员-评论家（Lyapunov Actor-Critic, LAC）的新型演员-评论家框架中学习控制器，以满足不等式(4)。策略学习问题被概括为以下约束优化问题：  
+\begin{equation}  
+\text{find } \pi_\theta  
+\end{equation}  
+\begin{equation}  
+\text{s.t. } \mathbb{E}_{\mathcal{D}}(L_c(s', f_\theta(\epsilon, s')) - L_c(s, a) + \alpha_3 c) \leq 0  
+\end{equation}  
+\begin{equation}  
+-\mathbb{E}_{\mathcal{D}} \log(\pi(a|s)) \geq \mathcal{H}_t  
+\end{equation}  
+其中随机策略$\pi_\theta$由依赖于$s$和高斯噪声$\epsilon$的深度神经网络$f_\theta$参数化。约束(18)是参数化的不等式(4)，可以通过采样进行评估。可能有人好奇为什么在式(20)的第二项中，只有一个李雅普诺夫评价函数显式依赖于随机策略，而另一个依赖于动作的采样。首先，注意这个估计量也是式(4)的无偏估计，尽管与用$f_\theta(s)$替换$a$相比，方差可能增加。从更实际的角度来看，让第二个李雅普诺夫评价函数显式依赖于$\theta$将在策略梯度中引入一个更新$\theta$以增加$L(s)$值的项，这与我们的镇定目标相矛盾。式(19)是从最大熵强化学习（Maximum Entropy RL）框架借来的最小熵约束，以改善动作空间的探索\cite{trans_ref33}，$\mathcal{H}_t$是期望的界。求解上述约束优化问题等价于最小化以下目标函数：  
+\begin{equation}  
+J(\theta) = \mathbb{E}_{(s,a,s',c)\sim\mathcal{D}}[\beta(\log(\pi_\theta(f_\theta(\epsilon, s)|s)) + \mathcal{H}_t) + \lambda(L_c(s', f_\theta(\epsilon, s')) - L_c(s, a) + \alpha_3 c)]  
+\end{equation}  
+其中$\beta$和$\lambda$是控制约束(18)和(19)相对重要性的拉格朗日乘子（Lagrange Multipliers）。  
+  
+在演员-评论家框架中，策略网络的参数通过式(20)的随机梯度下降（Stochastic Gradient Descent）更新，近似为  
+\begin{equation}  
+\nabla_\theta J(\theta) = \beta\nabla_\theta \log(\pi_\theta(a|s)) + \beta\nabla_a \log(\pi_\theta(a|s))\nabla_\theta f_\theta(\epsilon, s) + \lambda\nabla_{a'}L_c(s', a')\nabla_\theta f_\theta(\epsilon, s')  
+\end{equation}  
+  
+拉格朗日乘子$\beta$和$\lambda$的值分别通过梯度上升调整以最大化以下目标，同时被裁剪为正值：  
+\begin{equation}  
+J(\beta) = \beta\mathbb{E}_{\mathcal{D}}[\log \pi_\theta(a|s) + \mathcal{H}_t]  
+\end{equation}  
+\begin{equation}  
+J(\lambda) = \lambda\mathbb{E}_{\mathcal{D}}[L_c(s', f_\theta(s', \epsilon)) - L_c(s, a) + \alpha_3 c]  
+\end{equation}  
+  
+在训练过程中，拉格朗日乘子通过以下方式更新：  
+\begin{equation}  
+\lambda \leftarrow \max(0, \lambda + \delta\nabla_\lambda J(\lambda))  
+\end{equation}  
+\begin{equation}  
+\beta \leftarrow \max(0, \beta + \delta\nabla_\beta J(\beta))  
+\end{equation}  
+其中$\delta$是学习率。所提出算法的伪代码如算法1所示。  
+  
+\begin{algorithm}  
+\caption{基于李雅普诺夫的演员-评论家算法（LAC）}  
+\begin{algorithmic}[1]  
+\REQUIRE 最大回合长度$N$和最大更新步数$M$  
+\REPEAT  
+\STATE 按$\rho$采样$s_0$  
+\FOR{$t = 1$ to $N$}  
+\STATE 从$\pi_\theta(a|s)$采样$a$并向前执行  
+\STATE 观察$s'$、$c$并将$(s, a, c, s')$存储在$\mathcal{D}$中  
+\ENDFOR  
+\FOR{$i = 1$ to $M$}  
+\STATE 从$\mathcal{D}$采样小批量转移并使用式(14)、(21)更新$L_c$、$\pi$、拉格朗日乘子  
+\ENDFOR  
+\UNTIL{式(18)满足}  
+\end{algorithmic}  
+\end{algorithm}  
+  
+\section{实验}  
+  
+在本节中，我们通过五个模拟机器人控制问题来展示所提方法的通用适用性。首先，展示了控制和强化学习文献中经典的倒立摆平衡控制问题\cite{trans_ref36}。然后，我们考虑更复杂的三维机器人高维连续控制问题，如使用MuJoCo物理引擎\cite{trans_ref37}的HalfCheetah和FetchReach，多关节游泳机器人（Swimmer）\cite{trans_ref38}，以及由PyBullet平台\cite{trans_ref39}模拟的完整四足机器人（Minitaur）。最后，我们将方法扩展到细胞内自主系统的控制，即分子合成生物学基因调控网络。具体而言，我们考虑两个基因调控网络的参考跟踪问题\cite{trans_ref40}。  
+  
+所提方法针对以下几个方面进行评估：  
+\begin{itemize}  
+    \item \textbf{收敛性（Convergence）：} 所提训练算法是否能在随机参数初始化下收敛，以及稳定性条件(4)是否对学习的策略成立；  
+    \item \textbf{性能（Performance）：} 任务目标是否能够实现或累积代价是否能够最小化；  
+    \item \textbf{稳定性（Stability）：} 如果式(4)成立，闭环系统是否确实稳定并生成稳定的状态轨迹；  
+    \item \textbf{鲁棒性（Robustness）：} 训练的策略在面对训练期间未见的不确定性（如参数变化和外部扰动）时表现如何；  
+    \item \textbf{泛化性（Generalization）：} 训练的策略是否能够泛化以跟踪与训练期间不同的参考信号。  
+\end{itemize}  
+  
+我们将方法与软演员-评论家（Soft Actor-Critic, SAC）\cite{trans_ref33}进行比较，SAC是最先进的演员-评论家算法之一，在连续控制基准测试中优于一系列强化学习方法如深度确定性策略梯度（Deep Deterministic Policy Gradient, DDPG）\cite{trans_ref19}、近端策略优化（Proximal Policy Optimization, PPO）\cite{trans_ref42}。安全近端策略优化（Safe Proximal Policy Optimization, SPPO）\cite{trans_ref16}的变体——一种基于李雅普诺夫的方法——也被纳入比较。原始SPPO是为处理约束马尔可夫决策过程开发的，其中存在安全约束。在我们的实验中，我们修改它以在马尔可夫决策过程任务上应用李雅普诺夫约束，看它是否能实现与LAC相同的稳定性保证。在倒立摆中，我们还与线性二次调节器（Linear Quadratic Regulator, LQR）进行比较，LQR是一种经典的基于模型的镇定最优控制方法。对于两种算法，超参数都被调整以达到最佳性能。  
+  
+\subsection{性能}  
+  
+在每个任务中，LAC、SAC和SPPO都以随机初始化进行10次训练，训练过程中的平均总代价及其方差如图5.1所示。在示例(a)-(c)和(e)中，SAC和LAC在收敛时的总代价和收敛速度方面表现相当，而SPPO可以在倒立摆、FetchReach和游泳机器人中收敛。在基因调控网络和复杂基因调控网络（CompGRN）中，SAC并不总能找到能够完成控制目标的策略，导致平均性能较差。在Minitaur示例中，SAC和SPPO只能收敛到次优解。相反，无论随机初始化如何，LAC都能稳定地执行。如图5.1所示，LAC在所有实验中都能稳定收敛。  
+  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{tran1.png}
+    \caption*{图5.1 累积控制性能比较。Y轴表示单个回合的总代价，X轴表示总时间步数（以千为单位）。阴影区域表示10个随机种子下的1倍标准差置信区间。在所有训练试验中，LAC均能收敛到稳定解，且与SAC和SPPO相比具有相当或更优的性能。}
+\end{figure}
+
+\subsection{稳定性评估}  
+  
+在这一部分，通过展示使用训练策略的闭环系统动态，进一步比较具有稳定性保证的方法（LAC）和没有这种保证的方法（SAC）。具有稳定性保证策略的一个显著特征是它能够强制并保持状态或跟踪误差为零。这可以通过闭环系统的状态轨迹直观地展示。  
+  
+我们在基因调控网络和复杂基因调控网络中评估了训练的策略，结果如图5.2所示。在我们的实验中，我们发现LAC智能体能够很好地稳定系统。所有状态轨迹最终都收敛到参考信号。相反，没有稳定性保证时，状态轨迹要么发散，要么在参考轨迹周围持续振荡。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{tran2.png}
+    \caption*{图5.2 在基因调控网络（GRN）和复杂基因调控网络（CompGRN）中，LAC和SAC训练策略下的状态轨迹随时间变化情况。在每个实验中，策略在20个随机初始状态下进行测试，所有结果轨迹均显示于图中。X轴表示时间，Y轴表示目标蛋白（蛋白质1）的浓度。}
+\end{figure}
+
+\subsection{鲁棒性和泛化性的实证评估}  
+  
+众所周知，过度参数化的策略容易对特定的训练环境过拟合（Overfitting）。泛化能力是强化学习智能体在不确定的真实世界环境中成功实施的关键。在这一部分，我们首先评估策略在存在参数不确定性和过程噪声情况下的鲁棒性。然后，我们测试控制器对外部扰动的鲁棒性。最后，我们通过设置不同的参考信号来评估策略是否具有泛化能力。为了公平比较，我们删除了SAC中未收敛的策略，只评估训练期间表现良好的策略。  
+  
+\subsubsection{对动态不确定性的鲁棒性}  
+  
+在这一部分，在推理过程中，我们改变系统参数并在模型/模拟器中引入过程噪声以评估算法的鲁棒性。在倒立摆中，我们改变杆的长度$l$。在基因调控网络中，我们改变启动子强度$a_i$和解离率$K_i$。由于基因表达的随机性质，我们还向基因调控网络的动态引入范围为$[-\delta, \delta]$的均匀分布噪声（我们用$\delta$表示噪声水平）。LAC和SAC智能体在变化环境中的闭环系统状态轨迹如图5.3所示。  
+  
+如图5.3(a)、(c)所示，LAC训练的策略对动态不确定性非常鲁棒，在每种情况下都实现了高跟踪精度。另一方面，虽然SAC在原始环境中表现良好，但它在所有变化的环境中都失败了。  
+  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{tran3.png}
+    \caption*{图5.3 LAC和SAC智能体在存在动态不确定性情况下的表现。实线表示平均轨迹，阴影区域表示1倍标准差置信区间。在图(a)和(b)中，杆的长度在推理过程中发生变化。在图(c)和(d)中，选取三个参数来反映基因表达中的不确定性。X轴表示时间，Y轴在图(a)、(b)中表示杆的角度，在图(c)、(d)中表示目标蛋白的浓度。虚线表示参考信号。橙色线表示原始环境中的动态。对于每条曲线，仅标注的参数与原始设置不同。}
+\end{figure}
+
+\subsubsection{对扰动的鲁棒性}  
+  
+稳定系统的一个固有特性是能够从扰动（如外力和风）中恢复。为了展示这一点，我们在每个环境中引入不同幅度的周期性外部扰动，并观察LAC和SAC训练策略之间的性能差异。我们还包括LQR作为基于模型的基线。在倒立摆中，当受到外力干扰时，智能体可能会倾倒，提前结束回合。因此，在这个任务中，我们通过死亡率（即被扰动后倾倒的概率）来衡量控制器的鲁棒性。对于回合长度总是相同的其他任务，我们通过累积代价的变化来衡量控制器的鲁棒性。在每种扰动幅度下，策略测试100次，性能如图5.4所示。  
+  
+如图5.4所示，LAC训练的控制器在倒立摆和基因调控网络中大大优于SAC和LQR（更低的死亡率和累积代价）。在HalfCheetah中，SAC和LAC对小的外部扰动都很鲁棒，而LAC对较大的扰动更可靠。在FetchReach中，SAC和LAC在所有外部扰动下都表现可靠。SAC和LAC之间的差异在基因调控网络、游泳机器人和Minitaur中变得明显，这些动态更容易受到外部扰动的影响。在所有实验中，SPPO智能体几乎无法承受任何外部扰动。  
+  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{tran4.png}
+    \caption*{图5.4 LAC、SAC、SPPO和LQR在不同幅度持续扰动下的性能表现。X轴表示施加扰动的幅度。Y轴在倒立摆任务(a)中表示死亡率，在其他示例(b)-(d)中表示累积代价。所有训练策略在每种设置下均进行100次试验评估。}
+\end{figure}
+
+\subsubsection{对不同跟踪参考信号的泛化}  
+  
+在这一部分，我们在基因调控网络中引入了训练期间未见的四种不同参考信号：周期为150和400的正弦波，以及常数参考值8和16。我们还展示了用于训练的原始参考信号作为基准。所有训练的策略对每个参考信号测试10次。  
+  
+如图5.5所示，LAC训练的策略能够很好地泛化以跟踪之前未见的参考信号，方差较低，无论它们是否与训练中使用的参考信号具有相同的数学形式。另一方面，虽然SAC在移除未收敛的训练试验后能够很好地跟踪原始参考信号，但它仍然无法跟踪某些参考信号并且比LAC具有更大的方差。  
+  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{tran5.png}
+    \caption*{图5.5 LAC和SAC训练策略在跟踪不同参考信号时的状态轨迹。实线表示平均轨迹，阴影区域表示1倍标准差置信区间。X轴表示时间，Y轴表示待控制蛋白质的浓度。不同颜色的虚线表示不同的参考信号：周期为150的正弦波（棕色）；周期为200的正弦波（天蓝色）；周期为400的正弦波（蓝色）；常数参考值8（红色）；常数参考值16（绿色）。}
+\end{figure}
+
+\subsection{不同李雅普诺夫候选函数的影响}  
+  
+作为一个独立的兴趣点，我们在这一部分评估选择不同李雅普诺夫候选函数的影响。首先，我们采用不同时间域$N \in \{5, 10, 15, 20, \infty\}$的候选函数在倒立摆示例中训练策略，并比较它们在累积代价和鲁棒性方面的性能。这里，$N = \infty$意味着使用值函数作为李雅普诺夫候选函数。两种李雅普诺夫评价函数都按式(13)参数化。为了评估鲁棒性，我们在第100个时刻施加脉冲力$F$并观察训练策略的死亡率。结果如图5.6所示。  
+  
+如图5.6所示，两种李雅普诺夫候选函数的选择都能快速收敛并在收敛时达到相当的累积代价。然而，在鲁棒性方面，$N$的选择起着重要作用。如图5.6(b)所示，控制器的鲁棒性随着时间域$N$的增加而降低。此外，有趣的是，当面对瞬时脉冲扰动时，LQR比SAC更鲁棒。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{tran6.png}
+    \caption*{图5.6 不同李雅普诺夫候选函数的影响。在图(a)中，Y轴表示训练过程中的累积代价，X轴表示总时间步数（以千为单位）。图(b)显示了在80至150牛顿范围内施加瞬时脉冲力F时策略的死亡率。}
+\end{figure}
+
+\section{结论与讨论}  
+  
+在本文中，我们提出了一种基于数据的方法，利用控制理论中经典的李雅普诺夫方法分析由马尔可夫决策过程建模的离散时间非线性随机系统的稳定性。通过将稳定性条件作为评价函数，提出了一种演员-评论家算法来学习控制器/策略，以确保镇定和跟踪任务中的闭环稳定性。我们在各种示例中评估了所提方法，表明我们的方法不仅与最先进的强化学习算法相比具有相当或更优的性能，而且在对模型参数变化和外部扰动等不确定性的鲁棒性方面表现出色。对于未来的工作，将该方法扩展到考虑状态和动作约束的约束马尔可夫决策过程可能是有趣的。此外，量化稳定性带来的鲁棒性也将被研究。  
+% \begin{center}
+%     \includepdf[
+%         pages=1-3,
+%         scale=0.75,
+%         pagecommand={\pagestyle{fancy}},
+%         frame, % remove this line if you don't want outer fram of pdf
+%     ]{zju.pdf}
+% \end{center}
+
+% \newpage
+% \begin{center}
+%     \includegraphics[width=0.5\paperwidth]{logo/zjuchar.pdf}
+%     % \caption{阿里巴巴西溪园区环境图5.1}
+% \end{center}
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.5\paperwidth]{logo/zjuchar.pdf}
+%     \caption{阿里巴巴西溪园区环境图5.1}
+% \end{figure}
+
+% 参考~\cite{zjuthesisrules, zjuthesis}
+
+
+\newpage
+\begingroup
+    \linespreadsingle{}
+    \printbibliography[title={外文翻译参考文献}]
+\endgroup

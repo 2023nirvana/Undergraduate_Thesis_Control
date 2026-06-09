@@ -1,0 +1,1517 @@
+% \section{项目的主要内容和技术路线}  
+  
+% \subsection{主要研究内容}  
+  
+% \subsubsection{面向IoUT的多AUV协同数据采集系统建模}  
+  
+% 智能水下物联网（Internet of Underwater Things, IoUT）作为海洋信息化的核心基础设施，其数据采集效率直接决定了海洋观测、资源勘探、环境监测等应用的服务质量。在典型的IoUT架构中，大量水下传感器设备分布于广阔的海域，持续采集温度、盐度、洋流、生物信息等多维海洋数据。然而，受限于水声通信的高衰减、低带宽特性，这些设备难以直接将数据实时传输至远端数据中心。因此，部署具有高机动性的自主水下航行器（AUV）集群作为移动数据收集节点，成为提升IoUT数据吞吐量的关键技术路径。  
+  
+% 本节将从系统架构、环境建模、运动与能耗模型、通信信道模型四个维度，构建完整的多AUV协同数据采集系统数学模型。  
+  
+% \paragraph{（1）多AUV辅助数据采集系统架构}  
+  
+% 考虑一个由$N$个IoUT水下设备和$M$个AUV组成的协同数据采集系统。IoUT设备集合记为$\mathcal{N} = \{1, 2, \ldots, N\}$，这些设备固定部署于海底或近海底区域，其三维位置坐标表示为$\mathbf{p}_n = (x_n, y_n, z_n)$，其中$n \in \mathcal{N}$。每个IoUT设备配备有限容量的数据缓冲区，用于临时存储采集到的海洋观测数据，等待AUV到达后进行上传。  
+  
+% 设备$n$的数据缓冲区容量为$B_n^{\max}$（单位：bits），其数据生成过程服从泊松过程，数据生成速率为$\lambda_n$（单位：bits/s）。在离散时间模型下，将系统运行时间划分为等长的时隙（time slot），每个时隙的持续时间为$\Delta t$。设$t$时刻设备$n$的缓冲区数据存储量为$B_n(t)$，则其动态演化方程可表示为：  
+% \begin{equation}  
+% B_n(t+1) = \min\left\{B_n(t) + \lambda_n \Delta t - D_n(t), \ B_n^{\max}\right\}  
+% \label{eq:2-1}  
+% \end{equation}  
+% 其中，$D_n(t)$表示在时隙$t$内设备$n$成功上传至AUV的数据量。当缓冲区数据量$B_n(t)$达到最大容量$B_n^{\max}$时，新产生的数据将因溢出而丢失，这种数据溢出现象会严重影响海洋观测任务的完整性和时效性。  
+  
+% 为了刻画不同设备的数据采集紧迫程度，引入数据上传紧迫度（Data Upload Urgency, DUU）指标。该指标综合考虑缓冲区占用率和等待时间两个因素，定义为：  
+% \begin{equation}  
+% U_n(t) = \alpha \cdot \frac{B_n(t)}{B_n^{\max}} + (1-\alpha) \cdot \frac{W_n(t)}{W^{\max}}  
+% \label{eq:2-2}  
+% \end{equation}  
+% 其中，$W_n(t)$表示设备$n$自上次被AUV访问以来的等待时隙数，$W^{\max}$为预设的最大容忍等待时间，$\alpha \in [0,1]$为权重系数，用于平衡缓冲区状态与等待时间的相对重要性。DUU指标值越高，表明该设备的数据上传需求越紧迫，应当被AUV优先访问。  
+  
+% AUV集群记为$\mathcal{M} = \{1, 2, \ldots, M\}$，每个AUV $m$在$t$时刻的三维位置和速度分别表示为$\mathbf{q}_m(t) = (x_m(t), y_m(t), z_m(t))$和$\mathbf{v}_m(t) = (v_m^x(t), v_m^y(t), v_m^z(t))$。AUV携带有限的能量储备$E_m^{\max}$，需要在能量耗尽前完成数据采集任务并返回水面基站。系统采用时分多址（TDMA）协议进行AUV与IoUT设备之间的通信调度，以避免多AUV同时访问同一设备时产生的信道冲突。  
+  
+% 在任务执行过程中，AUV集群通过水声通信网络与水面控制中心保持连接。水面控制中心配备有水平声学多普勒流速剖面仪（Horizontal Acoustic Doppler Current Profiler, HADCP），能够实时测量并广播海域内的洋流场信息，为AUV的路径规划和运动控制提供环境感知支持。  
+  
+% \paragraph{（2）海洋湍流环境建模}  
+  
+% 海洋环境的动态性和复杂性是影响多AUV协同控制稳定性的关键外部因素。与地面或空中环境不同，水下环境中存在显著的洋流、湍流、内波等流体动力学现象，这些因素会对AUV的运动轨迹和能量消耗产生直接影响。因此，建立准确的海洋动态环境模型是实现稳定协同控制的重要前提。  
+  
+% 海洋中的流场可分解为大尺度的稳定洋流和小尺度的湍流涡旋两个分量。稳定洋流通常由温盐环流、风生流等因素驱动，在研究区域内可近似为时空均匀的背景流场，记为$\mathbf{v}_c = (v_c^x, v_c^y, v_c^z)$。湍流涡旋则是海洋中普遍存在的中小尺度流动结构，其形成机制与Navier-Stokes方程描述的流体不稳定性密切相关。  
+  
+% 对于不可压缩流体，Navier-Stokes方程可表示为：  
+% \begin{equation}  
+% \frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u} \cdot \nabla)\mathbf{u} = -\frac{1}{\rho}\nabla p + \nu \nabla^2 \mathbf{u} + \mathbf{f}  
+% \label{eq:2-3}  
+% \end{equation}  
+% 其中，$\mathbf{u}$为流体速度场，$\rho$为流体密度，$p$为压力场，$\nu$为运动粘度系数，$\mathbf{f}$为外部体积力。该方程的非线性对流项$(\mathbf{u} \cdot \nabla)\mathbf{u}$是产生湍流涡旋的根本原因。在高雷诺数条件下，流场中会自发形成各种尺度的涡旋结构，并通过能量级联机制相互作用。  
+  
+% 为了在保持物理合理性的同时降低计算复杂度，本研究采用Lamb涡旋模型对海洋湍流场进行参数化描述。Lamb涡旋是一种经典的二维涡旋解析解，能够有效刻画海洋中孤立涡旋的基本特征。假设在研究海域内存在$K$个相互独立的涡旋结构，第$k$个涡旋的中心位置为$\mathbf{c}_k = (c_k^x, c_k^y)$，则该涡旋在任意点$(x, y)$处诱导的切向速度为：  
+% \begin{equation}  
+% v_\theta^{(k)}(r_k) = \frac{\Gamma_k}{2\pi r_k}\left(1 - e^{-r_k^2/\delta_k^2}\right)  
+% \label{eq:2-4}  
+% \end{equation}  
+% 其中，$r_k = \sqrt{(x-c_k^x)^2 + (y-c_k^y)^2}$为该点到涡旋中心的距离，$\Gamma_k$为涡旋环量（表征涡旋强度），$\delta_k$为涡旋核心半径（表征涡旋空间尺度）。环量$\Gamma_k$的正负决定了涡旋的旋转方向：正值表示逆时针旋转，负值表示顺时针旋转。  
+  
+% 将切向速度分解为笛卡尔坐标系下的速度分量，可得第$k$个涡旋在点$(x, y)$处诱导的流速为：  
+% \begin{equation}  
+% \begin{cases}  
+% v_x^{(k)}(x, y) = -v_\theta^{(k)}(r_k) \cdot \dfrac{y - c_k^y}{r_k} \\[10pt]  
+% v_y^{(k)}(x, y) = v_\theta^{(k)}(r_k) \cdot \dfrac{x - c_k^x}{r_k}  
+% \end{cases}  
+% \label{eq:2-5}  
+% \end{equation}  
+  
+% 根据势流叠加原理，多个涡旋的联合作用可通过线性叠加获得。因此，任意位置$(x, y)$处的总湍流速度场为：  
+% \begin{equation}  
+% \mathbf{v}_{\text{turb}}(x, y) = \sum_{k=1}^{K} \left(v_x^{(k)}(x, y), \ v_y^{(k)}(x, y)\right)  
+% \label{eq:2-6}  
+% \end{equation}  
+  
+% 结合背景洋流，AUV在位置$\mathbf{q} = (x, y, z)$处所受的总环境流速为：  
+% \begin{equation}  
+% \mathbf{v}_{\text{env}}(\mathbf{q}) = \mathbf{v}_c + \mathbf{v}_{\text{turb}}(x, y)  
+% \label{eq:2-7}  
+% \end{equation}  
+  
+% 需要指出的是，Lamb涡旋模型假设涡旋结构在垂直方向上均匀分布，这一简化在浅海和中深度海域具有较好的适用性。对于深海环境中的三维涡旋结构，可通过引入深度衰减因子进行扩展。此外，涡旋的中心位置$\mathbf{c}_k$也可能随时间缓慢漂移，在长时间尺度的任务中需要考虑涡旋的平流效应。  
+  
+% \paragraph{（3）AUV运动学与能耗模型}  
+  
+% AUV的运动特性和能量消耗规律是协同控制算法设计的核心约束。本研究采用三自由度运动模型描述AUV在三维空间中的运动行为，该模型在保留主要动力学特征的同时，避免了六自由度模型的过度复杂性。  
+  
+% 在地球固定参考坐标系下，AUV $m$的运动学方程可表示为：  
+% \begin{equation}  
+% \dot{\mathbf{q}}_m(t) = \mathbf{v}_m^{\text{rel}}(t) + \mathbf{v}_{\text{env}}(\mathbf{q}_m(t))  
+% \label{eq:2-8}  
+% \end{equation}  
+% 其中，$\dot{\mathbf{q}}_m(t)$为AUV相对于地面的绝对速度，$\mathbf{v}_m^{\text{rel}}(t)$为AUV相对于周围水体的相对速度（即AUV的自航速度），$\mathbf{v}_{\text{env}}(\mathbf{q}_m(t))$为AUV所在位置的环境流速。这一关系表明，AUV的实际运动轨迹是自主推进与环境流场共同作用的结果。  
+  
+% 在离散时间模型下，采用一阶欧拉法对运动学方程进行离散化：  
+% \begin{equation}  
+% \mathbf{q}_m(t+1) = \mathbf{q}_m(t) + \left(\mathbf{v}_m^{\text{rel}}(t) + \mathbf{v}_{\text{env}}(\mathbf{q}_m(t))\right) \cdot \Delta t  
+% \label{eq:2-9}  
+% \end{equation}  
+  
+% AUV的相对速度受到物理约束的限制。设AUV的最大自航速度为$v^{\max}$，则有：  
+% \begin{equation}  
+% \|\mathbf{v}_m^{\text{rel}}(t)\| \leq v^{\max}  
+% \label{eq:2-10}  
+% \end{equation}  
+  
+% AUV的能量消耗主要由两部分组成：航行能耗和悬停能耗。航行能耗是AUV克服水动力阻力所消耗的能量，与自航速度密切相关；悬停能耗是AUV在原地保持位置和姿态稳定所消耗的能量，主要用于抵消浮力-重力差异和环境扰动。  
+  
+% 基于计算流体力学（CFD）理论，AUV在水中运动时受到的阻力可分为摩擦阻力和压差阻力两部分。对于流线型AUV外形，总阻力可近似表示为：  
+% \begin{equation}  
+% F_{\text{drag}} = \frac{1}{2} \rho_w C_D A_f \|\mathbf{v}_m^{\text{rel}}\|^2  
+% \label{eq:2-11}  
+% \end{equation}  
+% 其中，$\rho_w$为海水密度（约1025 kg/m³），$C_D$为阻力系数（取决于AUV外形和雷诺数），$A_f$为AUV的正面投影面积。阻力系数$C_D$可进一步分解为：  
+% \begin{equation}  
+% C_D = C_f + C_p  
+% \label{eq:2-12}  
+% \end{equation}  
+% 其中，$C_f$为摩擦阻力系数，可由Blasius公式或Schoenherr公式估算；$C_p$为压差阻力系数，与AUV的几何形状相关。  
+  
+% AUV克服阻力所需的推进功率为：  
+% \begin{equation}  
+% P_{\text{prop}} = F_{\text{drag}} \cdot \|\mathbf{v}_m^{\text{rel}}\| = \frac{1}{2} \rho_w C_D A_f \|\mathbf{v}_m^{\text{rel}}\|^3  
+% \label{eq:2-13}  
+% \end{equation}  
+  
+% 考虑推进器效率$\eta_p$（通常在0.5-0.7之间），航行过程中的实际能耗功率为：  
+% \begin{equation}  
+% P_{\text{cruise}} = \frac{P_{\text{prop}}}{\eta_p} = \frac{\rho_w C_D A_f}{2\eta_p} \|\mathbf{v}_m^{\text{rel}}\|^3  
+% \label{eq:2-14}  
+% \end{equation}  
+  
+% 从公式\eqref{eq:2-14}可以看出，航行能耗与自航速度的三次方成正比。这意味着高速航行将导致能量的快速消耗，因此在任务规划中需要权衡任务完成时间与能量效率。  
+  
+% 悬停状态下，AUV需要持续运行姿态稳定系统和部分传感器设备，其能耗功率可近似为常数：  
+% \begin{equation}  
+% P_{\text{hover}} = P_0  
+% \label{eq:2-15}  
+% \end{equation}  
+% 其中，$P_0$为悬停基础功率，取决于AUV的设计参数和载荷配置。  
+  
+% 综合航行和悬停两种状态，AUV $m$在时隙$t$内的总能耗可表示为：  
+% \begin{equation}  
+% E_m(t) = \begin{cases}  
+% P_{\text{cruise}}(\|\mathbf{v}_m^{\text{rel}}(t)\|) \cdot \Delta t, & \text{航行状态} \\  
+% P_{\text{hover}} \cdot \Delta t, & \text{悬停状态}  
+% \end{cases}  
+% \label{eq:2-16}  
+% \end{equation}  
+  
+% AUV的剩余能量约束为：  
+% \begin{equation}  
+% \sum_{\tau=0}^{t} E_m(\tau) \leq E_m^{\max}, \quad \forall t, \ \forall m \in \mathcal{M}  
+% \label{eq:2-17}  
+% \end{equation}  
+  
+% \paragraph{（4）水声通信信道模型}  
+  
+% 水声通信是实现IoUT数据上传和AUV集群协调的唯一可行手段，但其传播特性与地面无线通信存在显著差异。水声信道具有带宽窄、时延大、多径效应严重、时变性强等特点，这些因素直接影响数据采集系统的吞吐量和可靠性。  
+  
+% 水声信号在传播过程中会经历扩展损耗和吸收损耗两种衰减机制。扩展损耗由声波的几何扩散引起，吸收损耗则由海水介质对声能的转化引起。结合这两种机制，水声信道的传输损耗（单位：dB）可表示为：  
+% \begin{equation}  
+% TL(d, f) = k \cdot 10\log_{10}(d) + \alpha(f) \cdot d  
+% \label{eq:2-18}  
+% \end{equation}  
+% 其中，$d$为传输距离（单位：km），$f$为信号频率（单位：kHz），$k$为扩展因子（球面扩展时$k=2$，柱面扩展时$k=1$，实际海洋环境通常取$k=1.5$），$\alpha(f)$为频率相关的吸收系数（单位：dB/km）。  
+  
+% 吸收系数$\alpha(f)$可由Thorp经验公式计算。对于频率在0.4 kHz以上的声信号，Thorp公式为：  
+% \begin{equation}  
+% \alpha(f) = \frac{0.11f^2}{1+f^2} + \frac{44f^2}{4100+f^2} + 2.75 \times 10^{-4}f^2 + 0.003  
+% \label{eq:2-19}  
+% \end{equation}  
+  
+% 从公式\eqref{eq:2-19}可以看出，吸收系数随频率增加而急剧上升，这限制了水声通信只能使用较低的载波频率（通常在10-50 kHz范围），进而导致可用带宽受限。  
+  
+% 水声信道中的环境噪声由多种来源组成，主要包括湍流噪声、船舶噪声、风浪噪声和热噪声四个分量。这些噪声源的功率谱密度（单位：dB re μPa/Hz）可分别建模为：  
+% \begin{equation}  
+% \begin{aligned}  
+% 10\log_{10}N_{\text{turb}}(f) &= 17 - 30\log_{10}(f) \\  
+% 10\log_{10}N_{\text{ship}}(f) &= 40 + 20(s-0.5) + 26\log_{10}(f) - 60\log_{10}(f+0.03) \\  
+% 10\log_{10}N_{\text{wind}}(f) &= 50 + 7.5\sqrt{w} + 20\log_{10}(f) - 40\log_{10}(f+0.4) \\  
+% 10\log_{10}N_{\text{therm}}(f) &= -15 + 20\log_{10}(f)  
+% \end{aligned}  
+% \label{eq:2-20}  
+% \end{equation}  
+% 其中，$s \in [0,1]$为船舶活动因子（0表示无船舶活动，1表示繁忙航道），$w$为海面风速（单位：m/s）。总环境噪声功率谱密度为：  
+% \begin{equation}  
+% N(f) = N_{\text{turb}}(f) + N_{\text{ship}}(f) + N_{\text{wind}}(f) + N_{\text{therm}}(f)  
+% \label{eq:2-21}  
+% \end{equation}  
+  
+% 基于上述信道模型，IoUT设备$n$与AUV $m$之间的信噪比（SNR）可计算为：  
+% \begin{equation}  
+% \text{SNR}_{n,m}(t) = \frac{P_t / TL(d_{n,m}(t), f_c)}{N(f_c) \cdot B_w}  
+% \label{eq:2-22}  
+% \end{equation}  
+% 其中，$P_t$为发射功率，$d_{n,m}(t) = \|\mathbf{q}_m(t) - \mathbf{p}_n\|$为设备$n$与AUV $m$之间的欧氏距离，$f_c$为载波中心频率，$B_w$为通信带宽。  
+  
+% 根据Shannon信道容量公式，设备$n$与AUV $m$之间的最大传输速率为：  
+% \begin{equation}  
+% R_{n,m}(t) = B_w \log_2\left(1 + \text{SNR}_{n,m}(t)\right)  
+% \label{eq:2-23}  
+% \end{equation}  
+  
+% 在实际系统中，只有当AUV与IoUT设备之间的距离小于通信范围$d^{\max}$时，才能建立有效的通信链路。因此，设备$n$在时隙$t$内成功上传的数据量为：  
+% \begin{equation}  
+% D_n(t) = \begin{cases}  
+% \min\{R_{n,m}(t) \cdot \Delta t, \ B_n(t)\}, & \text{若} \ d_{n,m}(t) \leq d^{\max} \\  
+% 0, & \text{否则}  
+% \end{cases}  
+% \label{eq:2-24}  
+% \end{equation}  
+  
+% 水声通信的另一个重要特性是传播时延。声波在海水中的传播速度约为1500 m/s，远低于电磁波在空气中的传播速度（约3×10⁸ m/s）。对于距离为$d$的通信链路，单向传播时延为：  
+% \begin{equation}  
+% \tau_{\text{prop}} = \frac{d}{c_s}  
+% \label{eq:2-25}  
+% \end{equation}  
+% 其中，$c_s \approx 1500$ m/s为海水中的声速。这一时延特性对多AUV协同控制中的信息同步和一致性维护提出了挑战，需要在控制算法设计中予以充分考虑。  
+  
+% 综上所述，本节建立了包含IoUT设备状态动态、海洋湍流环境、AUV运动与能耗、水声通信信道在内的完整系统模型。该模型为后续三个阶段的稳定性增强研究提供了统一的数学框架，其中海洋湍流模型将用于阶段二的环境自适应研究，通信约束模型将用于阶段三的跨层协同优化研究。  
+
+
+\section{项目的主要内容和技术路线}  
+  
+\subsection{主要研究内容}  
+本研究围绕海洋动态环境下多AUV协同控制的稳定性增强问题，构建从内部稳定性保障到外部环境自适应，最后系统协同优化三阶段递进式研究框架。在展开核心研究之前，首先建立面向智能水下物联网（IoUT）的多AUV协同数据采集系统模型，为稳定性分析与控制算法设计提供数学基础。  
+\subsubsection{面向IoUT的多AUV协同数据采集系统建模}  
+系统建模涵盖四个相互关联的子模型,包含AUV运动学模型与能耗、多AUV辅助数据采集架构、海洋湍流环境模型、水声通信信道模型四个于场景任务强相关的环境特征，确保研究框架的系统性与完整性。  
+\begin{itemize}  
+    \item （1）AUV运动学与能耗模型，描述单体AUV的机动特性与能量约束，是阶段一内部稳定性分析的数学基础；  
+    \item （2）多AUV辅助数据采集架构，刻画AUV集群与IoUT设备间的任务交互关系，支撑阶段三的任务-控制联合优化；  
+    \item （3）海洋湍流环境模型，采用参数化涡旋模型描述洋流扰动特性，为阶段二的环境自适应控制提供扰动建模框架；  
+    \item （4）水声通信信道模型，刻画水下通信的带宽、时延与衰减特性，为阶段三的通信感知协同控制提供约束条件。  
+\end{itemize}  
+\subsubsection{阶段一：Lyapunov约束下的内部稳定性增强机制}  
+深度强化学习在复杂决策问题中展现出强大的策略优化能力，但将其直接应用于AUV控制面临根本性挑战：传统强化学习算法以累积奖励最大化为唯一优化目标，缺乏对闭环系统稳定性的显式保障。这导致训练过程中策略频繁震荡，训练后的策略在状态扰动下可能产生发散行为，难以满足AUV控制对安全性与可靠性的严苛要求。  
+
+针对上述问题，本阶段研究将Lyapunov稳定性理论深度嵌入强化学习框架，从控制策略的内在结构上保障稳定性。核心思路是借鉴Actor-Critic架构，将Critic网络重新诠释为Lyapunov函数的神经网络近似，通过约束Lyapunov函数沿系统轨迹单调递减，将稳定性条件转化为策略优化的硬约束。具体而言，设计双时间尺度优化机制：快时间尺度上验证当前策略是否满足能量衰减条件，慢时间尺度上动态调整Lyapunov函数形态以适应系统动力学变化。同时引入熵正则化技术，在保持稳定性约束的前提下维持策略的充分探索能力。  
+
+该研究构成整个稳定性增强体系的基础层。只有首先解决单体AUV控制策略的内在稳定性问题，才能在此基础上扩展至多AUV协同场景，进而应对外部环境扰动与通信约束等更复杂挑战。  
+
+  
+\subsubsection{阶段二：海洋湍流扰动自适应的稳定边界扩展}  
+  
+阶段一建立的内部稳定性机制假设系统运行于相对平稳的环境条件下。然而，真实海洋环境中存在时变湍流、涡旋、内波等多尺度扰动，这些外部因素持续作用于AUV，可能将系统状态推离稳定吸引域，导致阶段一方法的稳定性保障失效。传统方法通过增大控制增益来抵抗扰动，但这种"被动稳定"策略往往以牺牲能量效率为代价，且在强扰动下仍可能失稳。  
+  
+针对上述问题，本阶段研究构建环境感知型Lyapunov函数，实现从"被动稳定"到"主动稳定"的转变。核心思路包含两个层面：其一，结合环境感知模块在线估计湍流场特性参数（如涡旋强度、尺度、位置），动态修正Lyapunov函数的吸引域范围，使稳定性边界能够自适应地响应环境变化；其二，引入屏障Lyapunov函数（Barrier Lyapunov Function, BLF）与预设性能控制（Prescribed Performance Control, PPC）技术，在保证全局稳定性的同时严格约束AUV运动边界，防止因强湍流扰动导致的编队发散或通信链路断裂。  
+  
+该研究是对阶段一的自然扩展，使稳定性保障从理想环境推广至复杂动态环境，显著增强多AUV系统在真实海洋条件下的生存能力与任务可靠性。  
+  
+\subsubsection{阶段三：跨层协同优化的智能水下物联网架构}  
+  
+阶段一与阶段二分别从内部机制和外部扰动两个维度增强了控制层面的稳定性。然而，多AUV协同数据采集是一个涉及控制、通信、任务调度多个层面的复杂系统工程。水声通信固有的低带宽、高时延特性构成了信息交互的瓶颈约束；任务层面的动态变化（如设备数据溢出风险、采集优先级调整）需要控制策略实时响应。若各层面独立优化，可能出现局部最优而全局失调的问题，例如控制层追求快速机动却超出通信覆盖范围，或任务层频繁切换目标导致控制系统震荡。  
+  
+针对上述问题，本阶段研究突破单一控制维度，构建"控制-通信-任务"深度融合的协同优化框架。核心思路是将水声通信约束（带宽限制、传播时延、信道衰减）显式纳入Lyapunov稳定性分析，设计通信感知的稳定协同策略；同时建立任务调度与运动控制的联合优化机制，基于数据上传紧迫度动态调整AUV访问路径，实现任务目标与控制稳定性的协调统一。此外，采用去中心化的多智能体强化学习架构，使各AUV能够基于局部信息自主决策，同时通过隐式协调机制保持集群整体行为的一致性与稳定性。  
+  
+该研究将稳定性保障从单体控制提升至系统层级，形成完整的智能水下物联网协同控制体系，为深远海资源勘探、海洋环境监测等应用提供稳定、高效、可靠的技术支撑。  
+\newpage
+\subsection{技术路线}  
+本研究按照"理论建模—算法设计—仿真验证"的技术主线，围绕三阶段递进式研究框架展开。总体技术路线架构如图2.1所示，具体包含以下核心环节。  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\paperwidth]{FFFFFinal.png}
+    \caption*{图2.1 技术路线架构图}
+\end{figure} 
+
+\subsubsection{总体技术路线框架}  
+  
+本研究的技术路线遵循分为四个主要技术环节：\\
+第一环节为系统建模，构建多AUV协同数据采集系统的数学描述框架。该环节建立AUV运动学与能耗模型、多AUV数据采集系统架构模型、海洋湍流环境模型以及水声通信信道模型，为后续算法设计提供状态空间、动作空间、约束条件的形式化定义。  
+第二环节为核心算法设计，对应三阶段研究内容。阶段一设计基于Lyapunov约束的Actor-Critic算法（LAC），实现单体AUV控制策略的内部稳定性保障；阶段二在LAC基础上融合屏障Lyapunov函数与预设性能控制技术，构建环境自适应的稳定边界扩展机制；阶段三将算法扩展至多智能体架构，设计通信感知的分布式协同控制策略。三个阶段的算法设计呈递进关系，后一阶段以前一阶段成果为基础进行扩展。  
+第三环节为仿真平台搭建，构建包含物理引擎、水声通信仿真、海洋环境仿真的综合验证平台。该平台支持单AUV控制验证、多AUV协同验证、湍流扰动测试等多种实验场景，为算法性能评估提供标准化测试环境。  
+第四环节为实验验证与分析，设计系统性的对比实验与消融实验，从稳定性、任务性能、能量效率、鲁棒性等多个维度评估所提方法的有效性，并与现有主流算法进行对比分析。  
+\subsubsection{面向IoUT的多AUV协同数据采集系统建模}  
+智能水下物联网（Internet of Underwater Things, IoUT）作为海洋信息化的核心基础设施，其数据采集效率直接决定了海洋观测、资源勘探、环境监测等应用的服务质量。在典型的IoUT架构中，大量水下传感器设备分布于广阔的海域，持续采集温度、盐度、洋流、生物信息等多维海洋数据。然而，受限于水声通信的高衰减、低带宽特性，这些设备难以直接将数据实时传输至远端数据中心。因此，部署具有高机动性的自主水下航行器（AUV）集群作为移动数据收集节点，成为提升IoUT数据吞吐量的关键技术路径。  
+本节将从AUV运动与能耗、系统架构、环境建模、通信信道四个维度，构建完整的多AUV协同数据采集系统数学模型。  
+\paragraph{（1）AUV运动学与能耗模型}  
+AUV的运动特性和能量消耗规律是协同控制算法设计的核心约束。本研究采用三自由度运动模型描述AUV在三维空间中的运动行为，该模型在保留主要动力学特征的同时，避免了六自由度模型的过度复杂性,图2.2示意了本研究采用的AUV的运动学与能耗模型。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{AAAUV.png}
+    \caption*{图2.2 AUV运动学与能耗模型示意图}
+\end{figure}  
+在地球固定参考坐标系下，AUV $m$的运动学方程可表示为：  
+\begin{equation}  
+\dot{\mathbf{q}}_m(t) = \mathbf{v}_m^{\text{rel}}(t) + \mathbf{v}_{\text{env}}(\mathbf{q}_m(t))  
+\label{eq:2-1}  
+\end{equation}  
+其中，$\dot{\mathbf{q}}_m(t)$为AUV相对于地面的绝对速度，$\mathbf{v}_m^{\text{rel}}(t)$为AUV相对于周围水体的相对速度（即AUV的自航速度），$\mathbf{v}_{\text{env}}(\mathbf{q}_m(t))$为AUV所在位置的环境流速。这一关系表明，AUV的实际运动轨迹是自主推进与环境流场共同作用的结果。  
+  
+在离散时间模型下，采用一阶欧拉法对运动学方程进行离散化：  
+\begin{equation}  
+\mathbf{q}_m(t+1) = \mathbf{q}_m(t) + \left(\mathbf{v}_m^{\text{rel}}(t) + \mathbf{v}_{\text{env}}(\mathbf{q}_m(t))\right) \cdot \Delta t  
+\label{eq:2-2}  
+\end{equation}  
+  
+AUV的相对速度受到物理约束的限制。设AUV的最大自航速度为$v^{\max}$，则有：  
+\begin{equation}  
+\|\mathbf{v}_m^{\text{rel}}(t)\| \leq v^{\max}  
+\label{eq:2-3}  
+\end{equation}  
+  
+AUV的能量消耗主要由两部分组成：航行能耗和悬停能耗。航行能耗是AUV克服水动力阻力所消耗的能量，与自航速度密切相关；悬停能耗是AUV在原地保持位置和姿态稳定所消耗的能量，主要用于抵消浮力-重力差异和环境扰动。  
+  
+基于计算流体力学（CFD）理论，AUV在水中运动时受到的阻力可分为摩擦阻力和压差阻力两部分。对于流线型AUV外形，总阻力可近似表示为：  
+\begin{equation}  
+F_{\text{drag}} = \frac{1}{2} \rho_w C_D A_f \|\mathbf{v}_m^{\text{rel}}\|^2  
+\label{eq:2-4}  
+\end{equation}  
+其中，$\rho_w$为海水密度（约1025 kg/m³），$C_D$为阻力系数（取决于AUV外形和雷诺数），$A_f$为AUV的正面投影面积。阻力系数$C_D$可进一步分解为：  
+\begin{equation}  
+C_D = C_f + C_p  
+\label{eq:2-5}  
+\end{equation}  
+其中，$C_f$为摩擦阻力系数，可由Blasius公式或Schoenherr公式估算；$C_p$为压差阻力系数，与AUV的几何形状相关。  
+  
+AUV克服阻力所需的推进功率为：  
+\begin{equation}  
+P_{\text{prop}} = F_{\text{drag}} \cdot \|\mathbf{v}_m^{\text{rel}}\| = \frac{1}{2} \rho_w C_D A_f \|\mathbf{v}_m^{\text{rel}}\|^3  
+\label{eq:2-6}  
+\end{equation}  
+  
+考虑推进器效率$\eta_p$（通常在0.5-0.7之间），航行过程中的实际能耗功率为：  
+\begin{equation}  
+P_{\text{cruise}} = \frac{P_{\text{prop}}}{\eta_p} = \frac{\rho_w C_D A_f}{2\eta_p} \|\mathbf{v}_m^{\text{rel}}\|^3  
+\label{eq:2-7}  
+\end{equation}  
+  
+从公式\eqref{eq:2-7}可以看出，航行能耗与自航速度的三次方成正比。这意味着高速航行将导致能量的快速消耗，因此在任务规划中需要权衡任务完成时间与能量效率。  
+  
+悬停状态下，AUV需要持续运行姿态稳定系统和部分传感器设备，其能耗功率可近似为常数：  
+\begin{equation}  
+P_{\text{hover}} = P_0  
+\label{eq:2-8}  
+\end{equation}  
+其中，$P_0$为悬停基础功率，取决于AUV的设计参数和载荷配置。  
+  
+综合航行和悬停两种状态，AUV $m$在时隙$t$内的总能耗可表示为：  
+\begin{equation}  
+E_m(t) = \begin{cases}  
+P_{\text{cruise}}(\|\mathbf{v}_m^{\text{rel}}(t)\|) \cdot \Delta t, & \text{航行状态} \\  
+P_{\text{hover}} \cdot \Delta t, & \text{悬停状态}  
+\end{cases}  
+\label{eq:2-9}  
+\end{equation}  
+  
+AUV的剩余能量约束为：  
+\begin{equation}  
+\sum_{\tau=0}^{t} E_m(\tau) \leq E_m^{\max}, \quad \forall t, \ \forall m \in \mathcal{M}  
+\label{eq:2-10}  
+\end{equation}  
+  
+\paragraph{（2）多AUV辅助数据采集系统架构}  
+  
+考虑一个由$N$个IoUT水下设备和$M$个AUV组成的协同数据采集系统，如下图2.3所示。IoUT设备集合记为$\mathcal{N} = \{1, 2, \ldots, N\}$，这些设备固定部署于海底或近海底区域，其三维位置坐标表示为$\mathbf{p}_n = (x_n, y_n, z_n)$，其中$n \in \mathcal{N}$。每个IoUT设备配备有限容量的数据缓冲区，用于临时存储采集到的海洋观测数据，等待AUV到达后进行上传。  
+
+设备$n$的数据缓冲区容量为$B_n^{\max}$（单位：bits），其数据生成过程服从泊松过程，数据生成速率为$\lambda_n$（单位：bits/s）。在离散时间模型下，将系统运行时间划分为等长的时隙（time slot），每个时隙的持续时间为$\Delta t$。设$t$时刻设备$n$的缓冲区数据存储量为$B_n(t)$，则其动态演化方程可表示为：  
+\begin{equation}  
+B_n(t+1) = \min\left\{B_n(t) + \lambda_n \Delta t - D_n(t), \ B_n^{\max}\right\}  
+\label{eq:2-11}  
+\end{equation}  
+其中，$D_n(t)$表示在时隙$t$内设备$n$成功上传至AUV的数据量。当缓冲区数据量$B_n(t)$达到最大容量$B_n^{\max}$时，新产生的数据将因溢出而丢失，这种数据溢出现象会严重影响海洋观测任务的完整性和时效性。  
+  
+为了刻画不同设备的数据采集紧迫程度，引入数据上传紧迫度（Data Upload Urgency, DUU）指标。该指标综合考虑缓冲区占用率和等待时间两个因素，定义为：  
+\begin{equation}  
+U_n(t) = \alpha \cdot \frac{B_n(t)}{B_n^{\max}} + (1-\alpha) \cdot \frac{W_n(t)}{W^{\max}}  
+\label{eq:2-12}  
+\end{equation}  
+其中，$W_n(t)$表示设备$n$自上次被AUV访问以来的等待时隙数，$W^{\max}$为预设的最大容忍等待时间，$\alpha \in [0,1]$为权重系数，用于平衡缓冲区状态与等待时间的相对重要性。DUU指标值越高，表明该设备的数据上传需求越紧迫，应当被AUV优先访问。  
+  
+AUV集群记为$\mathcal{M} = \{1, 2, \ldots, M\}$，每个AUV $m$在$t$时刻的三维位置和速度分别表示为$\mathbf{q}_m(t) = (x_m(t), y_m(t), z_m(t))$和$\mathbf{v}_m(t) = (v_m^x(t), v_m^y(t), v_m^z(t))$。AUV携带有限的能量储备$E_m^{\max}$，需要在能量耗尽前完成数据采集任务并返回水面基站。系统采用时分多址（TDMA）协议进行AUV与IoUT设备之间的通信调度，以避免多AUV同时访问同一设备时产生的信道冲突。  
+  
+在任务执行过程中，AUV集群通过水声通信网络与水面控制中心保持连接。水面控制中心配备有水平声学多普勒流速剖面仪（Horizontal Acoustic Doppler Current Profiler, HADCP），能够实时测量并广播海域内的洋流场信息，为AUV的路径规划和运动控制提供环境感知支持。  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\paperwidth]{IoUT.jpg}
+    \caption*{图2.3 多AUV辅助数据采集系统架构示意图}
+\end{figure}  
+\paragraph{（3）海洋湍流环境建模}  
+  
+海洋环境的动态性和复杂性是影响多AUV协同控制稳定性的关键外部因素。与地面或空中环境不同，水下环境中存在显著的洋流、湍流、内波等流体动力学现象，这些因素会对AUV的运动轨迹和能量消耗产生直接影响。因此，建立准确的海洋动态环境模型是实现稳定协同控制的重要前提。  
+  
+海洋中的流场可分解为大尺度的稳定洋流和小尺度的湍流涡旋两个分量。稳定洋流通常由温盐环流、风生流等因素驱动，在研究区域内可近似为时空均匀的背景流场，记为$\mathbf{v}_c = (v_c^x, v_c^y, v_c^z)$。湍流涡旋则是海洋中普遍存在的中小尺度流动结构，其形成机制与Navier-Stokes方程描述的流体不稳定性密切相关。  
+  
+对于不可压缩流体，Navier-Stokes方程可表示为：  
+\begin{equation}  
+\frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u} \cdot \nabla)\mathbf{u} = -\frac{1}{\rho}\nabla p + \nu \nabla^2 \mathbf{u} + \mathbf{f}  
+\label{eq:2-13}  
+\end{equation}  
+其中，$\mathbf{u}$为流体速度场，$\rho$为流体密度，$p$为压力场，$\nu$为运动粘度系数，$\mathbf{f}$为外部体积力。该方程的非线性对流项$(\mathbf{u} \cdot \nabla)\mathbf{u}$是产生湍流涡旋的根本原因。在高雷诺数条件下，流场中会自发形成各种尺度的涡旋结构，并通过能量级联机制相互作用。  
+  
+为了在保持物理合理性的同时降低计算复杂度，本研究采用Lamb涡旋模型对海洋湍流场进行参数化描述。Lamb涡旋是一种经典的二维涡旋解析解，能够有效刻画海洋中孤立涡旋的基本特征。假设在研究海域内存在$K$个相互独立的涡旋结构，第$k$个涡旋的中心位置为$\mathbf{c}_k = (c_k^x, c_k^y)$，则该涡旋在任意点$(x, y)$处诱导的切向速度为：  
+\begin{equation}  
+v_\theta^{(k)}(r_k) = \frac{\Gamma_k}{2\pi r_k}\left(1 - e^{-r_k^2/\delta_k^2}\right)  
+\label{eq:2-14}  
+\end{equation}  
+其中，$r_k = \sqrt{(x-c_k^x)^2 + (y-c_k^y)^2}$为该点到涡旋中心的距离，$\Gamma_k$为涡旋环量（表征涡旋强度），$\delta_k$为涡旋核心半径（表征涡旋空间尺度）。环量$\Gamma_k$的正负决定了涡旋的旋转方向：正值表示逆时针旋转，负值表示顺时针旋转。  
+  
+将切向速度分解为笛卡尔坐标系下的速度分量，可得第$k$个涡旋在点$(x, y)$处诱导的流速为：  
+\begin{equation}  
+\begin{cases}  
+v_x^{(k)}(x, y) = -v_\theta^{(k)}(r_k) \cdot \dfrac{y - c_k^y}{r_k} \\[10pt]  
+v_y^{(k)}(x, y) = v_\theta^{(k)}(r_k) \cdot \dfrac{x - c_k^x}{r_k}  
+\end{cases}  
+\label{eq:2-15}  
+\end{equation}  
+  
+根据势流叠加原理，多个涡旋的联合作用可通过线性叠加获得。因此，任意位置$(x, y)$处的总湍流速度场为：  
+\begin{equation}  
+\mathbf{v}_{\text{turb}}(x, y) = \sum_{k=1}^{K} \left(v_x^{(k)}(x, y), \ v_y^{(k)}(x, y)\right)  
+\label{eq:2-16}  
+\end{equation}  
+  
+结合背景洋流，AUV在位置$\mathbf{q} = (x, y, z)$处所受的总环境流速为：  
+\begin{equation}  
+\mathbf{v}_{\text{env}}(\mathbf{q}) = \mathbf{v}_c + \mathbf{v}_{\text{turb}}(x, y)  
+\label{eq:2-17}  
+\end{equation}  
+  
+需要指出的是，Lamb涡旋模型假设涡旋结构在垂直方向上均匀分布，这一简化在浅海和中深度海域具有较好的适用性。对于深海环境中的三维涡旋结构，可通过引入深度衰减因子进行扩展。此外，涡旋的中心位置$\mathbf{c}_k$也可能随时间缓慢漂移，在长时间尺度的任务中需要考虑涡旋的平流效应。  
+  
+\paragraph{（4）水声通信信道模型}  
+  
+水声通信是实现IoUT数据上传和AUV集群协调的唯一可行手段，但其传播特性与地面无线通信存在显著差异。水声信道具有带宽窄、时延大、多径效应严重、时变性强等特点，这些因素直接影响数据采集系统的吞吐量和可靠性。  
+  
+水声信号在传播过程中会经历扩展损耗和吸收损耗两种衰减机制。扩展损耗由声波的几何扩散引起，吸收损耗则由海水介质对声能的转化引起。结合这两种机制，水声信道的传输损耗（单位：dB）可表示为：  
+\begin{equation}  
+TL(d, f) = k \cdot 10\log_{10}(d) + \alpha(f) \cdot d  
+\label{eq:2-18}  
+\end{equation}  
+其中，$d$为传输距离（单位：km），$f$为信号频率（单位：kHz），$k$为扩展因子（球面扩展时$k=2$，柱面扩展时$k=1$，实际海洋环境通常取$k=1.5$），$\alpha(f)$为频率相关的吸收系数（单位：dB/km）。  
+  
+吸收系数$\alpha(f)$可由Thorp经验公式计算。对于频率在0.4 kHz以上的声信号，Thorp公式为：  
+\begin{equation}  
+\alpha(f) = \frac{0.11f^2}{1+f^2} + \frac{44f^2}{4100+f^2} + 2.75 \times 10^{-4}f^2 + 0.003  
+\label{eq:2-19}  
+\end{equation}  
+  
+从公式\eqref{eq:2-19}可以看出，吸收系数随频率增加而急剧上升，这限制了水声通信只能使用较低的载波频率（通常在10-50 kHz范围），进而导致可用带宽受限。  
+  
+水声信道中的环境噪声由多种来源组成，主要包括湍流噪声、船舶噪声、风浪噪声和热噪声四个分量。这些噪声源的功率谱密度（单位：dB re $\mu$Pa/Hz）可分别建模为：  
+\begin{equation}  
+\begin{aligned}  
+10\log_{10}N_{\text{turb}}(f) &= 17 - 30\log_{10}(f) \\  
+10\log_{10}N_{\text{ship}}(f) &= 40 + 20(s-0.5) + 26\log_{10}(f) - 60\log_{10}(f+0.03) \\  
+10\log_{10}N_{\text{wind}}(f) &= 50 + 7.5\sqrt{w} + 20\log_{10}(f) - 40\log_{10}(f+0.4) \\  
+10\log_{10}N_{\text{therm}}(f) &= -15 + 20\log_{10}(f)  
+\end{aligned}  
+\label{eq:2-20}  
+\end{equation}  
+其中，$s \in [0,1]$为船舶活动因子（0表示无船舶活动，1表示繁忙航道），$w$为海面风速（单位：m/s）。总环境噪声功率谱密度为：  
+\begin{equation}  
+N(f) = N_{\text{turb}}(f) + N_{\text{ship}}(f) + N_{\text{wind}}(f) + N_{\text{therm}}(f)  
+\label{eq:2-21}  
+\end{equation}  
+  
+基于上述信道模型，IoUT设备$n$与AUV $m$之间的信噪比（SNR）可计算为：  
+\begin{equation}  
+\text{SNR}_{n,m}(t) = \frac{P_t / TL(d_{n,m}(t), f_c)}{N(f_c) \cdot B_w}  
+\label{eq:2-22}  
+\end{equation}  
+其中，$P_t$为发射功率，$d_{n,m}(t) = \|\mathbf{q}_m(t) - \mathbf{p}_n\|$为设备$n$与AUV $m$之间的欧氏距离，$f_c$为载波中心频率，$B_w$为通信带宽。  
+  
+根据Shannon信道容量公式，设备$n$与AUV $m$之间的最大传输速率为：  
+\begin{equation}  
+R_{n,m}(t) = B_w \log_2\left(1 + \text{SNR}_{n,m}(t)\right)  
+\label{eq:2-23}  
+\end{equation}  
+  
+在实际系统中，只有当AUV与IoUT设备之间的距离小于通信范围$d^{\max}$时，才能建立有效的通信链路。因此，设备$n$在时隙$t$内成功上传的数据量为：  
+\begin{equation}  
+D_n(t) = \begin{cases}  
+\min\{R_{n,m}(t) \cdot \Delta t, \ B_n(t)\}, & \text{若} \ d_{n,m}(t) \leq d^{\max} \\  
+0, & \text{否则}  
+\end{cases}  
+\label{eq:2-24}  
+\end{equation}  
+  
+水声通信的另一个重要特性是传播时延。声波在海水中的传播速度约为1500 m/s，远低于电磁波在空气中的传播速度（约$3\times10^8$ m/s）。对于距离为$d$的通信链路，单向传播时延为：  
+\begin{equation}  
+\tau_{\text{prop}} = \frac{d}{c_s}  
+\label{eq:2-25}  
+\end{equation}  
+其中，$c_s \approx 1500$ m/s为海水中的声速。这一时延特性对多AUV协同控制中的信息同步和一致性维护提出了挑战，需要在控制算法设计中予以充分考虑。  
+  
+综上所述，本节建立了包含AUV运动与能耗、IoUT设备状态动态、海洋湍流环境、水声通信信道在内的完整系统模型。该模型为后续三个阶段的稳定性增强算法设计提供了统一的数学框架，其中AUV运动学模型将用于阶段一的内部稳定性分析，海洋湍流模型将用于阶段二的环境自适应研究，通信约束模型将用于阶段三的跨层协同优化研究。  
+
+\newpage
+\subsubsection{阶段一：Lyapunov约束Actor-Critic算法设计}  
+  
+深度强化学习在复杂决策问题中展现出强大的策略优化能力，但将其直接应用于AUV控制面临根本性挑战：传统强化学习算法以累积奖励最大化为唯一优化目标，缺乏对闭环系统稳定性的显式保障。这导致训练过程中策略频繁震荡，训练后的策略在状态扰动下可能产生发散行为，难以满足AUV控制对安全性与可靠性的严苛要求。  
+  
+为从根本上解决这一问题，本阶段将Lyapunov稳定性理论深度融入强化学习框架，构建基于Lyapunov约束的Actor-Critic（Lyapunov-based Actor-Critic, LAC）算法,具体算法结构可见图2.4。  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\paperwidth]{LAC2NEW.png}
+    \caption*{图2.4 Lyapunov约束Actor-Critic算法设计架构图}
+\end{figure}   
+\paragraph{（1）多AUV协同数据采集的马尔可夫决策过程建模}  
+  
+将多AUV协同数据采集问题形式化为马尔可夫决策过程（Markov Decision Process, MDP），是应用强化学习方法的前提。MDP由五元组$\Omega = \{\mathcal{S}, \mathcal{A}, P, R, \gamma\}$定义，其中$\mathcal{S}$为状态空间，$\mathcal{A}$为动作空间，$P$为状态转移概率，$R$为奖励函数，$\gamma$为折扣因子。针对IoUT场景下的AUV控制问题，各要素设计如下。  
+  
+\textbf{状态空间设计}：在数据采集任务中，AUV的决策需要综合考虑自身状态、设备状态和环境状态三类信息。对于AUV $k$，其在$t$时刻的观测状态$\mathbf{s}_k(t) \in \mathcal{S}$定义为：  
+\begin{equation}  
+\mathbf{s}_k(t) = \left\{\mathbf{P}_i, W_i(t), \mathbf{P}_k(t), q_k^i(t), \mathbf{v}_c(\mathbf{P}_k(t)), d_{k,j}(t), N_k(t), N_l(t)\right\}  
+\label{eq:2-26}  
+\end{equation}  
+其中，$i \in \mathcal{M}$表示IoUT设备索引，$j \in \mathcal{K}, j \neq k$表示其他AUV索引。各状态分量的物理意义如下：  
+\begin{itemize}  
+\item $\mathbf{P}_i = (x_i, y_i, d)$：IoUT设备$i$的三维位置坐标，其中$d$为设备部署深度；  
+\item $W_i(t) \triangleq \{Q_i(t), \lambda_i(t)\}$：设备$i$在$t$时刻的状态元组，包含当前缓冲区数据量$Q_i(t)$和数据生成速率$\lambda_i(t)$；  
+\item $\mathbf{P}_k(t) = (x_k(t), y_k(t), z)$：AUV $k$在$t$时刻的位置，其中$z$为AUV航行深度；  
+\item $q_k^i(t)$：AUV $k$访问设备$i$的优先级，综合考虑设备紧迫度与距离因素，定义为：  
+\begin{equation}  
+q_k^i(t) = \lambda_i(t) \cdot \frac{Q_i(t)}{Q_{\max}} - a \cdot d_{k,i}(t)  
+\label{eq:2-27}  
+\end{equation}  
+其中$a$为距离惩罚因子，$d_{k,i}(t)$为AUV $k$与设备$i$之间的距离；  
+\item $\mathbf{v}_c(\mathbf{P}_k(t))$：AUV $k$当前位置的湍流速度，由HADCP测量获取；  
+\item $d_{k,j}(t)$：AUV $k$与其他AUV $j$之间的相对距离，用于避免碰撞；  
+\item $N_k(t)$：AUV $k$的累计越界次数，用于边界约束；  
+\item $N_l(t)$：发生数据溢出的设备数量，反映任务完成情况。  
+\end{itemize}  
+  
+状态空间的设计体现了多源信息融合的思想：AUV不仅感知自身运动状态，还需获取周围IoUT设备的数据采集需求、其他AUV的位置以及当前所处位置的海洋环境特征。式\eqref{eq:2-27}中的访问优先级$q_k^i(t)$是一个关键设计，它将数据紧迫度与距离成本相结合：紧迫度高但距离远的设备，与紧迫度低但距离近的设备，可能具有相近的访问优先级，从而实现全局优化。  
+  
+\textbf{动作空间设计}：在数据采集过程中，AUV $k$在$t$时刻根据观测状态$\mathbf{s}_k(t)$做出动作决策$\mathbf{a}_k(t) \in \mathcal{A}$，定义为：  
+\begin{equation}  
+\mathbf{a}_k(t) = \{i_k(t), a_k(t), \omega_k(t)\}  
+\label{eq:2-28}  
+\end{equation}  
+其中各分量含义如下：  
+\begin{itemize}  
+\item $i_k(t)$：AUV $k$在$t$时刻选择的目标设备索引，由访问优先级$q_k^i(t)$计算得出，即$i_k(t) = \arg\max_{i \in \mathcal{M}} q_k^i(t)$；  
+\item $a_k(t)$：AUV $k$的加速度控制量，受物理约束$\|a_k(t)\| \leq \zeta_a$；  
+\item $\omega_k(t)$：AUV $k$的角速度控制量，受转向约束$\|\omega_k(t)\| \leq \zeta_\omega$。  
+\end{itemize}  
+  
+动作空间为连续空间，采用连续控制而非离散化处理，能够保留控制的精细性。加速度$a_k(t)$和角速度$\omega_k(t)$共同决定了AUV的运动轨迹，通过式\eqref{eq:2-2}的运动学方程更新位置状态。  
+  
+在策略网络实现中，目标设备选择$i_k(t)$由优先级函数\eqref{eq:2-27}显式计算，而连续控制量$(a_k(t), \omega_k(t))$由神经网络输出。这种混合动作设计将离散决策（选择哪个设备）与连续控制（如何到达）解耦，降低了学习难度。  
+  
+\textbf{奖励函数设计}：在强化学习中，智能体依赖奖励信号评估和改进策略。为求解多目标优化问题，需要设计合理的奖励函数引导AUV在复杂环境中做出合理决策。AUV $k$在$t$时刻获得的奖励$r_k(t) \in R$由以下部分组成：  
+
+\textit{通信质量奖励}：鼓励AUV与目标设备建立高质量通信链路：  
+\begin{equation}  
+r_k^{(1)}(t) = \begin{cases}  
+R(d_{k,i_k}(t)), & \text{若} \ d_{k,i_k}(t) \leq R_r \\  
+0, & \text{否则}  
+\end{cases}  
+\label{eq:2-29}  
+\end{equation}  
+其中$R(d_{k,i_k}(t))$为数据采集速率（由式\eqref{eq:2-23}计算），$R_r$为通信范围。该奖励项与通信距离相关：距离越近，数据采集速率越高，奖励越大。  
+  
+\textit{能耗惩罚}：惩罚AUV在悬停和航行阶段的过度能耗：  
+\begin{equation}  
+r_k^{(2)}(t) = \begin{cases}  
+-\dfrac{1}{2\zeta}\rho_l C_a C_d \|\mathbf{v}_c(\mathbf{P}_k(t))\|_2^4, & \text{悬停状态} \\[10pt]  
+-\dfrac{1}{2\zeta}\rho_l C_a C_d \|\mathbf{v}_k(\mathbf{P}_k(t))\|_2^4, & \text{航行状态}  
+\end{cases}  
+\label{eq:2-30}  
+\end{equation}  
+其中$\zeta$为电气转换效率，$\rho_l$为海水密度，$C_a$和$C_d$分别为阻力系数和AUV正面面积。该惩罚项与速度的四次方成正比，强烈抑制高速航行。  
+  
+\textit{数据采集奖励}：鼓励AUV采集更多数据：  
+\begin{equation}  
+r_k^{(3)}(t) = \sum_{i=1}^{M} \sum_{\xi=1}^{s_t} h_{k,i}[\xi] Q_i(t_\xi)  
+\label{eq:2-31}  
+\end{equation}  
+其中$h_{k,i}[\xi]$为指示函数（AUV $k$在第$\xi$个悬停点访问设备$i$时为1，否则为0），$Q_i(t_\xi)$为该时刻设备$i$的缓冲区数据量。  
+  
+\textit{碰撞避免惩罚}：防止AUV之间发生碰撞：  
+\begin{equation}  
+r_k^{(4)}(t) = \sum_{j=1, j \neq k}^{K} (d_{k,j}(t) - d_{\text{safe}})  
+\label{eq:2-32}  
+\end{equation}  
+当AUV $k$与AUV $j$之间的距离小于安全距离$d_{\text{safe}}$时，该项为负值，产生惩罚。  
+  
+\textit{辅助惩罚}：综合惩罚不良行为：  
+\begin{equation}  
+r_k^{(5)}(t) = -d_{k,i_k}(t) - N_k(t) - N_l(t)  
+\label{eq:2-33}  
+\end{equation}  
+包含三个分量：与目标设备的距离（引导AUV接近目标）、越界次数（约束AUV在任务区域内）、数据溢出设备数（保证采集及时性）。  
+  
+综合上述各项，AUV $k$在$t$时刻的总奖励为加权求和：  
+\begin{equation}  
+r_k(t) = \sum_{l=1}^{5} \omega^{(l)} r_k^{(l)}(t)  
+\label{eq:2-34}  
+\end{equation}  
+其中$\omega^{(l)}$为各奖励项的权重系数，可根据任务需求调整以实现多目标平衡。  
+  
+在Lyapunov稳定性分析框架下，通常使用代价函数$c(\mathbf{s}, \mathbf{a}) = -r(\mathbf{s}, \mathbf{a})$替代奖励函数，使得稳定性条件与代价最小化目标一致。代价函数满足正定性要求：当AUV处于理想状态（所有设备数据已采集、能耗最小、无碰撞风险）时代价趋近于零。  
+  
+\paragraph{（2）数据驱动的Lyapunov稳定性条件}  
+  
+经典Lyapunov稳定性理论要求对所有状态验证能量衰减条件，这在高维连续状态空间中难以实现。本研究引入均值代价稳定性（Stability in Mean Cost）概念，将Lyapunov条件转化为可通过采样数据验证的期望形式。  
+  
+% \begin{definition}[均值代价稳定性]  
+% 策略$\pi$关于代价函数$c$是均值代价稳定的，当且仅当对于任意初始状态$\mathbf{s}_0$，累积代价期望有界：  
+% \begin{equation}  
+% J_\pi(\mathbf{s}_0) = \mathbb{E}_\pi\left[\sum_{t=0}^{\infty} \gamma^t c(\mathbf{s}_t, \mathbf{a}_t) \Big| \mathbf{s}_0\right] < \infty  
+% \label{eq:2-35}  
+% \end{equation}  
+% \end{definition}  
+  
+\textbf{定义1（均值代价稳定性）}：策略$\pi$关于代价函数$c$是均值代价稳定的，当且仅当对于任意初始状态$\mathbf{s}_0$，累积代价期望有界：  
+\begin{equation}  
+J_\pi(\mathbf{s}_0) = \mathbb{E}_\pi\left[\sum_{t=0}^{\infty} \gamma^t c(\mathbf{s}_t, \mathbf{a}_t) \Big| \mathbf{s}_0\right] < \infty  
+\label{eq:2-35}  
+\end{equation}  
+
+对于AUV控制问题，均值代价稳定性的物理意义直观：若策略无法引导AUV完成数据采集任务或持续处于高能耗状态，累积代价将发散；反之，有效策略使AUV逐步完成任务、回归低代价状态，累积代价有界。  
+  
+基于此定义，建立可通过采样验证的Lyapunov稳定性条件：  
+  
+% \begin{theorem}[采样Lyapunov条件]  
+% 设$L_\phi(\mathbf{s})$为参数化的Lyapunov候选函数，满足正定性条件$\alpha_1 c_\pi(\mathbf{s}) \leq L_\phi(\mathbf{s}) \leq \alpha_2 c_\pi(\mathbf{s})$。若存在常数$\alpha_3 > 0$使得：  
+% \begin{equation}  
+% \mathbb{E}_{\mathbf{s} \sim \mu_\pi}\left[\mathbb{E}_{\mathbf{s}' \sim P_\pi} L_\phi(\mathbf{s}') - L_\phi(\mathbf{s})\right] \leq -\alpha_3 \mathbb{E}_{\mathbf{s} \sim \mu_\pi}\left[c_\pi(\mathbf{s})\right]  
+% \label{eq:2-36}  
+% \end{equation}  
+% 其中$\mu_\pi(\mathbf{s}) = \lim_{N \to \infty} \frac{1}{N} \sum_{t=0}^{N} P(\mathbf{s}_t = \mathbf{s} | \rho, \pi, t)$为采样分布，则策略$\pi$是均值代价稳定的。  
+% \end{theorem}
+
+\textbf{定理1（采样Lyapunov条件）}：设$L_\phi(\mathbf{s})$为参数化的Lyapunov候选函数，满足正定性条件$\alpha_1 c_\pi(\mathbf{s}) \leq L_\phi(\mathbf{s}) \leq \alpha_2 c_\pi(\mathbf{s})$。若存在常数$\alpha_3 > 0$使得：  
+\begin{equation}  
+\mathbb{E}_{\mathbf{s} \sim \mu_\pi}\left[\mathbb{E}_{\mathbf{s}' \sim P_\pi} L_\phi(\mathbf{s}') - L_\phi(\mathbf{s})\right] \leq -\alpha_3 \mathbb{E}_{\mathbf{s} \sim \mu_\pi}\left[c_\pi(\mathbf{s})\right]  
+\label{eq:2-36}  
+\end{equation}  
+其中$\mu_\pi(\mathbf{s}) = \lim_{N \to \infty} \frac{1}{N} \sum_{t=0}^{N} P(\mathbf{s}_t = \mathbf{s} | \rho, \pi, t)$为采样分布，则策略$\pi$是均值代价稳定的。  
+  
+式\eqref{eq:2-36}的重要意义在于：它将需要验证的无穷多个逐点Lyapunov条件转化为单一的期望不等式，后者可以通过经验回放池中的采样数据进行近似：  
+\begin{equation}  
+\frac{1}{N}\sum_{i=1}^{N}\left[L_\phi(\mathbf{s}_i') - L_\phi(\mathbf{s}_i)\right] \leq -\alpha_3 \cdot \frac{1}{N}\sum_{i=1}^{N} c(\mathbf{s}_i, \mathbf{a}_i)  
+\label{eq:2-37}  
+\end{equation}  
+  
+\paragraph{（3）Lyapunov Critic网络设计}  
+  
+Lyapunov Critic网络$L_\phi(\mathbf{s}, \mathbf{a})$在LAC算法中承担双重角色：作为值函数估计器评估策略性能，同时作为Lyapunov函数提供稳定性约束。为满足Lyapunov函数的正定性要求，采用特殊的网络输出结构：  
+\begin{equation}  
+L_\phi(\mathbf{s}, \mathbf{a}) = f_\phi(\mathbf{s}, \mathbf{a})^\top f_\phi(\mathbf{s}, \mathbf{a}) = \|f_\phi(\mathbf{s}, \mathbf{a})\|_2^2  
+\label{eq:2-38}  
+\end{equation}  
+其中$f_\phi$为全连接神经网络。该参数化形式自动保证$L_\phi(\mathbf{s}, \mathbf{a}) \geq 0$。  
+  
+Lyapunov Critic的训练目标是最小化时序差分误差：  
+\begin{equation}  
+\mathcal{L}_{\text{critic}}(\phi) = \mathbb{E}_{(\mathbf{s}, \mathbf{a}, \mathbf{s}') \sim \mathcal{D}}\left[\frac{1}{2}\left(L_\phi(\mathbf{s}, \mathbf{a}) - L_{\text{target}}(\mathbf{s}, \mathbf{a})\right)^2\right]  
+\label{eq:2-39}  
+\end{equation}  
+其中逼近目标$L_{\text{target}}$可选择两种形式：  
+  
+\textit{值函数形式}：$L_{\text{target}}(\mathbf{s}, \mathbf{a}) = c + \gamma \max_{\mathbf{a}'} L_{\phi'}(\mathbf{s}', \mathbf{a}')$，其中$\phi'$为目标网络参数，采用软更新$\phi' \leftarrow \tau\phi + (1-\tau)\phi'$。  
+  
+\textit{有限时域代价和形式}：$L_{\text{target}}(\mathbf{s}, \mathbf{a}) = \sum_{t'=t}^{t+H} \mathbb{E}[c_{t'}]$，其中$H$为预测时域。  
+  
+值函数形式评估无限时域性能，表达能力强但方差较大；有限时域形式目标明确，偏差较小但需要预测未来代价。对于AUV数据采集任务，本研究采用值函数形式以获得更好的长期优化效果。  
+  
+\paragraph{（4）Lyapunov约束下的策略优化}  
+  
+Actor网络$\pi_\theta(\mathbf{a}|\mathbf{s})$输出AUV的控制策略。借鉴最大熵强化学习框架，策略优化被建模为带Lyapunov约束的优化问题：  
+\begin{equation}  
+\begin{aligned}  
+\text{find} \quad & \pi_\theta \\  
+\text{s.t.} \quad & \mathbb{E}_{\mathcal{D}}\left[L_\phi(\mathbf{s}', f_\theta(\epsilon, \mathbf{s}')) - L_\phi(\mathbf{s}, \mathbf{a}) + \alpha_3 c\right] \leq 0 \\  
+& -\mathbb{E}_{\mathcal{D}}\left[\log \pi_\theta(\mathbf{a}|\mathbf{s})\right] \geq \mathcal{H}_t  
+\end{aligned}  
+\label{eq:2-40}  
+\end{equation}  
+其中第一个约束为Lyapunov稳定性条件（式\eqref{eq:2-36}的采样近似），第二个约束为最小熵约束（保证充分探索），$\mathcal{H}_t$为期望熵下界。  
+  
+采用Lagrange乘子法将约束优化转化为无约束问题，构造目标函数：  
+\begin{equation}  
+J(\theta) = \mathbb{E}_{\mathcal{D}}\left[\beta(\log \pi_\theta(f_\theta(\epsilon, \mathbf{s})|\mathbf{s}) + \mathcal{H}_t) + \lambda(L_\phi(\mathbf{s}', f_\theta(\epsilon, \mathbf{s}')) - L_\phi(\mathbf{s}, \mathbf{a}) + \alpha_3 c)\right]  
+\label{eq:2-41}  
+\end{equation}  
+其中$\beta$和$\lambda$为Lagrange乘子，分别控制熵约束和Lyapunov约束的重要性。  
+  
+策略梯度通过以下公式计算：  
+\begin{equation}  
+\nabla_\theta J(\theta) = \beta \nabla_\theta \log \pi_\theta(\mathbf{a}|\mathbf{s}) + \beta \nabla_{\mathbf{a}} \log \pi_\theta(\mathbf{a}|\mathbf{s}) \nabla_\theta f_\theta(\epsilon, \mathbf{s}) + \lambda \nabla_{\mathbf{a}'} L_\phi(\mathbf{s}', \mathbf{a}') \nabla_\theta f_\theta(\epsilon, \mathbf{s}')  
+\label{eq:2-42}  
+\end{equation}  
+  
+Lagrange乘子通过梯度上升自适应调节：  
+\begin{equation}  
+\begin{aligned}  
+\lambda &\leftarrow \max\left\{0, \lambda + \delta_\lambda \nabla_\lambda J(\lambda)\right\} \\  
+\beta &\leftarrow \max\left\{0, \beta + \delta_\beta \nabla_\beta J(\beta)\right\}  
+\end{aligned}  
+\label{eq:2-43}  
+\end{equation}  
+其中$\delta_\lambda$和$\delta_\beta$为学习率。$\lambda$的动态调节具有直观的物理意义：当Lyapunov约束被违反时$\lambda$增大，策略优化更加强调稳定性；当约束被充分满足时$\lambda$减小，策略优化更加关注性能提升。  
+  
+\paragraph{（5）LAC算法流程}  
+  
+综合上述设计，LAC算法的完整流程如算法\ref{alg:lac}所示。  
+  
+\begin{algorithm}[H]  
+\caption{面向多AUV数据采集的LAC算法}  
+\label{alg:lac}  
+\begin{algorithmic}[1]  
+\REQUIRE 环境参数（IoUT设备分布、湍流场配置），网络参数$\theta, \phi$，目标网络$\phi'$，乘子$\lambda, \beta$，回放池$\mathcal{D}$  
+\REQUIRE 超参数：学习率$\delta_\theta, \delta_\phi, \delta_\lambda, \delta_\beta$，软更新系数$\tau$，折扣因子$\gamma$，熵目标$\mathcal{H}_t$，Lyapunov系数$\alpha_3$  
+\FOR{每个训练回合}  
+    \STATE 重置环境：初始化AUV位置、IoUT设备缓冲区状态、湍流场  
+    \STATE 获取初始状态$\mathbf{s}_0$  
+    \FOR{每个时间步 $t = 0, 1, \ldots, T$}  
+        \STATE 根据策略采样动作$\mathbf{a}_t \sim \pi_\theta(\cdot|\mathbf{s}_t)$  
+        \STATE 执行动作，更新AUV位置和能耗，执行数据采集  
+        \STATE 计算奖励$r_t$（式\eqref{eq:2-29}-\eqref{eq:2-34}），代价$c_t = -r_t$  
+        \STATE 观测下一状态$\mathbf{s}_{t+1}$，存储$(\mathbf{s}_t, \mathbf{a}_t, c_t, \mathbf{s}_{t+1})$至$\mathcal{D}$  
+        \IF{回放池足够大}  
+            \STATE 采样批量数据，更新Critic（式\eqref{eq:2-39}）  
+            \STATE 计算Lyapunov约束违反量，更新$\lambda$（式\eqref{eq:2-43}）  
+            \STATE 更新熵系数$\beta$（式\eqref{eq:2-43}）  
+            \STATE 更新Actor（式\eqref{eq:2-42}）  
+            \STATE 软更新目标网络：$\phi' \leftarrow \tau\phi + (1-\tau)\phi'$  
+        \ENDIF  
+    \ENDFOR  
+\ENDFOR  
+\RETURN 稳定策略$\pi_\theta$，Lyapunov函数$L_\phi$  
+\end{algorithmic}  
+\end{algorithm}  
+  
+通过上述设计，LAC算法在保持强化学习灵活性的同时，从结构上嵌入了Lyapunov稳定性保障。与标准SAC算法相比，LAC的主要区别在于：（1）Critic网络采用正定性参数化，可解释为Lyapunov函数；（2）策略优化中显式包含Lyapunov约束，通过自适应Lagrange乘子平衡稳定性与性能；（3）训练过程中持续监测稳定性条件的满足程度。  
+该算法为后续阶段的环境自适应扩展（阶段二）和多智能体协同扩展（阶段三）奠定了坚实基础。在仿真验证中，将与SAC、DDPG等主流算法进行对比，从收敛性、稳定性、鲁棒性等维度评估LAC的优势。  
+\subsubsection{阶段二：海洋湍流扰动自适应的稳定边界扩展}  
+  
+阶段一建立的LAC算法假设系统运行于相对平稳的环境条件下，其稳定性保障依赖于Lyapunov函数在采样轨迹上的期望衰减。然而，真实海洋环境中存在时变湍流、涡旋、内波等多尺度扰动，这些外部因素持续作用于AUV，可能将系统状态推离稳定吸引域，导致阶段一方法的稳定性保障失效。传统方法通过增大控制增益来抵抗扰动，但这种"被动稳定"策略往往以牺牲能量效率为代价，且在强扰动下仍可能失稳。  
+  
+针对上述问题，本阶段研究构建环境感知型Lyapunov函数，融合屏障Lyapunov函数（Barrier Lyapunov Function, BLF）与预设性能控制（Prescribed Performance Control, PPC）技术，实现从"被动稳定"到"主动稳定"的转变，具体算法结构可见图2.5。  
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\paperwidth]{ALAC.png}
+    \caption*{图2.5 海洋湍流扰动自适应的稳定边界扩展算法设计架构图}
+\end{figure}   
+
+
+\paragraph{（1）海洋湍流扰动对系统稳定性的影响分析}  
+  
+根据前文建立的海洋湍流环境模型（式\eqref{eq:2-13}-\eqref{eq:2-17}），AUV在位置$\mathbf{q}$处受到的环境流速$\mathbf{v}_{\text{env}}(\mathbf{q})$由背景洋流和湍流涡旋叠加而成。将湍流扰动视为系统的外部输入，AUV的运动学方程可改写为：  
+\begin{equation}  
+\dot{\mathbf{q}}_m(t) = \mathbf{v}_m^{\text{rel}}(t) + \mathbf{v}_c + \mathbf{d}(\mathbf{q}_m(t), t)  
+\label{eq:2-44}  
+\end{equation}  
+其中，$\mathbf{d}(\mathbf{q}_m(t), t) = \mathbf{v}_{\text{turb}}(\mathbf{q}_m(t), t)$为时变湍流扰动项。  
+  
+湍流扰动对系统稳定性的影响可从Lyapunov函数的变化率角度分析。设$L(\mathbf{s})$为阶段一设计的Lyapunov函数，沿系统轨迹的导数为：  
+\begin{equation}  
+\dot{L}(\mathbf{s}) = \nabla_{\mathbf{s}} L(\mathbf{s})^\top \dot{\mathbf{s}} = \underbrace{\nabla_{\mathbf{s}} L(\mathbf{s})^\top f(\mathbf{s}, \mathbf{a})}_{\text{标称项}} + \underbrace{\nabla_{\mathbf{s}} L(\mathbf{s})^\top g(\mathbf{s}) \mathbf{d}(t)}_{\text{扰动项}}  
+\label{eq:2-45}  
+\end{equation}  
+其中，$f(\mathbf{s}, \mathbf{a})$为标称系统动态，$g(\mathbf{s})$为扰动输入矩阵。  
+  
+阶段一的LAC算法通过约束标称项满足$\nabla_{\mathbf{s}} L^\top f \leq -\alpha_3 c$来保证稳定性。然而，当扰动项$\nabla_{\mathbf{s}} L^\top g \mathbf{d}$的正向贡献超过标称项的负向衰减时，Lyapunov函数可能增长，系统稳定性被破坏。特别地，当AUV进入涡旋核心区域时，湍流速度$\|\mathbf{d}\|$可能达到$\Gamma_k / (2\pi\delta_k)$量级（参见式\eqref{eq:2-14}），远超AUV自航速度，造成严重的轨迹偏离。  
+  
+为量化湍流扰动的影响，定义扰动裕度：  
+\begin{equation}  
+\Delta_d(\mathbf{s}, t) = \alpha_3 c(\mathbf{s}, \mathbf{a}) + \nabla_{\mathbf{s}} L(\mathbf{s})^\top g(\mathbf{s}) \mathbf{d}(t)  
+\label{eq:2-46}  
+\end{equation}  
+  
+当$\Delta_d > 0$时，扰动项超过标称衰减能力，系统可能失稳。阶段二的目标是设计自适应机制，在湍流强度变化时动态调整控制策略，确保$\Delta_d \leq 0$始终成立或使违反程度最小化。  
+  
+\paragraph{（2）环境感知型Lyapunov函数设计}  
+  
+为实现对湍流扰动的主动适应，本研究提出环境感知型Lyapunov函数（Environment-Aware Lyapunov Function, EALF）的概念。其核心思想是将环境特征参数显式纳入Lyapunov函数的构造，使稳定性分析能够响应环境变化。  
+  
+假设通过HADCP等传感器可在线估计湍流场的特征参数，包括涡旋位置$\hat{\mathbf{c}}_k(t)$、强度$\hat{\Gamma}_k(t)$和尺度$\hat{\delta}_k(t)$。定义环境特征向量：  
+\begin{equation}  
+\boldsymbol{\xi}(t) = \left[\hat{\mathbf{c}}_1(t), \hat{\Gamma}_1(t), \hat{\delta}_1(t), \ldots, \hat{\mathbf{c}}_K(t), \hat{\Gamma}_K(t), \hat{\delta}_K(t)\right]^\top  
+\label{eq:2-47}  
+\end{equation}  
+  
+环境感知型Lyapunov函数定义为：  
+\begin{equation}  
+L_{\phi, \boldsymbol{\xi}}(\mathbf{s}, \mathbf{a}) = L_\phi(\mathbf{s}, \mathbf{a}) + \eta(\boldsymbol{\xi}) \cdot V_{\text{env}}(\mathbf{s}, \boldsymbol{\xi})  
+\label{eq:2-48}  
+\end{equation}  
+其中，$L_\phi(\mathbf{s}, \mathbf{a})$为阶段一设计的基础Lyapunov函数，$V_{\text{env}}(\mathbf{s}, \boldsymbol{\xi})$为环境势能项，$\eta(\boldsymbol{\xi}) > 0$为自适应权重系数。  
+  
+环境势能项$V_{\text{env}}$设计为AUV相对于涡旋中心的风险度量：  
+\begin{equation}  
+V_{\text{env}}(\mathbf{s}, \boldsymbol{\xi}) = \sum_{k=1}^{K} \frac{|\hat{\Gamma}_k(t)|}{2\pi} \exp\left(-\frac{\|\mathbf{q} - \hat{\mathbf{c}}_k(t)\|^2}{2\hat{\delta}_k(t)^2}\right)  
+\label{eq:2-49}  
+\end{equation}  
+  
+该设计具有明确的物理意义：当AUV接近涡旋核心时，$V_{\text{env}}$增大，使Lyapunov函数具有更高的"势垒"，从而产生远离涡旋的控制倾向；涡旋强度$|\hat{\Gamma}_k|$越大，势垒越高，对应更强的规避行为。  
+  
+自适应权重$\eta(\boldsymbol{\xi})$根据当前湍流场的整体强度动态调整：  
+\begin{equation}  
+\eta(\boldsymbol{\xi}) = \eta_0 \left(1 + \kappa \sum_{k=1}^{K} \frac{|\hat{\Gamma}_k(t)|}{\Gamma_{\text{ref}}}\right)  
+\label{eq:2-50}  
+\end{equation}  
+其中，$\eta_0$为基础权重，$\kappa > 0$为调节系数，$\Gamma_{\text{ref}}$为参考涡旋强度。当湍流增强时，$\eta$增大，环境势能项在Lyapunov函数中的权重提高，策略更倾向于规避风险区域。  
+  
+\paragraph{（3）基于屏障Lyapunov函数的状态约束保障}  
+  
+在复杂海洋环境中，AUV不仅需要保持整体稳定性，还需满足硬性的状态约束，例如：  
+\begin{itemize}  
+\item 编队约束：多AUV之间需保持通信连接，相互距离不能超过通信范围$d^{\max}$；  
+\item 避碰约束：AUV之间需保持安全距离$d_{\text{safe}}$，防止碰撞；  
+\item 边界约束：AUV需在指定任务区域内运动，不能越界。  
+\end{itemize}  
+  
+传统Lyapunov方法难以显式处理此类不等式约束。本研究引入屏障Lyapunov函数（Barrier Lyapunov Function, BLF）技术\cite{proposal_ref27}，将状态约束内嵌于稳定性分析框架。  
+  
+设状态约束为$h(\mathbf{s}) \leq 0$，其中$h: \mathcal{S} \rightarrow \mathbb{R}$为约束函数。定义对数型BLF：  
+\begin{equation}  
+B(h(\mathbf{s})) = -\log\left(1 - \left(\frac{h(\mathbf{s})}{h_{\max}}\right)^2\right)  
+\label{eq:2-51}  
+\end{equation}  
+其中，$h_{\max} > 0$为约束边界。该函数具有以下性质：  
+\begin{itemize}  
+\item 当$h(\mathbf{s}) \to 0$（远离约束边界）时，$B \to 0$；  
+\item 当$h(\mathbf{s}) \to h_{\max}$（接近约束边界）时，$B \to +\infty$。  
+\end{itemize}  
+  
+将BLF融合进Lyapunov函数，构造复合形式：  
+\begin{equation}  
+L_{\text{BLF}}(\mathbf{s}, \mathbf{a}) = L_{\phi, \boldsymbol{\xi}}(\mathbf{s}, \mathbf{a}) + \sum_{j=1}^{J} \mu_j B(h_j(\mathbf{s}))  
+\label{eq:2-52}  
+\end{equation}  
+其中，$\{h_j\}_{j=1}^{J}$为$J$个状态约束函数，$\mu_j > 0$为权重系数。  
+  
+对于多AUV协同场景，具体的约束函数设计如下：  
+  
+\textit{通信连接约束}：确保AUV $k$与至少一个邻居AUV保持通信：  
+\begin{equation}  
+h_{\text{comm}}^{(k)}(\mathbf{s}) = \min_{j \neq k} \|\mathbf{q}_k - \mathbf{q}_j\| - d^{\max}  
+\label{eq:2-53}  
+\end{equation}  
+  
+\textit{碰撞避免约束}：确保AUV $k$与所有其他AUV保持安全距离：  
+\begin{equation}  
+h_{\text{coll}}^{(k,j)}(\mathbf{s}) = d_{\text{safe}} - \|\mathbf{q}_k - \mathbf{q}_j\|, \quad \forall j \neq k  
+\label{eq:2-54}  
+\end{equation}  
+  
+\textit{任务区域约束}：确保AUV $k$在任务区域$\Omega$内：  
+\begin{equation}  
+h_{\text{bound}}^{(k)}(\mathbf{s}) = \max\{|x_k| - x_{\max}, |y_k| - y_{\max}, |z_k| - z_{\max}\}  
+\label{eq:2-55}  
+\end{equation}  
+  
+BLF的梯度在约束边界附近趋于无穷大，产生强烈的"排斥力"，有效防止状态越界。与惩罚函数方法相比，BLF在理论上可保证约束严格满足，而非仅仅最小化违反程度。  
+  
+\paragraph{（4）预设性能控制技术融合}  
+  
+预设性能控制（Prescribed Performance Control, PPC）\cite{proposal_ref28}是一种能够保证系统输出在预定时间内收敛到预定精度的控制方法。本研究将PPC与LAC框架融合，为AUV的跟踪误差提供确定性的收敛保障。  
+  
+定义AUV $k$的位置跟踪误差为$\mathbf{e}_k(t) = \mathbf{q}_k(t) - \mathbf{q}_k^{\text{ref}}(t)$，其中$\mathbf{q}_k^{\text{ref}}(t)$为参考轨迹。PPC的核心思想是约束跟踪误差满足：  
+\begin{equation}  
+-\underline{\rho}(t) < e_{k,i}(t) < \bar{\rho}(t), \quad i \in \{x, y, z\}  
+\label{eq:2-56}  
+\end{equation}  
+其中，$\underline{\rho}(t)$和$\bar{\rho}(t)$为预设的性能边界函数，通常设计为指数衰减形式：  
+\begin{equation}  
+\rho(t) = (\rho_0 - \rho_\infty) e^{-\ell t} + \rho_\infty  
+\label{eq:2-57}  
+\end{equation}  
+其中，$\rho_0$为初始边界（对应初始误差范围），$\rho_\infty$为稳态边界（对应最终精度要求），$\ell > 0$为收敛速率参数。  
+  
+为将PPC约束纳入强化学习框架，引入误差变换：  
+\begin{equation}  
+\varepsilon_{k,i}(t) = \Phi\left(\frac{e_{k,i}(t)}{\rho(t)}\right)  
+\label{eq:2-58}  
+\end{equation}  
+其中，$\Phi: (-1, 1) \rightarrow \mathbb{R}$为双曲正切型变换函数：  
+\begin{equation}  
+\Phi(z) = \frac{1}{2}\log\left(\frac{1+z}{1-z}\right) = \tanh^{-1}(z)  
+\label{eq:2-59}  
+\end{equation}  
+  
+变换后的误差$\varepsilon_{k,i}$具有重要性质：当原始误差$e_{k,i}$接近性能边界$\pm\rho(t)$时，$\varepsilon_{k,i} \to \pm\infty$，产生强烈的修正信号；当$e_{k,i}$较小时，$\varepsilon_{k,i} \approx e_{k,i}/\rho(t)$，近似线性。  
+  
+将变换误差$\boldsymbol{\varepsilon}_k$纳入状态表示，修改状态空间设计：  
+\begin{equation}  
+\tilde{\mathbf{s}}_k(t) = \left[\mathbf{s}_k(t), \boldsymbol{\varepsilon}_k(t), \dot{\boldsymbol{\varepsilon}}_k(t)\right]  
+\label{eq:2-60}  
+\end{equation}  
+  
+相应地，在代价函数中增加变换误差项：  
+\begin{equation}  
+c_{\text{PPC}}(\mathbf{s}, \mathbf{a}) = \sum_{k=1}^{K} \|\boldsymbol{\varepsilon}_k\|^2  
+\label{eq:2-61}  
+\end{equation}  
+  
+由于$\boldsymbol{\varepsilon}$有界意味着原始误差满足性能约束\eqref{eq:2-56}，最小化$c_{\text{PPC}}$等价于保证预设性能。  
+  
+\paragraph{（5）扰动自适应的策略优化}  
+  
+综合环境感知型Lyapunov函数、BLF和PPC，构建阶段二的复合Lyapunov函数：  
+\begin{equation}  
+L_{\text{adapt}}(\mathbf{s}, \mathbf{a}, \boldsymbol{\xi}) = L_{\phi, \boldsymbol{\xi}}(\mathbf{s}, \mathbf{a}) + \sum_{j=1}^{J} \mu_j B(h_j(\mathbf{s})) + \nu \|\boldsymbol{\varepsilon}\|^2  
+\label{eq:2-62}  
+\end{equation}  
+其中，$\nu > 0$为PPC项的权重。  
+  
+基于复合Lyapunov函数，扰动自适应的策略优化问题形式化为：  
+\begin{equation}  
+\begin{aligned}  
+\min_\theta \quad & \mathbb{E}\left[c(\mathbf{s}, \mathbf{a}) + c_{\text{PPC}}(\mathbf{s}, \mathbf{a})\right] \\  
+\text{s.t.} \quad & \mathbb{E}\left[L_{\text{adapt}}(\mathbf{s}', \mathbf{a}', \boldsymbol{\xi}) - L_{\text{adapt}}(\mathbf{s}, \mathbf{a}, \boldsymbol{\xi})\right] \leq -\alpha_3 \mathbb{E}\left[c(\mathbf{s}, \mathbf{a})\right] \\  
+& h_j(\mathbf{s}) \leq h_{\max,j}, \quad \forall j = 1, \ldots, J  
+\end{aligned}  
+\label{eq:2-63}  
+\end{equation}  
+  
+采用Lagrange乘子法处理约束，Actor更新规则修改为：  
+\begin{equation}  
+\nabla_\theta J_{\text{adapt}}(\theta) = \nabla_\theta J(\theta) + \sum_{j=1}^{J} \mu_j \nabla_\theta B(h_j(\mathbf{s})) + \nu \nabla_\theta \|\boldsymbol{\varepsilon}\|^2  
+\label{eq:2-64}  
+\end{equation}  
+  
+权重参数$\mu_j$和$\nu$可根据约束违反程度自适应调节：  
+\begin{equation}  
+\mu_j \leftarrow \mu_j + \delta_\mu \cdot \max\{0, h_j(\mathbf{s}) - h_{\text{threshold},j}\}  
+\label{eq:2-65}  
+\end{equation}  
+  
+\paragraph{（6）环境参数在线估计}  
+  
+环境感知型Lyapunov函数的有效性依赖于湍流场参数的准确估计。本研究采用递推最小二乘（Recursive Least Squares, RLS）方法在线估计涡旋参数。  
+  
+设AUV $k$在位置$\mathbf{q}_k(t)$处测量到的环境流速为$\mathbf{v}_{\text{meas}}(t)$（由HADCP或机载流速计获取），则涡旋参数估计问题可建模为非线性最小二乘：  
+\begin{equation}  
+\min_{\boldsymbol{\xi}} \sum_{\tau=t-W}^{t} \left\|\mathbf{v}_{\text{meas}}(\tau) - \mathbf{v}_{\text{model}}(\mathbf{q}(\tau), \boldsymbol{\xi})\right\|^2  
+\label{eq:2-66}  
+\end{equation}  
+其中，$W$为滑动窗口长度，$\mathbf{v}_{\text{model}}$由式\eqref{eq:2-14}-\eqref{eq:2-17}计算。  
+  
+采用高斯-牛顿迭代求解，参数更新规则为：  
+\begin{equation}  
+\boldsymbol{\xi}(t+1) = \boldsymbol{\xi}(t) + \mathbf{K}(t) \left(\mathbf{v}_{\text{meas}}(t) - \mathbf{v}_{\text{model}}(\mathbf{q}(t), \boldsymbol{\xi}(t))\right)  
+\label{eq:2-67}  
+\end{equation}  
+其中，$\mathbf{K}(t)$为卡尔曼增益矩阵，通过协方差更新计算。  
+  
+考虑到涡旋参数可能随时间缓慢变化（涡旋漂移或强度衰减），引入遗忘因子$\lambda_f \in (0, 1)$，使估计器对近期数据赋予更高权重：  
+\begin{equation}  
+\mathbf{P}(t+1) = \frac{1}{\lambda_f}\left(\mathbf{P}(t) - \mathbf{K}(t)\mathbf{H}(t)\mathbf{P}(t)\right)  
+\label{eq:2-68}  
+\end{equation}  
+其中，$\mathbf{P}(t)$为估计误差协方差矩阵，$\mathbf{H}(t)$为观测雅可比矩阵。  
+\newpage 
+\paragraph{（7）阶段二算法流程}  
+  
+综合上述技术，阶段二算法在阶段一LAC基础上进行扩展，完整流程如算法\ref{alg:adaptive-lac}所示。  
+  
+\begin{algorithm}[H]  
+\caption{扰动自适应LAC算法（Adaptive-LAC）}  
+\label{alg:adaptive-lac}  
+\begin{algorithmic}[1]  
+\REQUIRE 阶段一训练的LAC网络参数$\theta, \phi$，环境参数初始估计$\boldsymbol{\xi}_0$  
+\REQUIRE BLF权重$\{\mu_j\}$，PPC权重$\nu$，性能边界参数$\rho_0, \rho_\infty, \ell$  
+\REQUIRE RLS参数：遗忘因子$\lambda_f$，初始协方差$\mathbf{P}_0$  
+\FOR{每个训练/执行回合}  
+    \STATE 重置环境，初始化湍流场，获取初始状态$\mathbf{s}_0$  
+    \STATE 初始化环境参数估计$\boldsymbol{\xi} \leftarrow \boldsymbol{\xi}_0$，协方差$\mathbf{P} \leftarrow \mathbf{P}_0$  
+    \FOR{每个时间步 $t = 0, 1, \ldots, T$}  
+        \STATE \textbf{环境感知}：获取流速测量$\mathbf{v}_{\text{meas}}(t)$  
+        \STATE \textbf{参数估计}：更新涡旋参数$\boldsymbol{\xi}(t)$（式\eqref{eq:2-67}）  
+        \STATE \textbf{性能边界更新}：计算$\rho(t)$（式\eqref{eq:2-57}），变换误差$\boldsymbol{\varepsilon}(t)$（式\eqref{eq:2-58}）  
+        \STATE \textbf{状态增广}：构建$\tilde{\mathbf{s}}(t) = [\mathbf{s}(t), \boldsymbol{\varepsilon}(t), \boldsymbol{\xi}(t)]$  
+        \STATE \textbf{策略决策}：采样动作$\mathbf{a}(t) \sim \pi_\theta(\cdot|\tilde{\mathbf{s}}(t))$  
+        \STATE 执行动作，观测下一状态$\mathbf{s}(t+1)$，计算代价$c(t)$  
+        \STATE \textbf{约束检查}：计算BLF项$B(h_j(\mathbf{s}))$  
+        \STATE 存储$(\tilde{\mathbf{s}}_t, \mathbf{a}_t, c_t, \tilde{\mathbf{s}}_{t+1})$至回放池$\mathcal{D}$  
+        \IF{更新条件满足}  
+            \STATE 计算复合Lyapunov函数$L_{\text{adapt}}$（式\eqref{eq:2-62}）  
+            \STATE 更新Critic、Actor和Lagrange乘子（式\eqref{eq:2-64}-\eqref{eq:2-65}）  
+            \STATE 自适应调节BLF权重$\mu_j$和环境权重$\eta(\boldsymbol{\xi})$  
+        \ENDIF  
+    \ENDFOR  
+\ENDFOR  
+\RETURN 自适应策略$\pi_\theta$，环境感知Lyapunov函数$L_{\text{adapt}}$  
+\end{algorithmic}  
+\end{algorithm}  
+\paragraph{（8）理论依据与参考文献}  
+  
+本阶段所采用的技术具有坚实的理论基础：  
+  
+\textit{屏障Lyapunov函数}：Tee等人\cite{proposal_ref27}首次系统提出BLF用于状态约束系统的控制设计，证明了在BLF框架下可保证状态约束的严格满足。后续工作将BLF扩展至不确定非线性系统\cite{proposal_ref29}、多智能体系统\cite{proposal_ref30}等场景。本研究将BLF与强化学习结合，通过将约束函数梯度纳入策略更新，实现数据驱动的约束保障。  
+  
+\textit{预设性能控制}：Bechlioulis和Rovithakis\cite{proposal_ref28}提出PPC方法，通过误差变换将约束控制问题转化为无约束问题。该方法已成功应用于机械臂控制\cite{proposal_ref31}、飞行器控制\cite{proposal_ref33}等领域。本研究将PPC的误差变换思想引入状态表示设计，使强化学习策略能够感知性能边界，从而自动生成满足预设性能的控制指令。  
+  
+\textit{自适应Lyapunov方法}：将环境参数纳入Lyapunov函数设计的思想源于自适应控制理论\cite{proposal_ref32}。在传统自适应控制中，通过参数估计更新控制律；本研究将该思想扩展至强化学习框架，通过在线估计湍流参数并调整Lyapunov函数形态，实现对环境变化的主动适应。  
+  
+通过上述设计，阶段二算法使AUV系统具备对海洋湍流扰动的感知、估计和适应能力。与阶段一相比，主要提升体现在：
+\begin{itemize}
+\item （1）Lyapunov函数能够响应环境变化，动态调整稳定性边界；
+\item （2）BLF保证硬性状态约束的严格满足，防止编队发散或碰撞；
+\item （3）PPC提供确定性的收敛速率和精度保障。
+\end{itemize}
+这些特性使多AUV系统在复杂海洋环境中具有更强的生存能力和任务可靠性。 
+\subsubsection{阶段三：跨层协同优化的智能水下物联网架构}  
+  
+阶段一和阶段二分别从内部机制和外部扰动两个维度增强了多AUV控制层面的稳定性。然而，多AUV协同数据采集是一个涉及控制、通信、任务调度多个层面的复杂系统工程。若各层面独立优化，可能出现局部最优而全局失调的问题，例如控制层追求快速机动却超出通信覆盖范围，或任务层频繁切换目标导致控制系统震荡。  
+  
+针对上述问题，本阶段研究突破单一控制维度，构建"控制-通信-任务"深度融合的协同优化框架，实现系统级的稳定性保障与性能优化，具体执行可见下图2.6。  
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\paperwidth]{STAGE_NEW.png}
+    \caption*{图2.6 跨层协同优化的智能水下物联网架构设计图}
+\end{figure}     
+\paragraph{（1）通信约束纳入Lyapunov稳定性分析}  
+  
+水声通信的特殊性（低带宽、高时延、强衰减）对多AUV协同控制构成硬性约束。本研究将通信约束显式纳入Lyapunov稳定性分析框架，设计通信感知的协同控制策略。  
+  
+\textit{通信质量建模}：基于前文建立的水声信道模型（式\eqref{eq:2-18}-\eqref{eq:2-23}），定义AUV $k$与AUV $j$之间的通信质量指标：  
+\begin{equation}  
+\psi_{k,j}(t) = \frac{R_{k,j}(t)}{R_{\max}} \cdot \mathbb{I}\left[d_{k,j}(t) \leq d_{\text{comm}}\right]  
+\label{eq:2-69}  
+\end{equation}  
+其中，$R_{k,j}(t)$为信道容量（式\eqref{eq:2-23}），$R_{\max}$为最大传输速率，$d_{\text{comm}}$为通信范围。$\psi_{k,j} \in [0, 1]$，值越大表示通信质量越好。  
+  
+\textit{通信拓扑约束}：定义集群通信连通性指标为Laplacian矩阵的第二小特征值（Fiedler值）：  
+\begin{equation}  
+\lambda_2(\mathbf{L}(t)) = \min_{\mathbf{x} \perp \mathbf{1}, \|\mathbf{x}\|=1} \mathbf{x}^\top \mathbf{L}(t) \mathbf{x}  
+\label{eq:2-70}  
+\end{equation}  
+其中，$\mathbf{L}(t)$为通信图的Laplacian矩阵，其元素由$\psi_{k,j}(t)$构造。$\lambda_2 > 0$是图连通的充要条件；$\lambda_2$越大，连通性越强。  
+  
+将连通性约束纳入Lyapunov函数，定义通信感知Lyapunov函数：  
+\begin{equation}  
+L_{\text{comm}}(\mathbf{s}) = L_{\text{adapt}}(\mathbf{s}) + \omega_{\text{conn}} \cdot \frac{1}{\lambda_2(\mathbf{L}) + \epsilon_0}  
+\label{eq:2-71}  
+\end{equation}  
+其中，$L_{\text{adapt}}$为阶段二设计的自适应Lyapunov函数，$\omega_{\text{conn}} > 0$为连通性权重，$\epsilon_0 > 0$为防止除零的小常数。当$\lambda_2$减小（连通性降低）时，$L_{\text{comm}}$增大，通过Lyapunov约束迫使策略采取维护连通性的动作。  
+  
+\textit{通信时延补偿}：水声通信的传播时延$\tau_{\text{prop}} = d/c_s$导致状态信息滞后。设AUV $k$接收到的邻居$j$状态为$\hat{\mathbf{s}}_j(t) = \mathbf{s}_j(t - \tau_{k,j})$，采用一阶预测补偿：  
+\begin{equation}  
+\tilde{\mathbf{s}}_j(t) = \hat{\mathbf{s}}_j(t) + \hat{\mathbf{v}}_j(t) \cdot \tau_{k,j}  
+\label{eq:2-72}  
+\end{equation}  
+  
+将预测误差纳入状态不确定性建模，在策略优化中采用鲁棒性设计，确保在时延导致的状态估计误差范围内仍满足稳定性条件。  
+  
+\paragraph{（2）任务调度与运动控制联合优化}  
+  
+传统方法将任务调度（决定访问哪些设备）与运动控制（决定如何到达）分离处理，可能导致次优解。本研究在统一的优化框架中同时考虑两类决策。  
+  
+\textit{任务-控制耦合建模}：在阶段一的MDP基础上，显式建立任务决策与控制决策的耦合关系。定义联合优化目标：  
+\begin{equation}  
+\min_{\pi} \mathbb{E}\left[\sum_{t=0}^{T} \gamma^t \left(c_{\text{task}}(t) + c_{\text{ctrl}}(t) + c_{\text{comm}}(t)\right)\right]  
+\label{eq:2-73}  
+\end{equation}  
+其中：  
+\begin{itemize}  
+\item $c_{\text{task}}(t)$：任务代价，包含数据溢出惩罚、采集延迟惩罚；  
+\item $c_{\text{ctrl}}(t)$：控制代价，包含能耗、运动平滑性（阶段一设计）；  
+\item $c_{\text{comm}}(t)$：通信代价，包含连通性维护、信道质量。  
+\end{itemize}  
+  
+\textit{数据溢出预防机制}：通过预测设备缓冲区状态，主动调度AUV访问高风险设备。定义设备$i$的溢出预测时间：  
+\begin{equation}  
+T_{\text{overflow}}^i(t) = \frac{Q_{\max} - Q_i(t)}{\lambda_i}  
+\label{eq:2-74}  
+\end{equation}  
+  
+当$T_{\text{overflow}}^i(t)$小于最近AUV到达该设备的预计时间时，在奖励函数中增加紧急采集奖励，触发优先调度。  
+  
+\textit{任务冲突消解}：当多个AUV同时选择访问同一设备时，采用基于优先级的分布式消解机制。每个AUV根据式\eqref{eq:2-27}计算访问优先级，优先级最高者获得访问权，其他AUV自动切换至次优目标。该机制无需集中式协调，适应水声通信的带宽限制。  
+  
+\paragraph{（3）分层优化架构}  
+  
+为降低联合优化的计算复杂度，采用分层架构将问题分解：  
+  
+\textit{上层：任务规划层}：以较长时间尺度（多个时隙）运行，负责全局任务分配。输入为所有设备的状态预测$\{Q_i(t), \lambda_i\}$和AUV位置分布，输出为各AUV的目标设备序列$\{i_k^{(1)}, i_k^{(2)}, \ldots\}$。  
+  
+\textit{下层：运动控制层}：以短时间尺度（单个时隙）运行，负责轨迹跟踪和稳定性保障。输入为当前目标设备位置和环境状态，输出为控制指令$(a_k, \omega_k)$。下层采用阶段一和阶段二的LAC算法，保证控制稳定性。  
+  
+两层之间通过目标点传递实现解耦：上层规划目标序列，下层负责稳定地到达每个目标。当下层检测到稳定性风险（如湍流过强、通信即将断裂）时，可向上层反馈，触发任务重规划。  
+  
+\paragraph{（4）奖励函数的跨层设计}  
+  
+综合控制、通信、任务三个层面，设计跨层奖励函数：  
+\begin{equation}  
+r_{\text{cross}}(t) = r_{\text{ctrl}}(t) + r_{\text{comm}}(t) + r_{\text{task}}(t)  
+\label{eq:2-75}  
+\end{equation}  
+  
+\textit{通信层奖励}：  
+\begin{equation}  
+r_{\text{comm}}(t) = \omega_1 \cdot \log(\lambda_2(\mathbf{L}(t)) + \epsilon_0) - \omega_2 \cdot \sum_{k} \mathbb{I}\left[\min_{j \neq k} d_{k,j}(t) > d_{\text{comm}}\right]  
+\label{eq:2-76}  
+\end{equation}  
+第一项奖励高连通性，第二项惩罚孤立AUV。  
+  
+\textit{任务层奖励}：在阶段一的基础上增加溢出预防奖励：  
+\begin{equation}  
+r_{\text{task}}(t) = r^{(1)}(t) + r^{(3)}(t) - \omega_3 \cdot \sum_{i} \mathbb{I}\left[T_{\text{overflow}}^i(t) < T_{\text{th}}\right]  
+\label{eq:2-77}  
+\end{equation}  
+其中，$T_{\text{th}}$为溢出预警阈值。  
+  
+\textit{控制层奖励}：采用阶段一设计的$r^{(2)}(t)$（能耗）、$r^{(4)}(t)$（避碰）、$r^{(5)}(t)$（辅助惩罚），并纳入阶段二的性能边界约束。  
+  
+\paragraph{（5）数字孪生辅助的稳定性验证}  
+  
+为缩小仿真与现实的差距（Sim-to-Real Gap），构建数字孪生验证平台，实现理论证明与实验验证的双重保障。  
+  
+\textit{虚实映射架构}：数字孪生平台由物理层和虚拟层组成。物理层为真实或高保真仿真的AUV系统，虚拟层为基于前文建立的系统模型的快速仿真器。两层通过状态同步机制保持一致：  
+\begin{equation}  
+\mathbf{s}_{\text{virtual}}(t) = \mathbf{s}_{\text{physical}}(t) + \boldsymbol{\delta}(t)  
+\label{eq:2-78}  
+\end{equation}  
+其中，$\boldsymbol{\delta}(t)$为建模误差，通过在线学习持续修正。  
+  
+\textit{稳定性在线验证}：在虚拟层快速仿真未来轨迹，验证Lyapunov条件是否满足。若预测显示稳定性风险，提前调整策略参数或触发保守控制模式。  
+  
+\textit{策略迁移机制}：在虚拟层训练策略，逐步迁移至物理层。采用领域随机化（Domain Randomization）技术，在训练时随机化环境参数（湍流强度、通信噪声等），提升策略的泛化能力：  
+\begin{equation}  
+\boldsymbol{\xi}_{\text{train}} \sim \mathcal{U}[\boldsymbol{\xi}_{\min}, \boldsymbol{\xi}_{\max}]  
+\label{eq:2-79}  
+\end{equation}  
+
+\paragraph{（6）阶段三算法流程}  
+  
+综合上述设计，阶段三算法流程如算法\ref{alg:cross-layer}所示。  
+  
+\begin{algorithm}[H]  
+\caption{跨层协同优化算法}  
+\label{alg:cross-layer}  
+\begin{algorithmic}[1]  
+\REQUIRE 阶段二训练的Adaptive-LAC参数$\theta, \phi$  
+\REQUIRE 通信参数（$d_{\text{comm}}, R_{\max}$），任务参数（$T_{\text{th}}, Q_{\max}$）  
+\REQUIRE 分层优化周期：任务层$T_{\text{task}}$，控制层$T_{\text{ctrl}}$  
+\FOR{每个训练/执行回合}  
+    \STATE 初始化：AUV位置、IoUT设备状态、湍流场、通信拓扑  
+    \FOR{每个任务规划周期 $\tau = 0, T_{\text{task}}, 2T_{\text{task}}, \ldots$}  
+        \STATE \textbf{任务层}：根据设备状态$\{Q_i, \lambda_i\}$和AUV位置，规划目标分配  
+        \STATE 计算溢出预测时间$T_{\text{overflow}}^i$，识别高风险设备  
+        \STATE 分配目标设备序列$\{i_k^{(\cdot)}\}$给各AUV  
+        \FOR{每个控制周期 $t = \tau, \tau+1, \ldots, \tau+T_{\text{task}}-1$}  
+            \STATE \textbf{通信层}：更新通信拓扑$\mathcal{G}(t)$，计算$\lambda_2(\mathbf{L}(t))$  
+            \STATE 检查连通性约束，必要时调整目标以维护通信  
+            \STATE \textbf{控制层}：获取状态$\mathbf{s}_k(t)$（含通信质量、任务优先级）  
+            \STATE 计算通信感知Lyapunov函数$L_{\text{comm}}$（式\eqref{eq:2-71}）  
+            \STATE 采样动作$\mathbf{a}_k(t) \sim \pi_\theta(\cdot|\mathbf{s}_k(t))$  
+            \STATE 执行动作，更新AUV状态、设备缓冲区、通信拓扑  
+            \STATE 计算跨层奖励$r_{\text{cross}}(t)$（式\eqref{eq:2-75}）  
+            \STATE 存储经验，按需更新网络参数  
+            \STATE \textbf{稳定性检查}：验证Lyapunov约束，调节Lagrange乘子  
+        \ENDFOR  
+        \IF{检测到任务冲突或溢出风险}  
+            \STATE 触发任务重规划  
+        \ENDIF  
+    \ENDFOR  
+\ENDFOR  
+\RETURN 跨层协同策略$\pi_\theta$  
+\end{algorithmic}  
+\end{algorithm}  
+  
+通过上述设计，阶段三实现了控制、通信、任务三个层面的深度融合。与前两个阶段相比，主要提升体现在：（1）通信约束被显式纳入Lyapunov稳定性分析，避免因通信断裂导致的协同失效；（2）任务调度与运动控制联合优化，提升整体数据采集效率；（3）分层架构降低计算复杂度，适应实时控制需求；（4）数字孪生平台提供稳定性验证手段，缩小仿真-现实差距。  
+  
+三个阶段构成完整的递进体系：阶段一保障单体控制的内部稳定性，阶段二扩展至环境扰动下的鲁棒稳定性，阶段三提升至系统级的跨层协同稳定性。最终形成一套兼具理论严谨性与工程实用性的多AUV协同控制方法，为智能水下物联网的高效可靠运行提供技术支撑。  
+\newpage  
+\subsubsection{仿真验证与评估体系}  
+  
+为全面验证所提方法的有效性，需要构建系统性的仿真验证平台和评估指标体系。本节从仿真平台搭建、实验场景设计、性能评估指标、对比实验设计四个方面展开详细阐述。  
+  
+\paragraph{（1）仿真平台搭建}    
+  
+仿真平台采用模块化架构，包含四个核心组件，各模块关键参数如表\ref{tab:simulation_params}所示。  
+  
+\begin{table}[H]    
+\centering    
+\caption{仿真平台核心模块参数配置}    
+\label{tab:simulation_params}    
+\begin{tabular}{ccc}    
+\toprule    
+\textbf{模块} & \textbf{参数} & \textbf{设置值} \\    
+\midrule    
+\multirow{4}{*}{物理引擎模块}   
+& 仿真时间步长$\Delta t$ & 0.1 s \\    
+& 最大航速$v^{\max}$ & 2 m/s \\    
+& 最大加速度$\zeta_a$ & 0.5 m/s² \\    
+& 正面投影面积$A_f$ / 阻力系数$C_D$ & 0.1 m² / 0.3 \\    
+\midrule    
+\multirow{4}{*}{水声通信模块}   
+& 载波频率$f_c$ / 带宽$B_w$ & 25 kHz / 10 kHz \\    
+& 发射功率$P_t$ & 160 dB re $\mu$Pa \\    
+& 通信范围$d_{\text{comm}}$ & 500 m \\    
+& 船舶活动因子$s$ / 海面风速$w$ & 0.5 / 10 m/s \\    
+\midrule    
+\multirow{2}{*}{海洋环境模块}   
+& 背景洋流$\mathbf{v}_c$ & $(0.2, 0.1, 0)$ m/s \\    
+& 涡旋漂移速度 & $\mathcal{U}[-0.05, 0.05]$ m/s \\    
+\midrule    
+\multirow{6}{*}{强化学习模块}   
+& 网络结构 & 3层全连接，隐藏层256维 \\    
+& Critic学习率$\alpha_\phi$ & $3 \times 10^{-4}$ \\    
+& Actor学习率$\alpha_\theta$ & $1 \times 10^{-4}$ \\    
+& 回放池容量 / 批量大小 & $10^6$ / 256 \\    
+& 折扣因子$\gamma$ / 软更新系数$\tau$ & 0.99 / 0.005 \\    
+\bottomrule    
+\end{tabular}    
+\end{table}    
+  
+仿真平台遵循OpenAI Gym接口规范，支持单机多进程并行训练，可同时运行多个环境实例加速数据采集。  
+
+  
+\paragraph{（2）实验场景设计}      
+    
+为系统评估算法性能，设计三类实验场景，具体配置如表\ref{tab:scenarios}所示。    
+    
+\begin{table}[H]      
+\centering      
+\caption{实验场景配置}      
+\label{tab:scenarios}  
+\resizebox{\textwidth}{!}{%  
+\begin{tabular}{cccc}      
+\toprule      
+\textbf{参数} & \textbf{基准场景} & \textbf{挑战场景} & \textbf{可扩展性测试} \\      
+\midrule      
+任务区域 & $1000\text{m} \times 1000\text{m}$ & $1000\text{m} \times 1000\text{m}$ & $1000\text{m} \times 1000\text{m}$ \\      
+IoUT设备数量$N$ & 20（均匀分布） & 20（均匀分布） & $\{10, 20, 30, 40, 50\}$ \\      
+AUV数量$K$ & 4 & 4 & $\{2, 4, 6, 8, 10\}$ \\      
+涡旋数量$K_{\text{vortex}}$ & 0 & 5 & 5 \\      
+涡旋强度$\Gamma_k$ & — & $\mathcal{U}[50, 150]$ m²/s & $\Gamma_{\max} \in \{50, 100, 150, 200, 250\}$ \\      
+涡旋半径$\delta_k$ & — & $\mathcal{U}[30, 80]$ m & $\mathcal{U}[30, 80]$ m \\      
+数据生成速率$\lambda_i$ & $\mathcal{U}[1, 5]$ kbps & $\mathcal{U}[1, 5]$ kbps & $\mathcal{U}[1, 5]$ kbps \\      
+缓冲区容量$Q_{\max}$ & 10 Mb & 10 Mb & 10 Mb \\      
+通信范围$d_{\text{comm}}$ & 500 m & 500 m & $\{300, 400, 500, 600, 700\}$ m \\      
+\midrule      
+\textbf{验证目标} & 收敛性与基本稳定性 & 环境自适应与约束保障 & 规模适应能力 \\      
+\bottomrule      
+\end{tabular}%  
+}  
+\\[2pt]      
+{\footnotesize 注：每组实验配置重复运行10次，取平均值和标准差作为评估结果}      
+\end{table}  
+
+  
+\paragraph{（3）性能评估指标体系}  
+  
+建立多维度的性能评估指标体系，涵盖稳定性、任务性能、效率和鲁棒性四个方面。  
+  
+\textit{稳定性指标}：  
+  
+Lyapunov条件满足率$\eta_L$：统计训练/执行过程中Lyapunov约束被满足的比例：  
+\begin{equation}  
+\eta_L = \frac{1}{T}\sum_{t=1}^{T} \mathbb{I}\left[L(\mathbf{s}_{t+1}) - L(\mathbf{s}_t) \leq -\alpha_3 c(\mathbf{s}_t, \mathbf{a}_t)\right]  
+\label{eq:2-80}  
+\end{equation}  
+该指标直接反映Lyapunov稳定性约束的保障程度，$\eta_L$越接近1表示稳定性越好。  
+  
+状态轨迹收敛性$\sigma_s$：衡量系统状态向期望状态收敛的程度，定义为轨迹末端状态误差的标准差：  
+\begin{equation}  
+\sigma_s = \sqrt{\frac{1}{K}\sum_{k=1}^{K}\|\mathbf{q}_k(T) - \mathbf{q}_k^{\text{goal}}\|^2}  
+\label{eq:2-81}  
+\end{equation}  
+  
+策略震荡程度$\Omega_\pi$：衡量策略输出的平稳性，定义为相邻时刻动作变化的平均幅度：  
+\begin{equation}  
+\Omega_\pi = \frac{1}{T-1}\sum_{t=1}^{T-1}\|\mathbf{a}(t+1) - \mathbf{a}(t)\|  
+\label{eq:2-82}  
+\end{equation}  
+该指标越小表示控制越平滑，有利于减少机械磨损和能耗波动。  
+  
+\textit{任务性能指标}：  
+  
+数据采集率$\eta_D$：成功采集的数据量占总生成数据量的比例：  
+\begin{equation}  
+\eta_D = \frac{\sum_{i=1}^{N}\sum_{t=1}^{T} D_i(t)}{\sum_{i=1}^{N}\sum_{t=1}^{T} \lambda_i \Delta t}  
+\label{eq:2-83}  
+\end{equation}  
+  
+数据溢出次数$N_{\text{overflow}}$：统计任务期间发生缓冲区溢出的总次数：  
+\begin{equation}  
+N_{\text{overflow}} = \sum_{i=1}^{N}\sum_{t=1}^{T} \mathbb{I}\left[Q_i(t) = Q_{\max} \land \lambda_i > 0\right]  
+\label{eq:2-84}  
+\end{equation}  
+  
+平均设备等待时间$\bar{W}$：各设备被访问间隔的平均值：  
+\begin{equation}  
+\bar{W} = \frac{1}{N}\sum_{i=1}^{N} \bar{W}_i  
+\label{eq:2-85}  
+\end{equation}  
+其中$\bar{W}_i$为设备$i$的平均等待时间。  
+  
+\textit{效率指标}：  
+  
+总能耗$E_{\text{total}}$：所有AUV在任务期间的能量消耗总和：  
+\begin{equation}  
+E_{\text{total}} = \sum_{k=1}^{K}\sum_{t=1}^{T} E_k(t)  
+\label{eq:2-86}  
+\end{equation}  
+  
+能效比$\eta_E$：单位能耗采集的数据量：  
+\begin{equation}  
+\eta_E = \frac{\sum_{i,t} D_i(t)}{E_{\text{total}}}  
+\label{eq:2-87}  
+\end{equation}  
+  
+训练收敛速度$T_{\text{conv}}$：策略达到稳定性能所需的训练回合数，以累积奖励曲线收敛为判据。  
+  
+\textit{鲁棒性指标}：  
+  
+扰动下性能保持率$\rho_{\text{robust}}$：挑战场景下的性能与基准场景的比值：  
+\begin{equation}  
+\rho_{\text{robust}} = \frac{\eta_D^{\text{challenge}}}{\eta_D^{\text{baseline}}}  
+\label{eq:2-88}  
+\end{equation}  
+  
+约束违反率$\eta_{\text{viol}}$：BLF约束被违反的比例：  
+\begin{equation}  
+\eta_{\text{viol}} = \frac{1}{JT}\sum_{j=1}^{J}\sum_{t=1}^{T} \mathbb{I}\left[h_j(\mathbf{s}(t)) > h_{\max,j}\right]  
+\label{eq:2-89}  
+\end{equation}  
+  
+通信连通性保持率$\eta_{\text{conn}}$：通信图保持连通的时间比例：  
+\begin{equation}  
+\eta_{\text{conn}} = \frac{1}{T}\sum_{t=1}^{T} \mathbb{I}\left[\lambda_2(\mathbf{L}(t)) > 0\right]  
+\label{eq:2-90}  
+\end{equation}  
+  
+\paragraph{（4）对比实验设计}  
+  
+为全面验证所提方法的有效性，设计与传统方法和主流强化学习算法的对比实验，以及分析各模块贡献的消融实验。  
+  
+\textit{对比算法选择}：选取三类共七种代表性算法作为对比基准，涵盖传统路径规划方法、传统控制方法和深度强化学习方法，各算法特点如表\ref{tab:baseline}所示。其中，传统方法（A*、APF、MPC）代表了路径规划和控制领域的经典解决方案：A*算法在静态环境下可获得最优路径，但难以处理动态湍流扰动；APF方法计算效率高但存在局部极小问题；MPC具有一定的稳定性保障但依赖精确的系统模型。深度强化学习方法（DDPG、SAC、PPO、MADDPG）代表了当前数据驱动控制的主流方案，具有良好的环境自适应能力但缺乏稳定性理论保障。  
+  
+\begin{table}[H]  
+\centering  
+\caption{对比算法及其特点}  
+\label{tab:baseline}  
+\begin{tabular}{ccccc}  
+\toprule  
+\textbf{算法} & \textbf{类别} & \textbf{核心机制} & \textbf{稳定性保障} & \textbf{环境自适应} \\  
+\midrule  
+A* & 传统路径规划 & 启发式搜索 & $\times$ & $\times$ \\  
+APF & 传统路径规划 & 人工势场 & $\times$ & $\times$ \\  
+MPC & 传统控制 & 滚动时域优化 & $\checkmark$ & $\triangle$ \\  
+DDPG & 深度强化学习 & 确定性策略梯度 & $\times$ & $\checkmark$ \\  
+SAC & 深度强化学习 & 最大熵框架 & $\times$ & $\checkmark$ \\  
+PPO & 深度强化学习 & 近端策略优化 & $\times$ & $\checkmark$ \\  
+MADDPG & 多智能体RL & 集中训练分布执行 & $\times$ & $\checkmark$ \\  
+LAC（本文） & Lyapunov约束RL & Lyapunov稳定性约束 & $\checkmark$ & $\checkmark$ \\  
+\bottomrule  
+\end{tabular}  
+\\[2pt]  
+{\footnotesize 注：$\checkmark$表示具备，$\times$表示不具备，$\triangle$表示部分具备}  
+\end{table}  
+
+  
+\textit{对比实验设计}：围绕稳定性、任务性能、鲁棒性、可扩展性四个维度设计对比实验，具体内容如表\ref{tab:experiments}所示。  
+  
+\begin{table}[H]  
+\centering  
+\caption{对比实验内容设计}  
+\label{tab:experiments}  
+\begin{tabular}{cccc}  
+\toprule  
+\textbf{实验} & \textbf{评估维度} & \textbf{核心指标} & \textbf{实验场景} \\  
+\midrule  
+实验一 & 稳定性 & $\eta_L$, $\Omega_\pi$, $\sigma_s$ & 基准场景/挑战场景 \\  
+实验二 & 任务性能 & $\eta_D$, $N_{\text{overflow}}$, $\eta_E$ & 基准场景 \\  
+实验三 & 鲁棒性 & $\rho_{\text{robust}}$, $\eta_{\text{viol}}$, $\eta_{\text{conn}}$ & 不同湍流强度 \\  
+实验四 & 可扩展性 & 各指标变化趋势 & 不同AUV/设备数量 \\  
+\bottomrule  
+\end{tabular}  
+\end{table}  
+  
+\textit{消融实验设计}：为定量分析各技术模块对整体性能的贡献，设计消融实验如表\ref{tab:ablation}所示。  
+  
+\begin{table}[H]  
+\centering  
+\caption{消融实验设计}  
+\label{tab:ablation}  
+\begin{tabular}{ccc}  
+\toprule  
+\textbf{对比组} & \textbf{消融变量} & \textbf{验证目标} \\  
+\midrule  
+LAC vs SAC & Lyapunov约束 & Lyapunov约束的必要性 \\  
+LAC vs LAC-NoEntropy & 熵正则化 & 探索机制的作用 \\  
+Adaptive-LAC vs LAC & BLF/PPC模块 & 环境自适应机制的贡献 \\  
+CrossLayer vs Adaptive-LAC & 跨层优化 & 通信-任务协同的效果 \\  
+\bottomrule  
+\end{tabular}  
+\end{table}  
+ 
+\paragraph{（5）结果分析框架}  
+  
+实验结果将从以下维度进行分析：  
+  
+\textit{收敛性分析}：绘制训练过程中累积奖励、Lyapunov条件满足率、Lagrange乘子的变化曲线，分析算法的收敛速度和稳定性。  
+  
+\textit{轨迹可视化}：在二维/三维空间中可视化AUV运动轨迹、湍流场分布和设备访问序列，直观展示控制策略的行为特征。  
+  
+\textit{统计显著性检验}：对重复实验结果进行t检验或Wilcoxon秩和检验，验证性能差异的统计显著性。  
+  
+\textit{计算开销分析}：记录训练时间、推理时间和内存占用，评估算法的实用性。  
+  
+通过上述系统性的仿真验证，将全面评估三阶段递进式稳定性增强方法的有效性，为后续实际部署提供充分的理论和实验依据。  
+  
+
+\subsection{可行性分析}  
+  
+本节从理论可行性、技术可行性、实验条件可行性和创新性四个维度，系统论证所提研究方案的可行性。  
+  
+\subsubsection{理论可行性分析}  
+  
+\paragraph{（1）Lyapunov稳定性理论在强化学习中的适用性}  
+  
+本研究的理论核心是将经典Lyapunov稳定性理论扩展至数据驱动的强化学习框架。这一扩展的可行性由以下理论基础支撑：  
+  
+\begin{itemize}  
+\item{\textbf{经典Lyapunov理论的普适性}}：Lyapunov稳定性理论自19世纪末提出以来，已成为动力系统稳定性分析的标准工具。其核心思想——通过构造能量函数证明系统状态收敛——具有高度的普适性，不依赖于具体的系统形式。近年来，该理论已成功扩展至随机系统、切换系统、时滞系统等复杂场景，为本研究的扩展提供了理论先例。  
+  
+\item{\textbf{均值代价稳定性的理论保障}}：本研究采用的均值代价稳定性定义（式\eqref{eq:2-35}）源于随机最优控制理论。Bertsekas等学者已证明，在适当的正则性条件下，值函数满足Lyapunov函数的基本性质，可作为稳定性分析的候选函数。Han等人在文献中进一步证明，采样Lyapunov条件（式\eqref{eq:2-36}）在大样本极限下收敛至真实期望，为数据驱动的稳定性验证提供了理论保障。  
+  
+\item{\textbf{神经网络函数逼近的万能性}}：Hornik等人证明的万能逼近定理表明，具有足够宽度的单隐层神经网络可以以任意精度逼近任意连续函数。这一结论保证了采用神经网络参数化Lyapunov函数的表达能力，使其能够刻画复杂AUV系统的能量分布特征。本研究采用的正定性参数化结构（式\eqref{eq:2-38}）在保证理论性质的同时，不损失逼近能力。  
+  
+\item{\textbf{约束优化的对偶理论}}：将Lyapunov稳定性条件作为策略优化的约束，并采用Lagrange乘子法求解，其理论基础是凸优化中的对偶理论。虽然强化学习中的优化问题通常非凸，但Lagrange方法在实践中仍表现出良好的收敛性。Tessler等人的研究表明，在适当的学习率设置下，约束强化学习算法可以收敛至可行解。  
+\end{itemize}  
+  
+\paragraph{（2）屏障Lyapunov函数与预设性能控制的理论基础}  
+  
+阶段二采用的BLF和PPC技术具有坚实的理论基础：  
+  
+\begin{itemize}  
+\item{\textbf{BLF的约束保障能力}}：Tee等人在2009年的开创性工作中严格证明了BLF方法的约束保障性质。对于对数型BLF（式\eqref{eq:2-51}），当初始状态满足约束且控制律适当设计时，系统状态将始终保持在约束边界内。这一结论已被后续大量研究验证和扩展，应用于机械臂控制、飞行器控制、船舶控制等领域。  
+  
+\item{\textbf{PPC的收敛性保障}}：Bechlioulis和Rovithakis在2008年提出的PPC方法，通过误差变换将约束控制问题转化为无约束问题。其核心定理表明：若变换后的误差有界，则原始误差必然满足预设的性能边界。这一变换的可逆性和连续性保证了方法的理论严谨性。  
+  
+\item{\textbf{与强化学习的兼容性}}：BLF和PPC最初设计用于模型已知的控制系统。本研究将其融入强化学习框架的创新之处在于：通过将BLF梯度和变换误差纳入状态表示和奖励设计，使无模型的策略学习能够感知约束边界，从而自动生成满足约束的控制策略。这一融合的可行性已在近期安全强化学习研究中得到初步验证。  
+\end{itemize}  
+  
+\paragraph{（3）跨层协同优化的理论支撑}  
+  
+阶段三涉及控制、通信、任务多层面的联合优化，其理论可行性分析如下：  
+  
+\begin{itemize}  
+\item{\textbf{通信约束下的分布式控制理论}}：将通信拓扑约束纳入控制设计的理论框架源于网络化控制系统研究。Olfati-Saber等人建立的图论与多智能体系统的联系表明，通信图的代数性质（如Laplacian特征值）直接决定了分布式控制的收敛性和稳定性。本研究将Fiedler值（式\eqref{eq:2-70}）纳入Lyapunov函数的设计遵循这一理论框架。  
+  
+\item{\textbf{分层优化的最优性分析}}：任务规划与运动控制的分层架构在机器人学中有广泛应用。理论分析表明，当下层控制器能够精确跟踪上层规划的目标时，分层架构可以达到与联合优化相近的性能，同时显著降低计算复杂度。本研究中，阶段一和阶段二提供的稳定性保障确保了下层控制的跟踪能力，为分层架构的有效性提供了基础。  
+\end{itemize}  
+  
+\subsubsection{技术可行性分析}  
+  
+\paragraph{（1）核心算法的可实现性}  
+  
+本研究所依赖的核心算法均已在相关领域得到验证：  
+  
+\begin{itemize}  
+\item{\textbf{LAC算法的成熟性}}：Han等人提出的Lyapunov-based Actor-Critic算法已在多个机器人控制基准任务中验证有效性，包括倒立摆平衡、机械臂控制、四足机器人运动等。实验结果表明，LAC在保持与SAC相当任务性能的同时，显著提升了训练过程的稳定性和策略的鲁棒性。本研究将LAC应用于AUV控制，属于同类问题的领域迁移，技术风险较低。  
+  
+\item{\textbf{SAC/DDPG等基础算法的成熟性}}：作为LAC的基础框架，Soft Actor-Critic和Deep Deterministic Policy Gradient算法已在学术界和工业界广泛应用，其实现代码在多个开源库（如Stable-Baselines3、RLlib、SpinningUp）中可直接获取。这些成熟的代码资源为本研究的算法开发提供了可靠的起点。  
+  
+\item{\textbf{多智能体强化学习的技术积累}}：IOTJ论文中验证的MAISAC算法表明，独立学习与参数共享相结合的多智能体架构能够有效处理多AUV协同问题。本研究在此基础上融入Lyapunov稳定性约束，技术路线清晰，实现难度可控。  
+\end{itemize}  
+  
+\paragraph{（2）系统建模的合理性}  
+  
+本研究建立的系统模型均基于广泛接受的物理原理和工程实践：  
+  
+\begin{itemize}  
+\item{\textbf{AUV运动与能耗模型}}：三自由度运动模型（式\eqref{eq:2-1}）是水下航行器研究中的标准简化模型，在保留主要动力学特征的同时避免了六自由度模型的复杂性。能耗模型（式\eqref{eq:2-4}-\eqref{eq:2-9}）基于计算流体力学的阻力公式，其中速度三次方关系已被大量实验数据验证。  
+  
+\item{\textbf{Lamb涡旋湍流模型}}：Lamb涡旋是流体力学中描述孤立涡旋的经典解析解，被广泛用于海洋工程、航空航天等领域的湍流建模。IOTJ论文采用该模型描述海洋湍流场，实验结果表明其能够有效刻画AUV运动受到的环境扰动影响。  
+  
+\item{\textbf{水声通信信道模型}}：传输损耗模型（式\eqref{eq:2-18}）和Thorp吸收公式（式\eqref{eq:2-19}）是水声通信领域的标准模型，已在大量海洋实验中得到验证。环境噪声模型（式\eqref{eq:2-20}）涵盖了主要噪声源，参数设置参照典型浅海环境，具有良好的代表性。  
+\end{itemize}  
+  
+\paragraph{（3）关键技术的可突破性}  
+  
+本研究涉及的关键技术挑战及其可突破性分析如下：  
+  
+\begin{itemize}  
+\item{\textbf{Lyapunov函数的神经网络参数化}}：将神经网络用于Lyapunov函数参数化是近年来的研究热点。Chang等人的Neural Lyapunov Control、Berkenkamp等人的Safe Model-based RL等工作已验证了这一技术路线的可行性。本研究采用的正定性参数化结构（式\eqref{eq:2-38}）借鉴了这些成功经验。  
+  
+\item{\textbf{环境参数在线估计}}：湍流场参数的在线估计依赖于流速测量数据。HADCP等声学多普勒设备已在海洋观测中广泛应用，能够提供实时的流速剖面数据。递推最小二乘估计方法成熟可靠，计算复杂度适中，适合在线运行。  
+  
+\item{\textbf{跨层优化的实时性}}：分层架构将复杂的联合优化问题分解为任务规划和运动控制两个层次，显著降低了单次决策的计算量。任务规划层以较低频率运行（秒级），运动控制层由轻量化神经网络实现推理（毫秒级），整体计算开销可满足实时控制需求。  
+\end{itemize}  
+  
+\subsubsection{实验条件可行性分析}  
+  
+\paragraph{（1）计算资源保障}  
+  
+深度强化学习训练需要较强的计算能力。本研究的计算资源需求分析如下：  
+  
+\begin{itemize}  
+\item{\textbf{训练阶段}}：单个LAC策略的训练预计需要$10^6$量级的环境交互步数，在配备NVIDIA RTX 3090 GPU的工作站上，预计训练时间为8-12小时。三阶段递进训练可复用前一阶段的网络参数，总训练时间预计在3-5天内完成。  
+  
+\item{\textbf{推理阶段}}：训练完成后，Actor网络的推理计算量较小（单次前向传播约0.1ms），可在嵌入式计算平台（如NVIDIA Jetson系列）上实时运行，满足AUV机载部署需求。  
+  
+\item{\textbf{资源可获取性}}：研究团队具备GPU服务器资源，可满足训练需求。如需更大规模的参数搜索或对比实验，可申请使用学校或云平台的高性能计算资源。  
+\end{itemize}  
+  
+\paragraph{（2）仿真平台可获取性}  
+  
+本研究的仿真验证依赖于以下软件资源：  
+  
+\begin{itemize}  
+\item{\textbf{物理仿真引擎}}：Python生态中的PyBullet、MuJoCo等物理引擎均为开源软件，可免费获取。其中MuJoCo自2022年起已完全开源，消除了许可证限制。这些引擎支持自定义环境开发，可实现AUV三自由度运动仿真。  
+  
+\item{\textbf{强化学习框架}}：PyTorch、TensorFlow等深度学习框架均为开源软件，社区活跃、文档完善。Stable-Baselines3、RLlib等强化学习库提供了SAC、DDPG、PPO等基线算法的标准实现，便于对比实验。  
+  
+\item{\textbf{自定义环境开发}}：OpenAI Gym接口规范已成为强化学习环境的事实标准。基于该接口封装AUV协同数据采集环境，技术路线成熟，开发周期可控（预计2-3周）。  
+\end{itemize}  
+  
+\paragraph{（3）开源代码与参考资源}  
+  
+本研究可利用的开源资源包括：  
+  
+\begin{itemize}  
+\item{\textbf{LAC算法参考实现}}：Han等人的原始论文提供了LAC算法的开源代码，可作为阶段一开发的参考基础。  
+  
+\item{\textbf{安全强化学习资源}}：Safety Gym、Safe-Control-Gym等基准环境提供了约束强化学习的测试平台和基线算法，可用于方法验证和对比分析。  
+  
+\item{\textbf{多智能体强化学习资源}}：EPyMARL、MARLlib等库提供了MADDPG、QMIX等多智能体算法的实现，可作为对比算法或参考实现。  
+  
+\item{\textbf{水下机器人仿真资源}}：UUV Simulator（基于Gazebo/ROS）提供了水下航行器的高保真仿真环境，可用于后期更精细的验证实验。  
+\end{itemize}  
+
+\newpage

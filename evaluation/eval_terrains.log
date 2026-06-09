@@ -1,0 +1,69 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Device: cpu  |  episodes=20
+Ckpts:    ['v5_bppo_A', 'v5_bppo_B', 'v5_iql_A', 'v5_iql_B', 'v5_td3bc_A', 'v5_td3bc_B']
+Terrains: ['default', 'open', 'corridor', 'random', 'maze']
+
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+v5_bppo_A      | default   | sr= 95.0%  rew=  236.9± 41.3  steps=   34  cap=   29  oob=   0%  coll=   5%  ( 30.8s)
+v5_bppo_A      | open      | sr= 45.0%  rew=  240.2± 24.3  steps=   74  cap=   19  oob=   0%  coll=   0%  ( 29.0s)
+v5_bppo_A      | corridor  | sr= 75.0%  rew=  153.8±141.1  steps=   56  cap=   35  oob=   0%  coll=  30%  ( 37.2s)
+v5_bppo_A      | random    | sr=100.0%  rew=  254.1± 31.8  steps=   47  cap=   47  oob=   0%  coll=   0%  ( 38.9s)
+v5_bppo_A      | maze      | sr= 90.0%  rew=  228.5± 46.9  steps=   38  cap=   29  oob=   0%  coll=   0%  ( 28.2s)
+
+v5_bppo_B      | default   | sr= 95.0%  rew=  236.5± 44.9  steps=   33  cap=   28  oob=   0%  coll=   0%  ( 35.8s)
+v5_bppo_B      | open      | sr= 55.0%  rew=  244.0± 21.9  steps=   66  cap=   22  oob=   0%  coll=   0%  ( 37.2s)
+v5_bppo_B      | corridor  | sr= 75.0%  rew=  156.9±141.9  steps=   58  cap=   38  oob=   0%  coll=  30%  ( 52.8s)
+v5_bppo_B      | random    | sr= 95.0%  rew=  243.5± 38.4  steps=   46  cap=   42  oob=   0%  coll=   0%  ( 46.2s)
+v5_bppo_B      | maze      | sr= 90.0%  rew=  231.1± 40.7  steps=   38  cap=   29  oob=   0%  coll=   5%  ( 33.4s)
+
+v5_iql_A       | default   | sr=100.0%  rew=  244.7± 43.9  steps=   32  cap=   32  oob=   0%  coll=   5%  ( 36.1s)
+v5_iql_A       | open      | sr= 55.0%  rew=  244.8± 19.8  steps=   66  cap=   22  oob=   0%  coll=   0%  ( 33.6s)
+v5_iql_A       | corridor  | sr= 70.0%  rew=  143.2±146.7  steps=   58  cap=   32  oob=   0%  coll=  40%  ( 46.5s)
+v5_iql_A       | random    | sr= 95.0%  rew=  250.7± 29.9  steps=   50  cap=   46  oob=   0%  coll=   0%  ( 40.7s)
+v5_iql_A       | maze      | sr= 85.0%  rew=  217.3± 77.8  steps=   39  cap=   24  oob=   0%  coll=   5%  ( 28.0s)
+
+v5_iql_B       | default   | sr= 95.0%  rew=  242.0± 41.5  steps=   36  cap=   31  oob=   0%  coll=   0%  ( 34.9s)
+v5_iql_B       | open      | sr= 50.0%  rew=  236.6± 21.2  steps=   71  cap=   21  oob=   0%  coll=   0%  ( 27.2s)
+v5_iql_B       | corridor  | sr= 75.0%  rew=  150.4±140.6  steps=   57  cap=   36  oob=   0%  coll=  30%  ( 36.3s)
+v5_iql_B       | random    | sr= 95.0%  rew=  250.1± 39.2  steps=   50  cap=   46  oob=   0%  coll=   5%  ( 34.7s)
+v5_iql_B       | maze      | sr= 95.0%  rew=  231.4± 70.2  steps=   38  cap=   33  oob=   0%  coll=   5%  ( 24.5s)
+
+v5_td3bc_A     | default   | sr=100.0%  rew=  263.1± 23.9  steps=   31  cap=   31  oob=   0%  coll=   0%  ( 35.3s)
+v5_td3bc_A     | open      | sr= 60.0%  rew=  260.0± 23.6  steps=   63  cap=   24  oob=   0%  coll=   0%  ( 32.4s)
+v5_td3bc_A     | corridor  | sr= 70.0%  rew=  174.0±135.5  steps=   71  cap=   51  oob=   0%  coll=  30%  ( 63.6s)
+v5_td3bc_A     | random    | sr= 95.0%  rew=  247.8± 36.7  steps=   46  cap=   42  oob=   0%  coll=   5%  ( 43.8s)
+v5_td3bc_A     | maze      | sr= 95.0%  rew=  247.6± 47.5  steps=   45  cap=   41  oob=   0%  coll=   0%  ( 34.2s)
+
+v5_td3bc_B     | default   | sr= 85.0%  rew=  243.4± 28.3  steps=   38  cap=   24  oob=   0%  coll=   0%  ( 39.9s)
+v5_td3bc_B     | open      | sr= 50.0%  rew=  258.9± 22.2  steps=   70  cap=   20  oob=   0%  coll=   0%  ( 32.6s)
+v5_td3bc_B     | corridor  | sr= 65.0%  rew=  161.5±180.1  steps=   78  cap=   55  oob=   0%  coll=  25%  ( 51.4s)
+v5_td3bc_B     | random    | sr=100.0%  rew=  260.7± 35.5  steps=   43  cap=   43  oob=   0%  coll=   0%  ( 29.6s)
+v5_td3bc_B     | maze      | sr=100.0%  rew=  243.3± 29.0  steps=   38  cap=   38  oob=   0%  coll=   0%  ( 23.6s)
+
+
+Total time: 1098.6s
+Saved: /root/autodl-tmp/pursue_20260302/evaluation/v5_terrain_results.json
+
+=== Success Rate (%) ===
+| ckpt | default | open | corridor | random | maze |
+|---|---|---|---|---|---|
+| v5_bppo_A | 95 | 45 | 75 | 100 | 90 |
+| v5_bppo_B | 95 | 55 | 75 | 95 | 90 |
+| v5_iql_A | 100 | 55 | 70 | 95 | 85 |
+| v5_iql_B | 95 | 50 | 75 | 95 | 95 |
+| v5_td3bc_A | 100 | 60 | 70 | 95 | 95 |
+| v5_td3bc_B | 85 | 50 | 65 | 100 | 100 |
+
+=== Mean Reward ===
+| ckpt | default | open | corridor | random | maze |
+|---|---|---|---|---|---|
+| v5_bppo_A | 236.9 | 240.2 | 153.8 | 254.1 | 228.5 |
+| v5_bppo_B | 236.5 | 244.0 | 156.9 | 243.5 | 231.1 |
+| v5_iql_A | 244.7 | 244.8 | 143.2 | 250.7 | 217.3 |
+| v5_iql_B | 242.0 | 236.6 | 150.4 | 250.1 | 231.4 |
+| v5_td3bc_A | 263.1 | 260.0 | 174.0 | 247.8 | 247.6 |
+| v5_td3bc_B | 243.4 | 258.9 | 161.5 | 260.7 | 243.3 |

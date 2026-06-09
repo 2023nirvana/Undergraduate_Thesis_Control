@@ -1,0 +1,10 @@
+\input{./body/undergraduate/final/abstract.tex}
+\input{./body/undergraduate/final/content.tex}
+\input{./body/undergraduate/final/1-introduction.tex}
+\input{./body/undergraduate/final/2-body.tex}
+\input{./body/undergraduate/final/3-chapter3.tex}
+\input{./body/undergraduate/final/4-chapter4.tex}
+\input{./body/undergraduate/final/5-chapter5.tex}
+\input{./body/undergraduate/final/6-chapter6.tex}
+\input{./body/undergraduate/final/post.tex}
+\input{./body/undergraduate/final/3-appendix.tex}

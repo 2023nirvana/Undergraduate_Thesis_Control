@@ -1,0 +1,240 @@
+Loaded v5 direct thrust NN: obs=8, act=8, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+terrain_pred_residual ep=001/20 success=1 steps=108 dist_err=1.02 angle=0.15
+terrain_pred_residual ep=002/20 success=0 steps=300 dist_err=1.23 angle=2.23
+terrain_pred_residual ep=003/20 success=0 steps=300 dist_err=1.54 angle=3.77
+terrain_pred_residual ep=004/20 success=1 steps=100 dist_err=0.89 angle=0.28
+terrain_pred_residual ep=005/20 success=1 steps=94 dist_err=1.38 angle=1.76
+terrain_pred_residual ep=006/20 success=0 steps=300 dist_err=2.07 angle=3.45
+terrain_pred_residual ep=007/20 success=1 steps=158 dist_err=0.93 angle=1.23
+terrain_pred_residual ep=008/20 success=0 steps=300 dist_err=2.66 angle=4.12
+terrain_pred_residual ep=009/20 success=1 steps=186 dist_err=0.73 angle=0.24
+terrain_pred_residual ep=010/20 success=1 steps=159 dist_err=0.19 angle=2.71
+terrain_pred_residual ep=011/20 success=0 steps=300 dist_err=7.71 angle=0.92
+terrain_pred_residual ep=012/20 success=0 steps=300 dist_err=1.90 angle=3.06
+terrain_pred_residual ep=013/20 success=1 steps=179 dist_err=1.12 angle=0.67
+terrain_pred_residual ep=014/20 success=1 steps=176 dist_err=0.92 angle=0.45
+terrain_pred_residual ep=015/20 success=1 steps=122 dist_err=0.60 angle=0.27
+terrain_pred_residual ep=016/20 success=1 steps=177 dist_err=0.88 angle=0.88
+terrain_pred_residual ep=017/20 success=0 steps=300 dist_err=1.45 angle=1.85
+terrain_pred_residual ep=018/20 success=1 steps=232 dist_err=0.66 angle=1.11
+terrain_pred_residual ep=019/20 success=1 steps=170 dist_err=0.86 angle=0.74
+terrain_pred_residual ep=020/20 success=1 steps=176 dist_err=0.71 angle=0.68
+
+Saved story outputs to: /root/autodl-tmp/pursue_20260302/evaluation/_rerun_ch5/pred_conservative
+{
+  "_meta": {
+    "policy": "terrain_pred_residual",
+    "residual_alpha": 0.2,
+    "prediction_horizon": 1.2,
+    "prediction_blend": 0.35,
+    "ckpt": "checkpoints/marl_n3_ring_bc_resume/best.pth",
+    "low_ckpt": "low_near/v5_direct_thrust/checkpoints/best.pth",
+    "curriculum_progress": 0.18944
+  },
+  "terrain_pred_residual": {
+    "episodes": 20,
+    "success_rate": 0.65,
+    "std_success_rate": 0.48936048492959283,
+    "se_success_rate": 0.10942433098048308,
+    "mean_high_steps": 206.85,
+    "std_high_steps": 76.95950746641823,
+    "se_high_steps": 17.208669020981375,
+    "mean_final_distance_error": 1.4727827832102776,
+    "std_final_distance_error": 1.5746701188023333,
+    "se_final_distance_error": 0.35210694277796867,
+    "mean_final_angle_error": 1.5280130714178086,
+    "std_final_angle_error": 1.2727321700992784,
+    "se_final_angle_error": 0.2845915649492812,
+    "mean_final_uniformity": 0.6481694556772709,
+    "std_final_uniformity": 0.285658491372127,
+    "se_final_uniformity": 0.06387518050581131,
+    "mean_min_obstacle_clearance": 0.014445948876800684,
+    "std_min_obstacle_clearance": 0.0470013141461045,
+    "se_min_obstacle_clearance": 0.010509813346251213,
+    "mean_min_pair_distance": 3.787790536880493,
+    "std_min_pair_distance": 1.9336560386794084,
+    "se_min_pair_distance": 0.43237863475901195,
+    "seeds": [
+      13000,
+      13001,
+      13002,
+      13003,
+      13004,
+      13005,
+      13006,
+      13007,
+      13008,
+      13009,
+      13010,
+      13011,
+      13012,
+      13013,
+      13014,
+      13015,
+      13016,
+      13017,
+      13018,
+      13019
+    ],
+    "per_episode": {
+      "captured": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "high_steps": [
+        108.0,
+        300.0,
+        300.0,
+        100.0,
+        94.0,
+        300.0,
+        158.0,
+        300.0,
+        186.0,
+        159.0,
+        300.0,
+        300.0,
+        179.0,
+        176.0,
+        122.0,
+        177.0,
+        300.0,
+        232.0,
+        170.0,
+        176.0
+      ],
+      "final_distance_error": [
+        1.0216008424758911,
+        1.2279942035675049,
+        1.537794828414917,
+        0.8869803547859192,
+        1.3845235109329224,
+        2.0667879581451416,
+        0.9260678291320801,
+        2.657470226287842,
+        0.7314951419830322,
+        0.19046029448509216,
+        7.710141181945801,
+        1.9038448333740234,
+        1.1239436864852905,
+        0.9216184616088867,
+        0.598840594291687,
+        0.8800127506256104,
+        1.4532411098480225,
+        0.6618251800537109,
+        0.8582248687744141,
+        0.7127878069877625
+      ],
+      "final_angle_error": [
+        0.1468632072210312,
+        2.229945421218872,
+        3.765671968460083,
+        0.28425201773643494,
+        1.7605293989181519,
+        3.446672201156616,
+        1.2268972396850586,
+        4.1219096183776855,
+        0.23960594832897186,
+        2.707294464111328,
+        0.9239802360534668,
+        3.0573127269744873,
+        0.6699860095977783,
+        0.449664443731308,
+        0.2737680971622467,
+        0.8774246573448181,
+        1.8498107194900513,
+        1.1078635454177856,
+        0.7392848134040833,
+        0.6815246939659119
+      ],
+      "final_uniformity": [
+        0.9667085409164429,
+        0.46498629450798035,
+        0.17730304598808289,
+        0.9294654130935669,
+        0.5769427418708801,
+        0.20650061964988708,
+        0.7395298480987549,
+        0.10500018298625946,
+        0.9405217170715332,
+        0.3520386815071106,
+        0.7822813987731934,
+        0.284427285194397,
+        0.8448677062988281,
+        0.8933905959129333,
+        0.9319344758987427,
+        0.7950935959815979,
+        0.5615449547767639,
+        0.7371912002563477,
+        0.8399577140808105,
+        0.8337031006813049
+      ],
+      "min_obstacle_clearance": [
+        0.0023668804205954075,
+        5.095157757750712e-05,
+        0.00022777529375161976,
+        0.21194173395633698,
+        0.009933870285749435,
+        8.114732918329537e-05,
+        0.001536902622319758,
+        0.0002911296032834798,
+        0.014131450094282627,
+        0.004651924595236778,
+        6.415889947675169e-05,
+        0.0006049613002687693,
+        0.0001400772453052923,
+        0.00014286224904935807,
+        0.027173960581421852,
+        0.0027296661864966154,
+        0.00037819359567947686,
+        0.012377140112221241,
+        6.720763485645875e-05,
+        2.698395292100031e-05
+      ],
+      "min_pair_distance": [
+        6.364808559417725,
+        2.0215957164764404,
+        2.2683680057525635,
+        2.692124128341675,
+        5.364121913909912,
+        2.339019775390625,
+        3.8818469047546387,
+        2.567380905151367,
+        5.082656383514404,
+        2.909268379211426,
+        9.472631454467773,
+        0.7190561294555664,
+        5.87046480178833,
+        3.1432557106018066,
+        3.526430368423462,
+        4.319937705993652,
+        2.661022901535034,
+        2.950439691543579,
+        4.265083312988281,
+        3.3362979888916016
+      ]
+    }
+  }
+}

@@ -1,0 +1,41 @@
+nohup: ignoring input
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Evaluating 50 episodes...
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Evaluated 10/50 episodes, success rate: 100.0%
+Evaluated 20/50 episodes, success rate: 100.0%
+Evaluated 30/50 episodes, success rate: 100.0%
+Evaluated 40/50 episodes, success rate: 100.0%
+Evaluated 50/50 episodes, success rate: 100.0%
+
+=== Evaluation Summary ===
+Success Rate: 50/50 (100.0%)
+Collision Rate: 14/50 (28.0%)
+Avg Steps (success): 26.6
+Avg Reward: 249.90
+
+Selecting 5 representative cases...
+  fastest_success: seed=20, SUCCESS, steps=11, min_dist=1.579
+  slowest_success: seed=7, SUCCESS, steps=75, min_dist=1.171
+  close_call: seed=20, SUCCESS, steps=11, min_dist=1.579
+  median_success: seed=8, SUCCESS, steps=24, min_dist=1.119
+
+Generating visualizations...
+Generating visualization for fastest_success...
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_fastest_success.png
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_fastest_success.gif
+Generating visualization for slowest_success...
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_slowest_success.png
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_slowest_success.gif
+Generating visualization for close_call...
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_close_call.png
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_close_call.gif
+Generating visualization for median_success...
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_median_success.png
+  Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_median_success.gif
+Saved: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals/best_eval_results.json
+
+Done! Visualizations saved to: checkpoints/ablation_evader_difficulty_unicycle_medium/eval_visuals

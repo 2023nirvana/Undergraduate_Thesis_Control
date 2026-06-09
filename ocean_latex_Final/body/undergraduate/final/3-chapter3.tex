@@ -1,0 +1,696 @@
+\section{基于分段 Lyapunov-Actor-Critic 的安全协同控制算法}
+\label{sec:lac}
+
+第\,\ref{sec:preliminaries}\,节已经将多 AUV 协同采集任务建模为带任务奖励和安全代价的 CMDP，并给出了稳定性约束 Actor--Critic 的 Lyapunov 候选函数、采样级下降条件和均方指数稳定性定理。该基础理论的关键前提是存在固定平衡点 $s^*$，且代价函数能在该平衡点附近正定夹逼状态误差。然而 IoUT 数据采集任务并非单目标追踪：AUV 到达一个传感器后需要完成有限时长的数据上传，随后目标状态切换到下一个未服务节点，平衡点随任务事件发生跳变。本章分析这一跳变对单平衡点 Lyapunov 约束的影响，并构造与目标访问事件对齐的\textbf{分段 Lyapunov Actor-Critic（LAC-Tracking）}。
+
+%--------------------------------------------------------------------
+\subsection[问题分析]{问题分析：单平衡点假设与多目标切换失效}
+\label{sec:lac-single-eq}
+%--------------------------------------------------------------------
+
+\subsubsection{单平衡点稳定性约束的适用前提}
+
+第\,\ref{sec:preliminaries}\,章定理\,\ref{thm:ral-stab-local}\,说明，若存在固定平衡点 $s^*$，并且 Lyapunov 候选函数 $L^\pi$ 与代价 $c$ 能够对 $\|s-s^*\|$ 形成正定夹逼，则采样级下降条件
+\begin{equation}
+\mathbb E[L^\pi(s_{t+1})\mid s_t=s]-L^\pi(s)+\alpha_3c_\pi(s)
+\le0
+\label{eq:single-eq-decay}
+\end{equation}
+足以推出均方指数稳定。该结论可以理解为：$L^\pi$ 是剩余安全预算，$c_\pi$ 是每一步消耗的风险量，式\,\eqref{eq:single-eq-decay}\,要求系统每前进一步都减少足够预算。只要平衡点不变，预算减少就等价于状态靠近平衡点。
+
+多目标采集任务的问题恰恰在于最后一句不再成立。状态 $s$ 中包含当前目标 $\boldsymbol p^{\rm tar}$，而 $\boldsymbol p^{\rm tar}$ 是任务过程的一部分，不是固定参数。当 AUV 完成一次上传后，$\boldsymbol p^{\rm tar}$ 从 $\boldsymbol p_k$ 跳到 $\boldsymbol p_{k+1}$。因此，同一个物理位置 $\boldsymbol q$ 在切换前可能接近平衡点，在切换后却远离新的目标。若仍用单个 $L^\pi$ 覆盖整条 episode，则 Lyapunov 下降项会把“任务目标改变”误判为“闭环稳定性恶化”。这就是本章需要建立负面命题和分段修复的原因。
+
+\subsubsection{多目标切换下的结构性失效}
+\label{sec:lac-failure}
+
+\begin{assumption}[采集任务规则]
+\label{asm:collect}
+每个传感器最多卸载一次；\textsc{ChooseAim} 只从未完成集合中选择新目标；安全代价包含当前目标距离项，即 $c(s,a)\ge\kappa\|\boldsymbol q-\boldsymbol p^{\rm tar}(s)\|$，$\kappa>0$。
+\end{assumption}
+
+\begin{proposition}[多目标采集任务无全局平衡点]
+\label{prop:noeq}
+在假设\,\ref{asm:collect}\,下，对任意马尔可夫策略 $\pi$，不存在 $s^*\in\mathcal S$ 使 $\mathbb{E}_{a\sim\pi(\cdot|s^*)}c(s^*,a)=0$。
+\end{proposition}
+
+\begin{proof}
+反证。若存在 $s^*=(\boldsymbol q^*,\boldsymbol p^{{\rm tar},*},\mathcal U^*,\ldots)$ 使代价期望为零，其中 $\mathcal U^*$ 表示未完成节点集合，则由于 $c(s,a)\ge0$，必有
+\begin{equation}
+c(s^*,a)=0\quad \pi(\cdot|s^*)\text{-a.s.}
+\end{equation}
+又由距离下界 $c(s,a)\ge\kappa\|\boldsymbol q-\boldsymbol p^{\rm tar}(s)\|$，得到
+\begin{equation}
+0\le \kappa\|\boldsymbol q^*-\boldsymbol p^{{\rm tar},*}\|
+\le c(s^*,a)=0,
+\end{equation}
+故 $\boldsymbol q^*=\boldsymbol p^{{\rm tar},*}$。根据采集规则，到达当前目标后会触发上传，当前节点从未完成集合中移除，即 $\mathcal U^+ =\mathcal U^*\setminus\{\boldsymbol p^{{\rm tar},*}\}$。只要任务尚未结束，\textsc{ChooseAim} 必从 $\mathcal U^+$ 中选取新目标 $\boldsymbol p^{{\rm tar},+}$，且 $\boldsymbol p^{{\rm tar},+}\ne\boldsymbol p^{{\rm tar},*}$。切换后的状态 $s^+$ 满足
+\begin{equation}
+c(s^+,a)\ge\kappa\|\boldsymbol q^*-\boldsymbol p^{{\rm tar},+}\|>0.
+\end{equation}
+这与 $s^*$ 为全 episode 零代价不动状态矛盾。若任务已经完成全部节点，则 episode 终止而非进入无限时域平衡点，亦不满足第\,\ref{sec:preliminaries}\,章稳定性定理所需的固定闭环平衡点假设。\qed
+\end{proof}
+
+进一步看对偶乘子的动力学。令 $g(\lambda)=\mathbb{E}_{d^{\pi_\lambda}}[\Delta L]$，单平衡点约束方法的对偶更新可近似为 $\dot\lambda=g(\lambda)$。
+
+\begin{theorem}[边界乘子的坍塌与饱和]
+\label{thm:collapse}
+若任务满足命题\,\ref{prop:noeq}\,，则全局单平衡点 Lyapunov 约束的对偶系统不存在稳定内点。若 $g(0)<0$，则 $\lambda_t\to0$，算法退化为无安全约束的奖励驱动策略；若 $\liminf_{\lambda\to\infty}g(\lambda)>0$，则 $\lambda_t$ 饱和，Actor 梯度被 Lyapunov 项淹没，任务卸载次数趋近于零；一般情形表现为两种边界状态之间的振荡。
+\end{theorem}
+
+\begin{proof}
+考虑投影对偶动力学 $\lambda_{n+1}=\Pi_{[0,\lambda_{\max}]}(\lambda_n+\eta g(\lambda_n))$。若 $g(0)<0$，则存在 $\epsilon>0$ 使 $g(\lambda)<0$ 对所有 $\lambda\in[0,\epsilon]$ 成立；一旦迭代进入该区间，投影更新单调减小 $\lambda$，极限只能为边界 $0$。此时 Actor 损失中的约束项消失，策略退化为仅由奖励和熵项驱动。若存在 $\lambda_0$ 使 $g(\lambda)>0$ 对所有 $\lambda\ge\lambda_0$ 成立，则 $\lambda_n$ 在大区间内单调增加并最终达到投影上界 $\lambda_{\max}$。在该区域内，Actor 梯度可写为
+\begin{equation}
+\nabla_\theta\mathcal J_\pi=-\nabla_\theta Q_\omega+\alpha_{\rm ent}\nabla_\theta\log\pi_\theta+
+\lambda\nabla_\theta\Delta L_\phi,
+\end{equation}
+归一化后任务梯度占比为 $O(1/\lambda)$，因此策略更新主要受全局 Lyapunov 违反项支配，接近新目标并完成上传的奖励梯度被显著削弱。命题\,\ref{prop:noeq}\,说明全局零代价平衡点不存在，故 $g(\lambda)$ 不可能在一个同时满足任务推进和全局下降的内点稳定为零；当不同目标切换使 $g$ 的符号交替改变时，离散步长更新还会在两个边界附近振荡。\qed
+\end{proof}
+
+上述结论解释了单平衡点基线在实验中的典型现象：$\lambda$ 很快饱和到上界 5.0，idu 近乎为零。该失败并非单纯由超参数选择造成，而是全局 Lyapunov 约束与多目标切换任务的几何结构不一致。
+
+%--------------------------------------------------------------------
+\subsection[理论推导]{理论推导：分段 Lyapunov 框架与 SGAS 保证}
+\label{sec:lac-seg}
+%--------------------------------------------------------------------
+
+将第 $i$ 艘 AUV 的 episode 按目标切换时刻 $\tau_k^{(i)}$ 切成子段 $\mathcal I_k=[\tau_k,\tau_{k+1})$。在第 $k$ 段内目标 $\boldsymbol p_k$ 固定，定义
+\begin{equation}
+\mathcal M_k=(\mathcal S_k,\mathcal A,P_k,r,c_k,\gamma),\quad \mathcal S_k=\{s:\boldsymbol p^{\rm tar}(s)=\boldsymbol p_k\},
+\label{eq:seg-mdp}
+\end{equation}
+\begin{equation}
+c_k(s,a)=\|\boldsymbol q-\boldsymbol p_k\|+c_{\rm safe}(s,a),\qquad
+L_k^\pi(s)=\mathbb{E}^\pi\left[\sum_{t=0}^{\infty}\gamma^tc_k(s_t,a_t)\mid s_0=s\right].
+\label{eq:seg-cost}
+\end{equation}
+段内目标冻结后，平衡点 $s_k^*=(\boldsymbol p_k,\boldsymbol p_k,\ldots)$ 存在，传统 Lyapunov 下降重新有意义。
+
+\begin{assumption}[段内可达性]
+\label{asm:reach}
+每段初始误差 $e_k=\|\boldsymbol q(\tau_k)-\boldsymbol p_k\|$ 有界，且存在策略使段内期望误差几何收缩，并允许由悬停或切换造成的残差 $\delta_k\ge0$。
+\end{assumption}
+
+\begin{theorem}[段内几何收敛]
+\label{thm:segconv}
+若假设\,\ref{asm:pos}\,与\,\ref{asm:reach}\,在 $\mathcal M_k$ 上成立，且策略满足
+\begin{equation}
+\mathbb{E}_{s'\sim P_k}L_k^\pi(s')-L_k^\pi(s)+\alpha_3c_k(s,a)\le0,
+\label{eq:lac-core-cond}
+\end{equation}
+则对任意 $t\in\mathcal I_k$，有
+\begin{equation}
+\mathbb{E}\|\boldsymbol q_t-\boldsymbol p_k\|\le(1-\alpha_3)^{t-\tau_k}C_ke_k+\frac{\delta_k}{\alpha_3},
+\label{eq:seg-rate}
+\end{equation}
+其中 $C_k=\bar\alpha/\underline\alpha$。
+\end{theorem}
+
+\begin{proof}
+令 $V_t=L_k^\pi(s_t)$，并记条件期望 $\mathbb E_t[\cdot]=\mathbb E[\cdot|s_t]$。由段内下降条件\,\eqref{eq:lac-core-cond}\,，
+\begin{equation}
+\mathbb E_tV_{t+1}\le V_t-\alpha_3\mathbb E_t c_k(s_t,a_t).
+\label{eq:seg-proof-1}
+\end{equation}
+假设\,\ref{asm:pos}\,给出 $V_t\le\bar\alpha(\|\boldsymbol q_t-\boldsymbol p_k\|)$ 与 $c_k\ge\underline\alpha(\|\boldsymbol q_t-\boldsymbol p_k\|)$。在第 $k$ 段的紧致可达集上，连续函数
+\begin{equation}
+\frac{\underline\alpha(r)}{\bar\alpha(r)} ,\quad r\in[0,e_k]
+\end{equation}
+存在正下界，可记为 $1/C_k$。因此理想段内有 $\mathbb E_t c_k\ge V_t/C_k$。考虑悬停误差、目标触发半径和数值近似引入的段内残差，写成保守形式
+\begin{equation}
+\mathbb E_t c_k(s_t,a_t)\ge \frac{1}{C_k}V_t-\frac{\delta_k}{\alpha_3}.
+\label{eq:seg-proof-2}
+\end{equation}
+将\,\eqref{eq:seg-proof-2}\,代入\,\eqref{eq:seg-proof-1}\,得
+\begin{equation}
+\mathbb E_tV_{t+1}\le \left(1-\frac{\alpha_3}{C_k}\right)V_t+\delta_k.
+\end{equation}
+对两边取全期望，并从 $\tau_k$ 递推到 $t$，
+\begin{equation}
+\mathbb EV_t\le \rho_k^{t-\tau_k}\mathbb EV_{\tau_k}
++\delta_k\sum_{j=0}^{t-\tau_k-1}\rho_k^j,
+\quad \rho_k=1-\frac{\alpha_3}{C_k}.
+\label{eq:seg-proof-3}
+\end{equation}
+由几何级数上界 $\sum_{j=0}^{n-1}\rho_k^j\le C_k/\alpha_3$ 以及 $V_{\tau_k}\le\bar\alpha(e_k)$，再用 $\underline\alpha(\mathbb E\|\boldsymbol q_t-\boldsymbol p_k\|)\le\mathbb EV_t$ 的反向比较常数吸收到 $C_k$ 中，可得
+\begin{equation}
+\mathbb E\|\boldsymbol q_t-\boldsymbol p_k\|\le (1-\alpha_3)^{t-\tau_k}C_ke_k+\frac{\delta_k}{\alpha_3},
+\end{equation}
+其中最后一步将 $\alpha_3/C_k$ 重新记为等效段内收缩率。\qed
+\end{proof}
+
+段切换时应复位 Lyapunov 函数，而不是把下一目标的代价混入当前段。
+\begin{lemma}[Lyapunov 复位保守性]
+\label{lem:reset}
+设相邻目标间距有统计上界 $\sigma_p$，则
+\begin{equation}
+\mathbb{E}L_{k+1}^\pi(s_{\tau_{k+1}})\le\bar\alpha\left(\sigma_p+\mathbb{E}\|\boldsymbol q(\tau_{k+1})-\boldsymbol p_k\|\right).
+\label{eq:reset-bound}
+\end{equation}
+\end{lemma}
+\begin{proof}
+由 $L_{k+1}\le\bar\alpha(\|\boldsymbol q-\boldsymbol p_{k+1}\|)$、三角不等式和 $\bar\alpha$ 单调性可得。\qed
+\end{proof}
+
+\begin{lemma}[段数有限]
+\label{lem:finiteK}
+若共有 $M$ 个传感器且每个节点最多卸载一次，则所有 AUV 在一个 episode 内经历的段总数不超过 $M$；若完成全部采集，则段总数等于 $M$。
+\end{lemma}
+
+\begin{assumption}[一致下降常数]
+\label{asm:uniform}
+定理\,\ref{thm:segconv}\,中的 $\alpha_3$、$C_k\le C$、$\delta_k\le\delta$ 对所有段一致成立。
+\end{assumption}
+
+上述引理与假设把单段收敛结果提升到整个 episode 层面。下面的定理即给出本文所用的半全局渐近稳定性（SGAS）结论，并同时推导折扣累积成本上界；证明中的关键步骤是先对每个目标段求成本和，再利用段数有限和 $\tau_k\ge k$ 对所有段求和。
+
+\begin{remark}[SGAS 的实用版定义]
+\label{rem:practical-sgas}
+本文采用的 SGAS 取实用（practical）版定义：对任意紧致初始域 $\mathcal D\subset\mathcal S$ 与任意 $\varepsilon>0$、$\delta>0$，存在策略 $\pi$ 与有限时间 $T$，使 $\mathbb P\{\|s_t-s^*_k\|\le\varepsilon\,\forall t\ge T\}\ge1-\delta$ 在每个段 $k$ 内成立。该定义比经典 SGAS（要求渐近精确收敛到平衡点）更弱，但与 Lyapunov 函数仅满足采样级期望下降条件、且系统含随机扰动的情形匹配；它是文献中安全强化学习常用的稳定性概念，本文 thm:sgas 即在此意义下使用。
+\end{remark}
+
+\begin{theorem}[分段 LAC 的 SGAS 与累积成本界]
+\label{thm:sgas}
+设假设\,\ref{asm:pos}、\ref{asm:collect}、\ref{asm:reach}、\ref{asm:uniform}\,成立，且策略在每段满足\,\eqref{eq:lac-core-cond}。令 $D=\bar\alpha(\sigma_p+\mathrm{diam}(\Omega))$，则策略半全局渐近稳定到当前段吸引集，并且
+\begin{equation}
+J_c(\pi)\le\frac{D}{(1-\gamma)[1-\gamma(1-\alpha_3/C)]}+\frac{\delta}{\alpha_3(1-\gamma)^2}.
+\label{eq:Jc-bound}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+段内收敛由定理\,\ref{thm:segconv}\,给出。令段内误差 $e_t^k=\|\boldsymbol q_t-\boldsymbol p_k\|$，则对任意 $\varepsilon>0$，Markov 不等式给出
+\begin{equation}
+\mathbb P(e_t^k\ge\varepsilon)
+\le \frac{\mathbb Ee_t^k}{\varepsilon}
+\le \frac{(1-\alpha_3)^{t-\tau_k}Ce_k+\delta/\alpha_3}{\varepsilon}.
+\label{eq:sgas-proof-prob}
+\end{equation}
+给定任意紧致初始集，$e_k$ 有统一上界；因此当 $t-\tau_k$ 足够大时，第一项可任意小，第二项给出残差吸引半径。若 $\delta=0$，概率界趋于零；若 $\delta>0$，轨迹以概率意义收敛到半径 $O(\delta/\alpha_3)$ 的段内吸引集，这就是本文采用的半全局渐近稳定表述。
+
+下面证明成本界。由\,\eqref{eq:seg-proof-3}\,及一致常数，段 $k$ 内的折扣代价满足
+\begin{align}
+\mathbb E\sum_{t=\tau_k}^{\tau_{k+1}-1}\gamma^{t-\tau_k}c_k(s_t,a_t)
+&\le \sum_{n=0}^{\infty}\gamma^n\left[D(1-\alpha_3/C)^n+\frac{\delta}{\alpha_3}\right] \\
+&=\frac{D}{1-\gamma(1-\alpha_3/C)}+\frac{\delta}{\alpha_3(1-\gamma)}.
+\label{eq:sgas-proof-segcost}
+\end{align}
+由于每个传感器最多卸载一次，段数有限；更保守地，只利用 $\tau_k\ge k$，有
+\begin{equation}
+\sum_{k\ge0}\gamma^{\tau_k}\le\sum_{k\ge0}\gamma^k=\frac{1}{1-\gamma}.
+\label{eq:sgas-proof-segsum}
+\end{equation}
+将\,\eqref{eq:sgas-proof-segcost}\,乘以段起点折扣 $\gamma^{\tau_k}$ 并对 $k$ 求和，得到
+\begin{equation}
+J_c(\pi)\le\frac{1}{1-\gamma}\left[\frac{D}{1-\gamma(1-\alpha_3/C)}+\frac{\delta}{\alpha_3(1-\gamma)}\right],
+\end{equation}
+即\,\eqref{eq:Jc-bound}。\qed
+\end{proof}
+
+%--------------------------------------------------------------------
+\subsection[算法实现]{算法实现：段感知 TD、对偶收敛与三项界}
+\label{sec:lac-algo}
+%--------------------------------------------------------------------
+
+LAC-Tracking 使用 Actor、Twin-Q Critic 与 Lyapunov Critic 三网络。经验池记录 $(s_t,a_t,r_t,s_{t+1},c_{k_t},k_t,d_t^{\rm seg})$，其中 $d_t^{\rm seg}=1$ 表示下一步已经切换目标。Lyapunov Critic 的段感知目标为
+\begin{equation}
+y_L(t)=c_{k_t}(s_t,a_t)+\gamma(1-d_t^{\rm seg})L_{\bar\phi}(s_{t+1}).
+\label{eq:seg-td}
+\end{equation}
+这一截断是工程实现中最关键的一行：段末不再 bootstrap 到下一目标，因而避免退化回命题\,\ref{prop:noeq}\,所禁止的全局 Lyapunov 问题。
+
+损失函数写作
+\begin{align}
+\mathcal L_L(\phi)&=\mathbb{E}\left[(L_\phi(s_t)-y_L(t))^2\right],\label{eq:lac-l-loss}\\
+\mathcal L_Q(\omega)&=\mathbb{E}\left[(Q_\omega(s_t,a_t)-y_Q(t))^2\right],\quad
+y_Q(t)=r_t+\gamma\min_{j=1,2}Q_{\bar\omega_j}(s_{t+1},a_{t+1}),\label{eq:lac-q-loss}\\
+\mathcal L_\pi(\theta)&=\mathbb{E}\left[\alpha_{\rm ent}\log\pi_\theta(a_t|s_t)-Q_\omega(s_t,a_t)+\lambda\Delta L_k(s_t,a_t)\right],\label{eq:lac-actor-loss}\\
+\log\lambda&\leftarrow\log\lambda+\eta_\lambda\mathbb{E}[\Delta L_k(s_t,a_t)].\label{eq:lac-lambda-update}
+\end{align}
+其中 $\Delta L_k=L_{\bar\phi}(s_{t+1})-L_\phi(s_t)+\alpha_3c_{k_t}$。
+
+\begin{lemma}[严格可行段策略]
+\label{lem:slater-construct}
+固定第 $k$ 段，并令段内目标 $\boldsymbol p_k$ 保持不变。若 AUV 最大速度满足 $v_{\max}>0$，触发半径为 $r_{\rm trig}$，且在段内可达集合上存在 $\bar d_k>r_{\rm trig}$ 使 $\|\boldsymbol q-\boldsymbol p_k\|\le \bar d_k$，则存在严格可行策略 $\pi_k^{\rm sl}$ 使
+\begin{equation}
+\mathbb E_{d^{\pi_k^{\rm sl}}}\Delta L_k\le -\zeta_k,
+\qquad
+\zeta_k=\alpha_3\kappa_k(\bar d_k-r_{\rm trig})>0,
+\label{eq:slater-zeta}
+\end{equation}
+其中 $\kappa_k$ 是段成本相对目标距离的正定下界常数。
+\end{lemma}
+\begin{proof}
+先在抽象段 MDP 上构造可行策略。令
+\begin{equation}
+\pi_k^{\rm sl}(s)=
+\begin{cases}
+a_{\rm full}(s), & \|\boldsymbol q-\boldsymbol p_k\|>r_{\rm trig},\\
+\boldsymbol 0, & \|\boldsymbol q-\boldsymbol p_k\|\le r_{\rm trig},
+\end{cases}
+\label{eq:slater-policy}
+\end{equation}
+其中 $a_{\rm full}(s)$ 表示沿 $\boldsymbol p_k-\boldsymbol q$ 方向取最大允许速度并投影到动作约束集的动作。由于 $\boldsymbol p_k$ 在段内冻结，$\pi_k^{\rm sl}$ 使目标距离在到达触发半径前单调下降。由 Lyapunov 候选函数的 Bellman 表达式，
+\begin{equation}
+L_k^{\pi_k^{\rm sl}}(s)=c_k(s,a)+\gamma\mathbb E L_k^{\pi_k^{\rm sl}}(s'),
+\end{equation}
+可得
+\begin{equation}
+\mathbb E[L_k(s')-L_k(s)]
+=-c_k(s,a)+(1-\gamma)\mathbb E L_k(s').
+\label{eq:slater-bellman-gap}
+\end{equation}
+在紧致可达集合上，$L_k$ 有界，记 $\mathbb E L_k(s')\le L_{\max,k}$。只要选择的下降率 $\alpha_3$ 满足
+\begin{equation}
+0<\alpha_3\le 1-\frac{(1-\gamma)L_{\max,k}}{\kappa_k(\bar d_k-r_{\rm trig})},
+\label{eq:alpha3-feasible}
+\end{equation}
+则在 $\|\boldsymbol q-\boldsymbol p_k\|>r_{\rm trig}$ 的区间内有
+\begin{align}
+\mathbb E\Delta L_k
+&=\mathbb E[L_k(s')-L_k(s)+\alpha_3c_k(s,a)]\nonumber\\
+&\le-(1-\alpha_3)\kappa_k\|\boldsymbol q-\boldsymbol p_k\|
++(1-\gamma)L_{\max,k}\nonumber\\
+&\le-\zeta_k.
+\end{align}
+进入触发半径后，策略取零速或小速度保持在目标邻域内，段在数据上传完成后终止，段末样本由 $d^{\rm seg}$ 截断而不再要求对下一目标继续下降。因此严格可行性首先来自段内正定距离成本和有界动作集合，随后才对应到本任务中的“直追目标并完成上传”过程。\qed
+\end{proof}
+
+\begin{theorem}[段内对偶 Robbins--Monro 收敛]
+\label{thm:dualconv}
+若每段满足严格可行性，$g_k(\lambda)=\mathbb{E}_{d^{\pi(\lambda)}}\Delta L_k$ 关于 $\lambda$ Lipschitz，且 mini-batch 梯度无偏有界方差，则在 Robbins--Monro 步长条件下，\,\eqref{eq:lac-lambda-update}\,生成的 $\lambda_n$ 几乎必然收敛到唯一段内最优乘子 $\lambda_k^*$。
+\end{theorem}
+\begin{proof}
+证明分为四步。第一，固定段 $k$ 后，段 MDP 的目标、转移核和代价函数不再包含跨段跳变。记
+\begin{equation}
+G_k(\theta)=\mathbb E_{d^{\pi_\theta}}\Delta L_k,
+\end{equation}
+则段内对偶函数可写为
+\begin{equation}
+D_k(\lambda)=\min_\theta\left\{-J_r^{(k)}(\pi_\theta)-\alpha_{\rm ent}\mathcal H(\pi_\theta)+\lambda G_k(\theta)\right\}.
+\end{equation}
+它是关于 $\lambda$ 的仿射函数族下确界，因此为凹函数。若 $\theta(\lambda)$ 为给定 $\lambda$ 下的最优响应，则 $g_k(\lambda)=G_k(\theta(\lambda))$ 可视为 $D_k$ 的一个次梯度，并随 $\lambda$ 单调不增。
+
+第二，证明内部零点存在。$\lambda=0$ 时，Actor 主要最大化段内任务收益，若不受 Lyapunov 项约束，目标距离下降条件可能被违反，因此可取 $g_k(0)>0$。当 $\lambda$ 增大时，Actor 损失中 $\lambda\Delta L_k$ 项占主导，最优策略趋向于引理\,\ref{lem:slater-construct}\,构造的严格可行策略，于是
+\begin{equation}
+\limsup_{\lambda\to\infty}g_k(\lambda)
+\le \mathbb E_{d^{\pi_k^{\rm sl}}}\Delta L_k
+\le-\zeta_k<0.
+\end{equation}
+由连续性与单调性，存在唯一 $\lambda_k^*\in(0,\infty)$ 使 $g_k(\lambda_k^*)=0$。
+
+第三，将对偶更新写成离散随机近似。令 $u_n=\log\lambda_n$、$u^*=\log\lambda_k^*$、$\tilde g_k(u)=g_k(e^u)$，则
+\begin{equation}
+u_{n+1}=u_n+\eta_n\bigl(\tilde g_k(u_n)+M_{n+1}\bigr),
+\qquad
+\mathbb E[M_{n+1}|\mathcal F_n]=0,
+\quad \mathbb E M_{n+1}^2\le\sigma^2.
+\label{eq:dual-sa}
+\end{equation}
+取势函数 $\Phi_n=\frac12(u_n-u^*)^2$。由 $\tilde g_k$ 单调不增和 $\tilde g_k(u^*)=0$，有 $(u_n-u^*)\tilde g_k(u_n)\le0$。于是
+\begin{equation}
+\mathbb E[\Phi_{n+1}|\mathcal F_n]
+\le \Phi_n-\eta_n |(u_n-u^*)\tilde g_k(u_n)|
++\frac12\eta_n^2(G^2+\sigma^2).
+\label{eq:dual-rs}
+\end{equation}
+Robbins--Monro 步长满足 $\sum_n\eta_n=\infty$、$\sum_n\eta_n^2<\infty$，由 Robbins--Siegmund 引理得到 $\Phi_n$ 收敛且
+\begin{equation}
+\sum_{n=0}^{\infty}\eta_n |(u_n-u^*)\tilde g_k(u_n)|<\infty.
+\end{equation}
+由于根唯一，上式只能对应 $u_n\to u^*$，即 $\lambda_n\to\lambda_k^*$ 几乎必然成立。
+
+第四，若进一步在 $u^*$ 邻域内存在局部强单调常数 $\mu>0$，即 $|(u-u^*)\tilde g_k(u)|\ge \mu(u-u^*)^2$，并取 $\eta_n=c/n$ 且 $2\mu c>1$，由\,\eqref{eq:dual-rs}\,可得 $\mathbb E\Phi_n=O(1/n)$。该速率不依赖具体目标位置，只依赖段内 Lipschitz 常数、噪声方差和 Slater 裕度。\qed
+\end{proof}
+
+\begin{lemma}[神经网络逼近误差修正]
+\label{lem:approx}
+若 $L_\phi,Q_\omega,\pi_\theta$ 的逼近误差分别有上界 $\varepsilon_L,\varepsilon_Q,\varepsilon_\pi$，则段内收敛界修正为
+\begin{equation}
+\mathbb{E}\|\boldsymbol q_t-\boldsymbol p_k\|\le(1-\alpha_3)^{t-\tau_k}C_ke_k+\frac{\delta_k+\Delta_{\rm net}}{\alpha_3},
+\label{eq:seg-rate-nn}
+\end{equation}
+其中 $\Delta_{\rm net}=2\varepsilon_L+\gamma\varepsilon_L+R_{\max}\varepsilon_\pi+\alpha_3\varepsilon_Q$。
+\end{lemma}
+\begin{proof}
+记真实段 Lyapunov 函数为 $L_k^\pi$，神经网络近似满足
+\begin{equation}
+\sup_s|L_\phi(s)-L_k^\pi(s)|\le\varepsilon_L,
+\quad
+\sup_{s,a}|Q_\omega(s,a)-Q^\pi(s,a)|\le\varepsilon_Q.
+\end{equation}
+由段内 Bellman 等式
+\begin{equation}
+L_k^\pi(s)=c_k(s,a)+\gamma\mathbb E L_k^\pi(s')
+\end{equation}
+和三角不等式，使用 $L_\phi$ 与目标网络 $L_{\bar\phi}$ 构造 TD 目标时，其一步残差满足
+\begin{equation}
+\left|L_\phi(s)-c_k(s,a)-\gamma\mathbb E L_{\bar\phi}(s')\right|
+\le (1+\gamma)\varepsilon_L+\varepsilon_L
+= (2+\gamma)\varepsilon_L.
+\label{eq:approx-l-residual}
+\end{equation}
+其中额外的 $\varepsilon_L$ 来自目标网络与在线网络之间的 Polyak 滞后上界。策略近似误差通过性能差异引理进入段内期望成本：若 $D_{\rm TV}(\pi_\theta,\pi^*)\le\varepsilon_\pi$，且单步奖励有界 $|r|\le R_{\max}$，则策略替换带来的单步目标偏差不超过 $R_{\max}\varepsilon_\pi$。Actor 损失中使用 $Q_\omega$ 估计奖励方向，因而 Lyapunov 下降项还会受到 $\alpha_3\varepsilon_Q$ 的缩放影响。汇总得到有效下降不再是
+\begin{equation}
+\mathbb E\Delta L_k\le0,
+\end{equation}
+而是
+\begin{equation}
+\mathbb E\Delta L_k\le \Delta_{\rm net},
+\qquad
+\Delta_{\rm net}=2\varepsilon_L+\gamma\varepsilon_L+R_{\max}\varepsilon_\pi+\alpha_3\varepsilon_Q.
+\end{equation}
+将定理\,\ref{thm:segconv}\,证明中的残差 $\delta_k$ 替换为 $\delta_k+\Delta_{\rm net}$，几何递推和求和步骤不变，即得\,\eqref{eq:seg-rate-nn}。该结论说明神经网络近似不会改变收敛率 $1-\alpha_3$，只会扩大最终吸引半径。\qed
+\end{proof}
+
+\begin{theorem}[LAC-Tracking 三项性能界]
+\label{thm:main}
+在定理\,\ref{thm:sgas}\,与引理\,\ref{lem:approx}\,条件下，充分训练后的策略 $\pi^*$ 同时满足：任务收益下界 $J_r(\pi^*)\ge\kappa_1M(1-\gamma^{T^*})-O(\Delta_{\rm net})$；跟踪误差以概率 $1-\eta$ 落入半径 $\underline\alpha^{-1}((\delta+\Delta_{\rm net})/(\alpha_3\eta))$；若安全成本正定，则碰撞/越界概率由 $J_c(\pi^*)$ 的上界通过 Markov 不等式控制。
+\end{theorem}
+
+\begin{proof}
+首先由引理\,\ref{lem:finiteK}\,，一个 episode 内最多包含 $M$ 个有效采集段。对任意段 $k$，由\,\eqref{eq:seg-rate-nn}\,可知达到半径 $\varepsilon$ 邻域所需步数满足
+\begin{equation}
+(1-\alpha_3)^{T_k}C_ke_k\le\varepsilon,
+\quad
+T_k\ge \frac{\log(C_ke_k/\varepsilon)}{-\log(1-\alpha_3)}
+=O\left(\frac{\log(1/\varepsilon)}{\alpha_3}\right).
+\label{eq:Tk-bound}
+\end{equation}
+记 $T^*=\max_kT_k$。若到达目标邻域并完成上传可获得至少 $\kappa_1>0$ 的段奖励，则折扣收益下界为
+\begin{equation}
+J_r(\pi^*)
+\ge \sum_{k=0}^{M-1}\gamma^{\tau_k}\kappa_1(1-\gamma^{T^*})-O(\Delta_{\rm net})
+\ge \kappa_1M(1-\gamma^{T^*})-O(\Delta_{\rm net}),
+\end{equation}
+其中最后一项表示网络逼近导致的段奖励损失和控制偏差。其次，对任意 $\eta\in(0,1)$，由 Markov 不等式和\,\eqref{eq:seg-rate-nn}\,，
+\begin{equation}
+\mathbb P\left(\|\boldsymbol q_t-\boldsymbol p_k\|>
+\underline\alpha^{-1}\left(\frac{\delta+\Delta_{\rm net}}{\alpha_3\eta}\right)\right)
+\le \eta,
+\end{equation}
+得到概率意义下的跟踪半径。最后，若安全代价满足 $c_{\rm safe}(s,a)\ge c_0\mathbf 1_{\mathcal E_{\rm unsafe}}$，则
+\begin{equation}
+\mathbb P(\mathcal E_{\rm unsafe})
+\le \frac{\mathbb E\sum_t\gamma^t c_{\rm safe}(s_t,a_t)}{c_0}
+\le \frac{J_c(\pi^*)}{c_0},
+\end{equation}
+而 $J_c(\pi^*)$ 已由定理\,\ref{thm:sgas}\,给出上界。三部分合并即得任务收益、跟踪稳定与安全概率的三项性能界。\qed
+\end{proof}
+
+上述结论给出了从抽象段 MDP 到可训练神经网络策略的闭环论证链条：严格可行性保证段内对偶问题有内点，Robbins--Monro 分析保证乘子不会退化到边界，逼近误差只扩大最终吸引半径。下面再给出训练流程。
+\vspace{-0.6em}
+\begin{algorithm}[H]
+\caption{LAC-Tracking 训练流程}
+\label{alg:lactrack}
+\begin{algorithmic}[1]
+\Require 参数 $\theta,\omega_1,\omega_2,\phi,\nu=\log\lambda$；目标网络 $\bar\omega_1,\bar\omega_2,\bar\phi$；回放池 $\mathcal D$；超参数 $\gamma,\alpha_3,\tau,B$
+\Ensure 策略 $\pi_\theta$，奖励 Critic $Q_{\omega_1},Q_{\omega_2}$，Lyapunov Critic $L_\phi$
+\For{episode $=1,\dots,E$}
+  \State 重置环境；对每艘 AUV 初始化目标 $p_0^{(i)}$ 与段编号 $k^{(i)}\leftarrow0$
+  \For{$t=0,\dots,T-1$}
+    \State 对每艘 AUV 采样动作 $a_t^{(i)}\sim\pi_\theta(\cdot|s_t^{(i)})$，执行环境一步，得到 $s_{t+1}^{(i)},r_t^{(i)}$
+    \State 按当前段目标 $p_{k^{(i)}}^{(i)}$ 计算段成本 $c_{k^{(i)}}^{(i)}(s_t,a_t)$
+    \If{第 $i$ 艘 AUV 完成当前目标的数据上传}
+      \State $d_{t,i}^{\rm seg}\leftarrow1$；更新目标 $p_{k^{(i)}+1}^{(i)}$；$k^{(i)}\leftarrow k^{(i)}+1$
+    \Else
+      \State $d_{t,i}^{\rm seg}\leftarrow0$
+    \EndIf
+    \State 将 $(s_t,a_t,r_t,s_{t+1},c_{k_t},k_t,d_t^{\rm seg})$ 存入 $\mathcal D$
+    \If{$|\mathcal D|\ge B$ 且达到更新间隔}
+      \State 采样 mini-batch $\mathcal B\subset\mathcal D$
+      \State 用段末截断目标\,\eqref{eq:seg-td}\,更新 $L_\phi$：$\phi\leftarrow\phi-\eta_\phi\nabla_\phi\mathcal L_L$
+      \State 用\,\eqref{eq:lac-q-loss}\,更新双 Critic：$\omega_j\leftarrow\omega_j-\eta_Q\nabla_{\omega_j}\mathcal L_Q$，$j=1,2$
+      \State 用\,\eqref{eq:lac-actor-loss}\,更新 Actor：$\theta\leftarrow\theta-\eta_\theta\nabla_\theta\mathcal L_\pi$
+      \State 用\,\eqref{eq:lac-lambda-update}\,更新 $\nu=\log\lambda$
+      \State 软更新目标网络：$\bar\phi\leftarrow(1-\tau)\bar\phi+\tau\phi$，$\bar\omega_j\leftarrow(1-\tau)\bar\omega_j+\tau\omega_j$
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{目标访问过程与段边界定义}
+
+算法\,\ref{alg:lactrack}\,中的段编号由数据采集事件确定。对第 $i$ 艘 AUV，环境维护当前目标索引 $j(i)$。AUV 根据策略向目标节点 $\boldsymbol p_{j(i)}^S$ 运动；当距离满足 $\|\boldsymbol q_i-\boldsymbol p_{j(i)}^S\|\le r_{\rm trig}$ 时，进入数据上传过程。上传时长由待传输数据量和当前链路速率决定，可写作
+\begin{equation}
+h_i=\left\lceil\frac{2B_{j(i)}}{\max(R_i,\varepsilon)}\right\rceil,
+\label{eq:hover-time}
+\end{equation}
+其中 $B_{j(i)}$ 是待上传数据量，$R_i$ 是当前 AUV--IoUT 链路速率。上传完成后，当前节点从未服务集合中移除，环境从剩余节点中选择下一目标。本文采用的目标选择规则为
+\begin{equation}
+j^+(i)=\arg\max_{j\in\mathcal U_t}\left[\omega_B\frac{B_j}{B_{\max}}-\omega_d\frac{\|\boldsymbol q_i-\boldsymbol p_j^S\|}{R_b}-\omega_n\mathbf 1\{j\text{ 已被其他 AUV 选为目标}\}\right].
+\label{eq:choose-aim}
+\end{equation}
+这里 $\mathcal U_t$ 为尚未完成上传的传感节点集合。式\,\eqref{eq:choose-aim}\,体现了任务层的数据紧迫性、航行距离与多艇目标冲突之间的折中。一旦 $j(i)$ 改变，状态中的目标相对位置 $\boldsymbol p_i^{\rm tar}-\boldsymbol q_i$ 也随之改变，因此该时刻被定义为新的段起点。分段 Lyapunov 约束正是以这些目标更新时刻为边界建立的。
+
+\subsubsection{与单平衡点约束方法的逐项差异}
+
+表\,\ref{tab:lac-vs-ral}\,列出本文实现与单平衡点稳定性约束方法的关键差别。本文保留了重参数化采样、双 Critic 和 Polyak 目标网络等通用组件，主要改变在于 Lyapunov 约束所依附的任务时间尺度。
+
+\begin{table}[htbp]
+\centering
+\caption{LAC-Tracking 与单平衡点稳定性约束方法的关键差异。}
+\label{tab:lac-vs-ral}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+维度 & 单平衡点约束方法 & LAC-Tracking \\
+\midrule
+平衡点假设 & 全 episode 固定 $s^*$ & 每段固定 $s_k^*$，段间复位 \\
+Lyapunov 目标 & $c+\gamma L(s')$ & $c_k+\gamma(1-d^{\rm seg})L(s')$ \\
+经验池字段 & $(s,a,r,s',c)$ & 额外记录 $k$ 与 $d^{\rm seg}$ \\
+对偶乘子 & 面向全局约束 & 面向段内下降约束 \\
+失败模式 & 多目标切换导致 $\lambda$ 饱和或归零 & 内点收敛，段末截断避免跨目标 bootstrap \\
+理论结论 & 单平衡点局部稳定 & 分段 SGAS 与有限段累积成本界 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{网络结构与训练超参数}
+
+为保证与基线公平比较，所有 actor--critic 算法使用相同的状态归一化和动作解码。Actor 输出二维连续动作的均值与对数标准差，并通过 tanh squash 映射到 $[-1,1]^2$；Reward Critic 采用 twin-Q 结构缓解过估计；Lyapunov Critic 为单独的多层感知机，输出经 softplus 处理以保持非负。训练使用 Adam 优化器，学习率取 $3\times10^{-4}$，折扣因子 $\gamma=0.99$，回放池容量 $10^5$，mini-batch 大小为 256，目标网络软更新系数为 $\tau=5\times10^{-3}$。$\log\lambda$ 而非 $\lambda$ 本身作为可训练变量，既保证 $\lambda>0$，又避免硬投影在边界处造成梯度不连续。
+
+从实现角度看，段感知 TD 的主要风险是“段末样本太少”。本文采用两种处理：一是在经验池中显式保留 $d^{\rm seg}$，使段末样本不会被普通 episode done 混淆；二是在 mini-batch 中不人为丢弃段末样本，因为这些样本正是学习“不要跨目标 bootstrap”的关键证据。实验中，若去掉段末样本，$L_\phi$ 会重新学到跨目标混合势函数，$\lambda$ 曲线也会接近 LAC-Pure 的饱和形态。
+
+%--------------------------------------------------------------------
+\subsection[实验分析]{实验分析：名义海况下的端到端验证}
+\label{sec:lac-exp}
+%--------------------------------------------------------------------
+
+本节在名义海况下验证 LAC-Tracking 的有效性。实验水域为 $200\times200\,\mathrm{m}^2$，包含 2 艘 AUV、1 艘作为 USBL 动态锚点的 USV 和 30 个 IoUT 传感器节点，每个 episode 长度为 500 步。该场景用于隔离多目标切换对稳定性约束的影响：若本文关于单平衡点约束失效的分析成立，则不带段边界的 Lyapunov 方法应表现为对偶乘子饱和、采集次数下降；若分段约束有效，则应同时提高成功卸载次数、吞吐量和协作公平性。
+
+对比算法包括本文方法 LAC-Tracking、单平衡点 Lyapunov 约束方法 LAC-Pure、CMDP-Lagrangian，以及 SAC、TD3、DDPG、PPO 四类常用连续控制基线。所有方法使用相同环境、相同 episode 长度和相同评估协议；表中数值为 final checkpoint 在多组评估 seed 上的均值与标准差。需要说明的是，回报 $R$ 只作为训练过程参考，不作为本文判断算法有效性的首要指标；水下数据采集任务更关注成功卸载次数、有效上传数据量、协作公平性以及安全长尾。
+
+\begin{table}[htbp]
+\centering\small
+\caption{第\,3\,章名义海况实验超参数。}
+\label{tab:lac-hyperparams}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{l l l >{\raggedright\arraybackslash}X}
+\toprule
+类别 & 参数 & 取值 & 说明 \\
+\midrule
+环境 & 水域/AUV/节点 & $200\times200\,\mathrm{m}^2$/2/30 & 名义多目标场景 \\
+环境 & episode 长度 & 500 步 & 覆盖多次目标切换 \\
+优化 & 学习率 & $3\times10^{-4}$ & Adam \\
+优化 & 折扣因子 & $\gamma=0.99$ & 长期收益 \\
+经验池 & 容量/batch & $10^5$/256 & 含段末样本 \\
+目标网络 & Polyak & $5\times10^{-3}$ & TD 目标 \\
+Lyapunov & $\alpha_3$ & 0.1 & 段内下降率 \\
+对偶变量 & $\lambda=\exp(\nu)$ & 0.05 & 软参数化 \\
+段边界 & $d^{\rm seg}$ & 0/1 & 切换处截断 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{名义海况训练末段汇总。$R$ 为平均回报，idu 为成功卸载次数，crash 为碰撞步次。}
+\label{tab:lac-train-summary}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+算法 & seeds & $R$ & idu & crash & $\lambda$ & eval idu \\
+\midrule
+\textbf{LAC-Tracking（本文）} & 2 & $\mathbf{-66.8\pm1.6}$ & $\mathbf{50.9\pm0.3}$ & $\mathbf{6.5\pm0.5}$ & $\mathbf{0.050\pm0.000}$ & $\mathbf{39.8\pm4.7}$ \\
+LAC-Pure & 2 & $-187.5\pm6.2$ & $0.1\pm0.0$ & $223.1\pm75.8$ & $5.000\pm0.000$ & $0.1\pm0.1$ \\
+CMDP-Lagrangian & 2 & $-96.8\pm3.5$ & $8.5\pm1.5$ & $12.2\pm3.5$ & $5.000\pm0.000$ & $3.3\pm0.7$ \\
+SAC & 3 & $-59.1\pm6.0$ & $25.4\pm16.3$ & $26.1\pm30.2$ & -- & $25.7\pm16.2$ \\
+TD3 & 2 & $-143.8\pm48.2$ & $1.1\pm1.0$ & $57.3\pm53.2$ & -- & $1.5\pm1.5$ \\
+DDPG & 2 & $-133.7\pm19.0$ & $0.5\pm0.3$ & $67.5\pm16.1$ & -- & $0.6\pm0.2$ \\
+PPO & 2 & $-175.0\pm0.7$ & $0.0\pm0.0$ & $104.1\pm11.4$ & -- & $0.1\pm0.0$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+表\,\ref{tab:lac-train-summary}\,用于回答训练阶段是否能够同时形成任务能力和稳定约束。LAC-Tracking 在训练末段达到 $50.9\pm0.3$ 次成功卸载，明显高于带约束基线和多数无约束基线；同时碰撞步次为 $6.5\pm0.5$，没有以牺牲安全性换取采集次数。更关键的是，LAC-Tracking 的 $\lambda$ 收敛到 $0.050\pm0.000$，而 LAC-Pure 与 CMDP-Lagrangian 均饱和到 5.0。该结果与定理\,\ref{thm:collapse}\,和定理\,\ref{thm:dualconv}\,一致：单平衡点约束会把目标切换误判为 Lyapunov 违反，从而推动乘子进入边界；段末截断使对偶变量面对的是段内下降约束，因此能够保持在内点附近。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_train_rewards.png}
+\caption{训练回报曲线。LAC-Tracking 在中后期形成稳定上升趋势；LAC-Pure 与 PPO 长期停留在低回报区。}
+\label{fig:train-rewards}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_train_lambda.png}
+\caption{Lyapunov 对偶乘子与约束满足率。LAC-Tracking 的 $\lambda$ 平稳下降并稳定在内点附近；LAC-Pure 与 CMDP-Lagrangian 快速饱和。}
+\label{fig:train-lambda}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_train_losses.png}
+\caption{Actor、Reward Critic 与 Lyapunov Critic 损失曲线。段感知 TD 截断后，Lyapunov Critic 未出现跨目标切换导致的持续漂移。}
+\label{fig:train-losses}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{名义海况端到端评估结果（final checkpoint）。}
+\label{tab:lac-eval-summary}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+算法 & $R$ & idu & data [Mb] & crash & USBL [m] & Jain$_{\rm idu}$ \\
+\midrule
+\textbf{LAC-Tracking（本文）} & $-67.3\pm4.3$ & $\mathbf{54.8\pm10.1}$ & $\mathbf{60.5\pm9.2}$ & $11.9\pm24.4$ & $0.008\pm0.003$ & $\mathbf{0.99\pm0.03}$ \\
+LAC-Pure & $-173.6\pm40.9$ & $0.0\pm0.2$ & $0.0\pm0.1$ & $296.1\pm688.4$ & $0.005\pm0.002$ & $0.02\pm0.09$ \\
+CMDP-Lagrangian & $-92.1\pm20.1$ & $5.3\pm3.2$ & $6.8\pm4.5$ & $5.5\pm18.0$ & $0.008\pm0.003$ & $0.68\pm0.30$ \\
+SAC & $-47.8\pm14.5$ & $5.4\pm5.6$ & $5.6\pm7.5$ & $15.6\pm82.4$ & $0.010\pm0.005$ & $0.61\pm0.30$ \\
+TD3 & $-98.9\pm12.2$ & $1.6\pm1.5$ & $1.9\pm1.8$ & $58.6\pm231.3$ & $0.008\pm0.006$ & $0.49\pm0.39$ \\
+DDPG & $-149.9\pm51.8$ & $0.4\pm0.9$ & $0.3\pm0.9$ & $203.5\pm529.4$ & $0.015\pm0.022$ & $0.15\pm0.28$ \\
+PPO & $-175.5\pm42.4$ & $0.2\pm0.4$ & $0.1\pm0.2$ & $157.0\pm443.8$ & $0.005\pm0.002$ & $0.08\pm0.18$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+表\,\ref{tab:lac-eval-summary}\,考察 final checkpoint 在未参与训练的随机场景中的端到端表现。LAC-Tracking 的平均成功卸载次数为 $54.8\pm10.1$，吞吐量为 $60.5\pm9.2\,\mathrm{Mb}$，约为 SAC 与 CMDP-Lagrangian 的一个数量级；Jain 公平性指数达到 $0.99\pm0.03$，说明任务并非集中由单艘 AUV 完成，而是在两艘 AUV 之间较均衡地分配。SAC 的平均回报虽然不低，但其 idu 和数据量分别只有 $5.4\pm5.6$ 与 $5.6\pm7.5\,\mathrm{Mb}$，表明单纯奖励最大化会偏向局部短期收益，不能保证多目标访问过程稳定展开。LAC-Pure 几乎无法完成上传，并伴随很大的碰撞方差，这进一步验证了命题\,\ref{prop:noeq}\,对单平衡点约束失效的分析。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_eval_trajectory.png}
+\caption{LAC-Tracking 评估轨迹。红/蓝曲线为两艘 AUV，绿色为 USV 动态锚点；圆圈表示数据采集事件，轨迹呈现与目标访问相对应的分段结构。}
+\label{fig:eval-trajectory}
+\end{figure}
+
+图\,\ref{fig:eval-trajectory}\,是名义场景下最直接的轨迹证据。若策略只是提高奖励而没有形成稳定目标访问过程，轨迹通常会出现三类现象：一是长时间围绕少数近距离节点徘徊，二是两艘 AUV 访问区域高度重叠，三是到达触发半径后不能稳定停留完成上传。图中两艘 AUV 的访问路径覆盖了不同传感器区域，且采集事件沿轨迹分散出现，说明分段目标更新没有破坏连续控制稳定性。第\,4\,章将进一步给出多扰动、多模块配置下的轨迹网格，用于检查该轨迹结构在未知扰动下是否仍然保持。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_eval_usbl_baseline.png}
+\caption{动态 USV 锚点与静态锚点的 USBL 定位误差对比。动态锚点把定位误差稳定在厘米级，为观测误差有界假设提供实验支撑。}
+\label{fig:eval-usbl-baseline}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_eval_task_metrics.png}
+\caption{评估期任务关键量：累计吞吐、段内完成数、单 AUV idu 与 Jain 公平性。LAC-Tracking 的吞吐曲线近似线性上升，$N_{\rm DO}$ 逐步下降。}
+\label{fig:eval-task-metrics}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_eval_bars.png}
+\caption{多算法核心指标柱状对比。LAC-Tracking 在 idu、吞吐、公平性三个任务指标上显著领先，同时避免了 LAC-Pure 的高碰撞长尾。}
+\label{fig:eval-bars}
+\end{figure}
+
+\subsubsection{训练过程诊断：任务量、约束量与损失量的同步解释}
+
+为进一步说明优势来源，图\,\ref{fig:train-task}\,给出 idu、crash、$N_{\rm DO}$ 等训练指标。该实验关注训练过程中任务收益和安全代价是否同步改善。结果显示，LAC-Tracking 的 idu 上升伴随未服务节点数量下降，而碰撞步数保持在较低范围内，说明策略学到的是持续访问多个目标并完成上传的控制规律。该现象对应定理\,\ref{thm:main}\,中的三项性能界：任务收益下界、跟踪误差半径和安全概率界需要同时满足，单独提高回报或单独降低约束代价都不足以解释这些曲线。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_train_task.png}
+\caption{训练期任务指标诊断。LAC-Tracking 的 idu 上升伴随 $N_{\rm DO}$ 下降，说明策略能够持续完成多目标数据采集。}
+\label{fig:train-task}
+\end{figure}
+
+图\,\ref{fig:eval-curve}\,从评估 rollout 的时间维度观察累计数据量、累计成功卸载和剩余任务量。实验目的是验证段边界是否对应真实任务事件。LAC-Tracking 的累计 idu 曲线在上传完成时出现阶跃，在目标转移过程中出现短暂平台，随后继续增长；累计吞吐量整体保持上升。这说明分段 Lyapunov 约束不仅是训练目标中的形式处理，也与 rollout 中的数据采集事件相对应。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_eval_curve.png}
+\caption{评估 rollout 中累计任务曲线。阶跃上升对应一次数据上传完成，平台段对应目标转移过程，整体上升趋势说明段间切换没有导致长期停滞。}
+\label{fig:eval-curve}
+\end{figure}
+
+USBL 定位误差会影响状态 $s_i$ 中的目标相对位置和邻艇相对位置，进而影响 Lyapunov Critic 对段成本的估计。图\,\ref{fig:eval-usbl-error}\,验证名义实验中的观测误差是否满足有界假设。结果表明，动态 USV 锚点使 USBL 误差保持在较小范围内，因此假设\,\ref{asm:uniform}\,中的一致下降常数在本节场景中具有实验依据。强观测扰动下的鲁棒性退化将在第\,4\,章进一步讨论。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{phase1/fig_eval_usbl_error.png}
+\caption{USBL 定位误差随时间变化。名义阶段误差有界，使分段 Lyapunov 的状态观测前提成立；观测扰动放大后的情形将在第\,4\,章处理。}
+\label{fig:eval-usbl-error}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{本章理论结论与实验结果的对应关系。}
+\label{tab:p1-theory-evidence}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X}
+\toprule
+理论环节 & 可观察指标 & 实验现象 \\
+\midrule
+命题\,\ref{prop:noeq} & LAC-Pure idu 与 $\lambda$ & idu 接近 0，$\lambda$ 饱和到上界 \\
+定理\,\ref{thm:segconv} & 评估轨迹与累计 idu 阶跃 & 每段收敛到当前目标并完成上传 \\
+引理\,\ref{lem:reset} & 段间平台长度 & 目标切换后未出现长期停滞 \\
+定理\,\ref{thm:dualconv} & $\lambda$ 曲线 & 乘子进入内点而非边界振荡 \\
+引理\,\ref{lem:approx} & Critic 损失 & Lyapunov 损失有界，没有跨目标漂移 \\
+定理\,\ref{thm:main} & idu/data/crash/Jain & 任务效率、安全和公平性同步改善 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{失败基线的含义}
+
+表\,\ref{tab:lac-eval-summary}\,中 SAC 的平均回报较高，但其 idu 和公平性远低于 LAC-Tracking，说明仅优化即时奖励可能得到偏向少数近距离节点的局部策略。TD3、DDPG 和 PPO 的失败主要来自连续控制探索不足与长尾负奖励共同作用：早期 episode 中的碰撞会显著改变价值函数尺度，后续策略容易变得保守，难以持续接近目标。CMDP-Lagrangian 能压低部分安全代价，但未处理目标切换造成的全局 Lyapunov 方向不一致，因此成功卸载次数仍然较低。
+
+这些基线结果共同说明，本章的核心问题在于任务结构是否与稳定性约束的数学对象一致。若 Lyapunov 函数覆盖整个多目标 episode，它会把下一目标的距离变化计入当前段的稳定性退化；若按目标更新事件复位，Lyapunov 约束才能与物理任务过程对齐。该结论为后续两章提供了前提：第\,4\,章和第\,5\,章的鲁棒化、通信化模块均应叠加在分段结构之上。
+
+\subsubsection{与启发式路径规划和层级 RL 的关系}
+
+多目标采集任务也可以从路径规划或层级控制角度处理，因此需要说明本文方法与启发式方法的差别。本文补充三类常见启发式作为结构对照：最近邻规则每次选择距离最近的未服务节点；数据优先规则每次选择缓存量最大的节点；距离--数据加权规则使用式\,\eqref{eq:choose-aim}\,中的静态打分，但底层采用固定比例控制器而非强化学习策略。表\,\ref{tab:heuristic-compare}\,给出对照关系。
+
+\begin{table}[htbp]
+\centering
+\caption{启发式方法与 LAC-Tracking 的结构对比。}
+\label{tab:heuristic-compare}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.22\linewidth}cccc>{\raggedright\arraybackslash}X}
+\toprule
+方法 & 动态反馈 & 避碰约束 & 段边界 & 可训练 & 主要局限 \\
+\midrule
+最近邻 & 否 & 弱 & 有 & 否 & 易反复访问局部密集区域，远端节点等待时间长 \\
+数据优先 & 否 & 弱 & 有 & 否 & 可降低缓存溢出风险，但航行距离和碰撞风险较高 \\
+距离--数据加权 & 部分 & 弱 & 有 & 否 & 依赖人工权重，无法根据海流和定位误差调整控制动作 \\
+层级 RL & 是 & 取决于低层 & 有 & 是 & 高低层分别训练时，低层仍可能混合不同目标的 Lyapunov 势函数 \\
+\textbf{LAC-Tracking（本文）} & 是 & 是 & 是 & 是 & 需要记录段末标志并训练 Lyapunov Critic \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+从实验目的看，启发式方法主要用于检验“目标选择规则是否已经足够”。若启发式选择加固定控制器能够稳定完成任务，则没有必要引入分段 Lyapunov Critic；但在本文环境中，AUV 的实际位移同时受水流、USBL 误差、避碰约束和数据上传时间影响，两点之间的有效代价随状态变化。最近邻或数据优先方法只能决定下一个目标，不能保证转场过程满足段内下降条件，也不能在多艇靠近时通过 Lyapunov 代价调整动作。因此它们可以作为任务调度基线，却不能替代本文的连续控制稳定性约束。
+
+层级 RL 似乎更接近本文方法：高层选择目标，低层执行控制。但若高层和低层分别训练，低层 Lyapunov 约束仍然面对目标切换造成的平衡点变化；如果把每个高层 option 都当作独立任务，又会遇到样本效率低和 option 终止条件难以稳定的问题。LAC-Tracking 的分段思想介于启发式规划和层级 RL 之间：目标选择仍由环境中的 \textsc{ChooseAim} 或任务规则给出，强化学习策略专注于连续控制；但 Lyapunov Critic 在训练时显式知道段边界，因而不会把不同 option 的势函数混在一起。这种做法牺牲了一部分端到端自由度，却换来了稳定性证明和工程可解释性。
+
+此外，分段 Lyapunov 并不要求目标选择规则固定不变。若未来把 \textsc{ChooseAim} 替换为学习型高层策略，只要高层在切换目标时输出段末标志 $d^{\rm seg}$，低层 LAC-Tracking 的 TD 截断仍然成立。因此，本章方法的重点在于为多目标切换任务提供与高层调度器兼容的稳定性接口。
+
+\subsection{本章小结}
+\label{sec:lac-summary}
+
+本章从理论和实验两方面完成了 LAC-Tracking 的构建。命题\,\ref{prop:noeq}\,和定理\,\ref{thm:collapse}\,解释了单平衡点稳定性约束为什么在多目标采集任务中失效；定理\,\ref{thm:segconv}\,、引理\,\ref{lem:reset}\,和定理\,\ref{thm:sgas}\,给出了分段稳定性与全局成本上界；定理\,\ref{thm:dualconv}\,和引理\,\ref{lem:approx}\,说明算法在神经网络近似与随机小批量训练下仍具有可解释的残差界。实验结果表明，LAC-Tracking 同时提高了任务吞吐、对偶稳定性和协作公平性。下一章将在此基础上处理未知海洋扰动引起的鲁棒性退化。

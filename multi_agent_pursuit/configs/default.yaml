@@ -1,0 +1,60 @@
+# Multi-Agent Pursuit - MAPPO 默认配置
+
+# ===== 环境 =====
+env:
+  n_pursuers: 3
+  team_obs_k: 2                   # 观测中保留 K 个最近队友
+  world_size: 30.0
+  catch_radius: 1.0
+  max_steps: 6000
+  subgoal_range: 0.7
+  low_steps: 50
+  evader_mode: medium
+  v_max_pursuer: 0.65
+  a_max_pursuer: 0.5
+  v_max_evader: 0.85
+  a_max_evader: 0.25
+  thrust_scale: 40.0
+  pursuer_pursuer_collision_radius: 1.5
+  init_evader_min_dist: 5.0
+  init_pursuer_pair_min_dist: 3.0
+  # 奖励权重
+  r_catch: 200.0
+  w_dist: 5.0
+  w_uniform: 2.0
+  w_compact: 0.5
+  w_collide_pp: 5.0
+  w_collide_obs: 2.0
+  w_oob: 100.0
+  w_personal: 1.0
+  c_time: 0.2
+
+# ===== 底层 v5 NN =====
+low_level:
+  ckpt: "low_near/v5_direct_thrust/best.pth"  # 实际路径以 train_mappo.py --low-ckpt 覆盖
+
+# ===== MAPPO =====
+mappo:
+  hidden_actor: [256, 128]
+  hidden_critic: [256, 128]
+  lr_actor: 3.0e-4
+  lr_critic: 1.0e-3
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  vf_clip_eps: 0.2
+  entropy_coef: 0.01
+  max_grad_norm: 0.5
+  ppo_epochs: 10
+  minibatch_size: 256
+  rollout_steps: 256          # 每次 rollout 收集多少 env step
+  parallel_envs: 1            # 简单串行；可后续加 vec env
+
+# ===== 训练 =====
+train:
+  total_steps: 1000000
+  log_interval: 1
+  eval_interval: 20
+  eval_episodes: 5
+  save_interval: 50
+  seed: 42

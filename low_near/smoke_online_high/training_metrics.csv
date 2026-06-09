@@ -1,0 +1,3 @@
+update,steps,train_mean_reward,train_loss,train_success_rate,eval_mean_reward,eval_success_rate
+1,128,-0.5798423886299133,98.29386520385742,0.0,nan,nan
+2,256,-1.4788739681243896,87.90467834472656,0.0,nan,nan

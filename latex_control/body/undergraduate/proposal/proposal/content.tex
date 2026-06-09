@@ -1,0 +1,637 @@
+\section{项目的主要研究内容和技术路线}    
+    
+本研究面向水下复杂地形环境中的非对称追逃博弈问题，致力于构建一套融合地形感知的多智能体分层深度强化学习框架。研究遵循"由简到繁、由单到多、由抽象到具体"的渐进式思路，借鉴自然界中掠食者利用地形掩护、观察猎物、伺机捕获的狩猎行为，将整体研究内容分解为四个相互关联、逐步深入的子课题。    
+    
+% \section{项目的主要研究内容和技术路线}      
+      
+% 本研究面向水下复杂地形环境中的非对称追逃博弈问题，致力于构建一套融合地形感知的多智能体分层深度强化学习框架。研究遵循"由简到繁、由单到多、由抽象到具体"的渐进式思路，将整体研究内容分解为四个递进式阶段。  
+      
+\subsection{主要研究内容}      
+      
+本研究的核心科学问题是：\textbf{如何在运动学劣势条件下，通过智能决策与地形利用实现有效围捕}。围绕这一问题，研究内容按照分层控制架构的逻辑递进展开，各阶段之间存在明确的依赖关系：阶段一为阶段二提供理论基础，阶段二为后续所有高层策略提供可靠的执行器，阶段三在简化场景中验证地形利用的可行性，阶段四将研究扩展到完整的多智能体协同场景。  
+  
+地形对追逃博弈的影响是渐进式、多层次的\cite{proposal_ref22}：（1）\textbf{基础层——避障}：地形作为需要规避的障碍物；（2）\textbf{导航层——路径规划}：在复杂环境中规划可行路径；（3）\textbf{战术层——观察角利用}：利用地形遮挡限制目标感知范围\cite{proposal_ref19}；（4）\textbf{预测层——轨迹预测}：结合地形约束预测目标运动\cite{proposal_ref11}。本研究将这四个层次的地形利用能力有机融入策略学习框架。  
+    
+\subsubsection{阶段一：水下机器人动力学建模与分析}      
+  
+\textbf{研究目标}：建立水下机器人六自由度动力学模型，分析非线性特性，为学习型控制方法的选择提供理论依据。  
+  
+\textbf{研究动机与必要性}：水下机器人动力学具有区别于陆地/空中机器人的显著特殊性\cite{proposal_ref15}。附加质量效应、非线性水动力阻尼、科氏力耦合以及洋流扰动等因素使得精确建模极为困难\cite{proposal_ref23}。传统基于模型的控制方法对模型精度要求高，而CFD计算成本过高、经验公式适用范围有限、系统辨识对工况敏感\cite{proposal_ref24}。这些建模困难是本研究选择深度强化学习方法的核心理论依据——通过学习型控制规避显式建模的需求。  
+  
+\textbf{主要研究内容}：（1）建立包含刚体惯性、附加质量、科氏力、水动力阻尼、恢复力矩的完整动力学方程；（2）分析各非线性项的物理机制及其对控制性能的影响；（3）明确传统建模方法的局限性，论证强化学习方法的合理性。  
+  
+\textbf{阶段成果}：形成水下机器人动力学建模的理论框架，为后续低层控制策略设计提供依据。  
+  
+\subsubsection{阶段二：低层运动控制策略学习}      
+  
+\textbf{研究目标}：基于深度强化学习设计低层运动控制策略，实现稳定鲁棒的位置追踪与姿态维稳，为高层决策提供可靠的执行器。  
+  
+\textbf{研究动机与必要性}：低层控制是分层框架的基石\cite{proposal_ref35}。高层战术决策（如"向目标位置移动"）必须通过低层控制转化为具体的推进器指令。若低层控制不稳定或精度不足，高层策略的任何决策都无法正确执行。此外，水下环境的部分可观测性（传感器噪声、通信延迟、洋流未知）对控制策略提出了额外挑战\cite{proposal_ref28}。  
+  
+\textbf{主要研究内容}：（1）设计融合位置追踪、姿态维稳、安全避障、能量效率的多目标控制框架；（2）采用PPO算法保证训练稳定性，引入LSTM网络处理部分可观测性\cite{proposal_ref26,proposal_ref27}；（3）通过域随机化技术增强策略对模型不确定性的鲁棒性\cite{proposal_ref29}；（4）使低层策略具备基础的地形避障能力。  
+  
+\textbf{不可替代性}：低层控制策略的质量直接决定整个分层框架的上限。一个稳定、鲁棒、可复用的低层策略是后续所有高层研究的前提条件。  
+  
+\textbf{阶段成果}：训练得到可跨任务复用的低层运动控制策略，具备在复杂地形中稳定导航的能力。  
+  
+\subsubsection{阶段三：融合地形感知的一追一追逃博弈策略}      
+  
+\textbf{研究目标}：在一追一场景中研究非对称追逃博弈策略，探索地形利用的基础能力（导航、视角利用、攻击时机判断）。  
+  
+\textbf{研究动机与必要性}：一追一是追逃博弈的最简形式，便于验证分层框架的有效性和调试奖励函数设计\cite{proposal_ref5}。更重要的是，本阶段需要解决一个关键科学问题：\textbf{在速度劣势条件下，追击者如何利用地形弥补运动学不足}。自然界中的捕食者（如狮子）正是通过智慧与战术——利用地形隐蔽接近、选择最佳攻击时机——来克服速度劣势\cite{proposal_ref30}。  
+  
+现有追逃博弈研究将地形仅视为"需要规避的障碍"，未能实现向"可利用的战术资源"的认知转变。Bhattacharya和Hutchinson的理论研究表明，视线约束的存在可根本性地改变追逃博弈的均衡结构\cite{proposal_ref19}，这意味着地形利用具有深刻的理论价值。  
+  
+\textbf{主要研究内容}：  
+\begin{itemize}  
+    \item \textbf{非对称性建模}：设定追击者速度劣势但加速度占优，引入警戒区域机制模拟猎物警觉行为  
+    \item \textbf{地形特征提取}：设计可通行性、遮蔽性、死角指数、瓶颈指数等战术语义特征  
+    \item \textbf{分阶段策略框架}：隐蔽接近阶段利用地形遮挡视线，快速捕获阶段利用地形封锁逃逸路线  
+    \item \textbf{课程学习}：从开放空间到复杂地形、从简单逃逸者到智能逃逸者的渐进式训练\cite{proposal_ref31}  
+\end{itemize}  
+  
+\textbf{不可替代性}：本阶段首次系统性地研究"地形作为战术资源"在追逃博弈中的应用，建立地形特征与战术行为之间的映射关系，为多追一协同地形利用奠定基础。  
+  
+\textbf{阶段成果}：（1）一追一追逃策略，具备隐蔽接近与地形驱赶能力；（2）地形特征提取与编码模块；（3）作为多追一研究的性能基线。  
+  
+\subsubsection{阶段四：融合协同地形利用与目标预测的多追一策略}      
+  
+\textbf{研究目标}：将研究扩展到多追一协同场景，引入协同地形利用和目标轨迹预测两项关键技术，实现速度劣势条件下的有效围捕。  
+  
+\textbf{研究动机与必要性}：在非对称设定下，单个追击者在开放空间中难以保证捕获逃逸者——根据Apollonius圆分析，速度劣势的追击者无法覆盖整个空间\cite{proposal_ref7}。多追击者协同提供了两种弥补速度劣势的途径：  
+  
+\textbf{途径一：协同地形利用}。单个追击者只能选择追击或等待，而多个追击者可以分工协作——部分负责驱赶，部分负责封锁关键地形位置。这种协同使地形利用的战术价值倍增\cite{proposal_ref9}。  
+  
+\textbf{途径二：目标轨迹预测}。Zhang等人在Game of Drones中提出的"先预测后决策"思想为速度劣势问题提供了另一种解决方案\cite{proposal_ref11}：通过预测目标未来轨迹，追击者可以提前规划拦截路径而非简单跟随。本研究将目标预测与地形约束相结合，设计地形感知的目标预测网络（TA-TP Net），使预测结果符合地形可通行性约束。  
+  
+\textbf{主要研究内容}：  
+\begin{itemize}  
+    \item \textbf{马尔可夫博弈建模}：将多追一场景建模为合作博弈，设计团队奖励函数\cite{proposal_ref8}  
+    \item \textbf{协同地形利用}：瓶颈封锁策略、协同驱赶策略、地形封锁网构建  
+    \item \textbf{TA-TP Net设计}：融合地形约束的目标轨迹预测网络，采用监督学习独立训练\cite{proposal_ref32}  
+    \item \textbf{MAPPO算法}：采用集中训练分散执行范式，实现多追击者协同决策\cite{proposal_ref34}  
+    \item \textbf{战术涌现}：通过奖励塑形促进包抄、驱赶、封锁、拦截等协同战术的涌现\cite{proposal_ref33}  
+\end{itemize}  
+  
+\textbf{不可替代性}：本阶段的创新在于将"协同地形利用"与"目标轨迹预测"两种弥补速度劣势的策略有机融合。现有研究要么单独考虑多智能体协同，要么单独考虑目标预测，鲜有工作将两者与地形感知结合。这种融合有望产生"1+1>2"的协同效果。  
+  
+\textbf{阶段成果}：（1）完整的多追一协同围捕策略；（2）TA-TP Net目标预测模块；（3）涌现的协同战术行为分析。  
+  
+% % === 整体研究框架图 ===  
+% \begin{figure}[htbp]  
+% \centering  
+% % [此处插入整体研究框架图]  
+% \caption{研究内容整体框架图。四个阶段递进展开：阶段一（动力学建模）为阶段二（低层控制）提供理论基础；阶段二为阶段三、四提供执行器；阶段三（一追一+地形）为阶段四（多追一+预测）提供基线和技术积累。地形利用能力从基础避障逐步深化到协同战术。}  
+% \label{fig:research_framework}  
+% \end{figure}  
+
+\subsection{技术路线}    
+    
+本研究的技术路线遵循"理论建模—框架设计—底层控制—基础博弈—协同扩展—系统集成"的渐进式逻辑，各阶段之间存在明确的依赖关系和数据流向。技术路线的设计遵循三个基本原则：（1）\textbf{自底向上}：先解决底层控制问题，再解决高层决策问题，底层是高层的执行器，其稳定性直接决定高层策略能否有效实施；（2）\textbf{由简到繁}：从一追一开始，逐步扩展到多追一，地形利用能力从基础避障逐步深化到战术协同，每一步都建立在前一步成功的基础上；（3）\textbf{模块化设计}：各模块相对独立，可分别开发、测试和优化，便于问题定位和调试。    
+
+% === 技术路线总图 ===  
+\begin{figure}[htbp]  
+\centering  
+\includegraphics[width=0.75\paperwidth]{final.png}
+\caption{技术路线总体框架图。自底向上分为三层：底层（动力学建模$\rightarrow$PPO-LSTM控制策略）、中层（一追一追逃博弈$\rightarrow$多追一协同围捕）、顶层（系统集成验证）。箭头表示依赖关系和数据流向。}  
+\label{fig:tech_route_overview}  
+\end{figure}  
+
+\subsubsection{水下机器人六自由度动力学建模}    
+    
+水下机器人精确动力学建模是实现高性能运动控制的理论基础。本节建立完整的六自由度动力学模型，分析其非线性特性，为后续采用学习型控制方法提供理论依据。    
+    
+\begin{figure}[htbp]  
+\centering  
+\includegraphics[width=0.5\paperwidth]{ROBOT.png}
+\caption{水下机器人六自由度动力学建模示意图}  
+\label{fig:tech_route_overview}  
+\end{figure}  
+\textbf{（1）坐标系统与状态变量定义}    
+    
+定义惯性坐标系$\{I\}$和机体坐标系$\{B\}$。惯性坐标系采用北-东-地（NED）约定：$x$轴指向北，$y$轴指向东，$z$轴指向地心方向。机体坐标系原点位于机器人重心，$x_b$轴指向前进方向，$y_b$轴指向右舷，$z_b$轴指向下方。    
+    
+水下机器人的完整状态由位姿向量$\boldsymbol{\eta}$和速度向量$\boldsymbol{\nu}$描述\cite{proposal_ref15}：    
+\begin{equation}    
+\boldsymbol{\eta} = \begin{bmatrix} \boldsymbol{\eta}_1 \\ \boldsymbol{\eta}_2 \end{bmatrix} = \begin{bmatrix} x & y & z & \phi & \theta & \psi \end{bmatrix}^\top \in \mathbb{R}^6    
+\label{eq:2-1}    
+\end{equation}    
+其中$\boldsymbol{\eta}_1 = [x, y, z]^\top$为惯性系下的位置向量，$\boldsymbol{\eta}_2 = [\phi, \theta, \psi]^\top$为欧拉角向量，分别表示横摇角（roll）、纵摇角（pitch）和艏摇角（yaw）。    
+    
+\begin{equation}    
+\boldsymbol{\nu} = \begin{bmatrix} \boldsymbol{\nu}_1 \\ \boldsymbol{\nu}_2 \end{bmatrix} = \begin{bmatrix} u & v & w & p & q & r \end{bmatrix}^\top \in \mathbb{R}^6    
+\label{eq:2-2}    
+\end{equation}    
+其中$\boldsymbol{\nu}_1 = [u, v, w]^\top$分别为纵荡（surge）、横荡（sway）、垂荡（heave）速度，$\boldsymbol{\nu}_2 = [p, q, r]^\top$分别为横摇、纵摇、艏摇角速度。    
+    
+\textbf{（2）运动学方程}    
+    
+机体坐标系与惯性坐标系之间的运动学关系为：    
+\begin{equation}    
+\dot{\boldsymbol{\eta}} = \mathbf{J}(\boldsymbol{\eta})\boldsymbol{\nu}    
+\label{eq:2-3}    
+\end{equation}    
+其中雅可比变换矩阵$\mathbf{J}(\boldsymbol{\eta}) \in \mathbb{R}^{6 \times 6}$为分块对角矩阵：    
+\begin{equation}    
+\mathbf{J}(\boldsymbol{\eta}) = \begin{bmatrix} \mathbf{R}(\boldsymbol{\eta}_2) & \mathbf{0}_{3 \times 3} \\ \mathbf{0}_{3 \times 3} & \mathbf{T}(\boldsymbol{\eta}_2) \end{bmatrix}    
+\label{eq:2-4}    
+\end{equation}    
+    
+姿态旋转矩阵$\mathbf{R}(\boldsymbol{\eta}_2) \in SO(3)$采用$z$-$y$-$x$欧拉角顺序：    
+\begin{equation}    
+\mathbf{R}(\boldsymbol{\eta}_2) = \begin{bmatrix}    
+c\psi c\theta & -s\psi c\phi + c\psi s\theta s\phi & s\psi s\phi + c\psi c\phi s\theta \\    
+s\psi c\theta & c\psi c\phi + s\phi s\theta s\psi & -c\psi s\phi + s\theta s\psi c\phi \\    
+-s\theta & c\theta s\phi & c\theta c\phi    
+\end{bmatrix}    
+\label{eq:2-5}    
+\end{equation}    
+其中$c(\cdot) = \cos(\cdot)$，$s(\cdot) = \sin(\cdot)$。角速度变换矩阵$\mathbf{T}(\boldsymbol{\eta}_2)$将机体系角速度转换为欧拉角变化率，当$\theta = \pm 90°$时存在奇异性，实际应用中通过限制俯仰角范围避免此问题。    
+    
+\textbf{（3）六自由度动力学方程}    
+    
+根据Fossen标准海洋航行器建模框架\cite{proposal_ref15}，动力学方程为：    
+\begin{equation}    
+\mathbf{M}\dot{\boldsymbol{\nu}} + \mathbf{C}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{D}(\boldsymbol{\nu})\boldsymbol{\nu} + \mathbf{g}(\boldsymbol{\eta}) = \boldsymbol{\tau} + \boldsymbol{\tau}_{ext}    
+\label{eq:2-6}    
+\end{equation}    
+其中$\mathbf{M}$为系统惯性矩阵，$\mathbf{C}(\boldsymbol{\nu})$为科氏力与向心力矩阵，$\mathbf{D}(\boldsymbol{\nu})$为水动力阻尼矩阵，$\mathbf{g}(\boldsymbol{\eta})$为恢复力矩向量，$\boldsymbol{\tau}$为控制力与力矩，$\boldsymbol{\tau}_{ext}$为外部环境干扰。    
+    
+\textbf{（4）系统惯性矩阵}    
+    
+系统惯性矩阵由刚体惯性与附加质量组成：$\mathbf{M} = \mathbf{M}_{RB} + \mathbf{M}_A$。附加质量矩阵$\mathbf{M}_A$反映机器人加速时带动周围流体运动的等效惯性效应，这是水下机器人区别于陆地/空中机器人的本质特征\cite{proposal_ref23}。对于具有对称性的AUV，附加质量矩阵简化为对角形式：    
+\begin{equation}    
+\mathbf{M}_A = -\text{diag}(X_{\dot{u}}, Y_{\dot{v}}, Z_{\dot{w}}, K_{\dot{p}}, M_{\dot{q}}, N_{\dot{r}})    
+\label{eq:2-7}    
+\end{equation}    
+    
+附加质量的建模困难包括：频率依赖性（高频振荡时数值变化显著）、边界效应（靠近海底时附加质量增加）、非稳态效应（快速机动时流场无法瞬时响应）。    
+    
+\textbf{（5）水动力阻尼矩阵}    
+    
+水动力阻尼建模为线性阻尼与非线性阻尼的叠加\cite{proposal_ref24}：    
+\begin{equation}    
+\mathbf{D}(\boldsymbol{\nu}) = \mathbf{D}_L + \mathbf{D}_{NL}(\boldsymbol{\nu})    
+\label{eq:2-8}    
+\end{equation}    
+非线性阻尼主要源于形状阻力，与速度平方成正比：    
+\begin{equation}    
+\mathbf{D}_{NL}(\boldsymbol{\nu}) = -\text{diag}(X_{u|u|}|u|, Y_{v|v|}|v|, Z_{w|w|}|w|, K_{p|p|}|p|, M_{q|q|}|q|, N_{r|r|}|r|)    
+\label{eq:2-9}    
+\end{equation}    
+    
+非线性阻尼项具有$|v|v$的形式，在速度过零点处连续但不可微，且阻尼系数强烈依赖于攻角和雷诺数。    
+    
+\textbf{（6）非线性特性总结}    
+    
+综合上述分析，水下机器人动力学模型的非线性特性总结如表\ref{tab:2-1}所示。这些复杂的非线性特性使得传统基于精确模型的控制方法面临根本性困难：CFD方法计算成本过高；经验公式适用范围有限；系统辨识对工况敏感\cite{proposal_ref24}。这些建模困难是本研究选择强化学习方法的核心动机。    
+    
+\begin{table}[htbp]    
+\centering    
+\caption{水下机器人动力学模型非线性特性总结}    
+\label{tab:2-1}    
+\begin{tabular}{p{2.5cm}p{4cm}p{3.5cm}p{3cm}}    
+\toprule    
+\textbf{非线性来源} & \textbf{数学表现} & \textbf{物理机制} & \textbf{建模困难} \\    
+\midrule    
+附加质量效应 & $\mathbf{M}_A$非常值 & 流体随机器人加速 & 频率/边界依赖 \\    
+科氏力耦合 & $\mathbf{C}(\boldsymbol{\nu})\boldsymbol{\nu} \propto \|\boldsymbol{\nu}\|^2$ & 旋转参考系惯性力 & 多自由度强耦合 \\    
+非线性阻尼 & $D_{NL} \propto |v|v$ & 涡激/形状阻力 & 攻角/雷诺数依赖 \\    
+环境干扰 & $\boldsymbol{\nu}_c(t, \boldsymbol{p})$时空变化 & 洋流/湍流 & 难以感知预测 \\    
+\bottomrule    
+\end{tabular}    
+\end{table}    
+
+\subsubsection{分层强化学习框架设计}    
+    
+基于上述动力学分析，本节阐述选择分层强化学习作为核心方法的理由，并介绍本研究的分层框架设计。    
+    
+\textbf{（1）强化学习方法的必要性}    
+    
+强化学习提供了一种无模型的控制范式\cite{proposal_ref25}，其核心优势在于：策略网络通过与环境的大量交互隐式学习状态到动作的映射，无需显式建立动力学模型；直接优化任务目标而非中间指标，避免建模误差向控制性能的传递；通过域随机化等技术，策略可学会对模型不确定性和环境扰动具有鲁棒性\cite{proposal_ref29}。    
+    
+\textbf{（2）分层架构的动机}    
+    
+单一的端到端策略在本研究的追逃博弈问题中面临严峻挑战\cite{proposal_ref35}：（1）\textbf{时间尺度差异}——底层运动控制需要高频决策（如50Hz），而高层战术决策在较长时间尺度进行（如2Hz），单一策略难以同时学习两种时间尺度的行为；（2）\textbf{探索空间爆炸}——若直接学习从高层目标到底层推力的映射，探索空间急剧膨胀；（3）\textbf{奖励信号稀疏}——追逃的最终奖励是稀疏的，底层动作与最终奖励之间因果链很长；（4）\textbf{技能复用性}——底层运动控制技能在不同高层任务中是通用的。    
+    
+\textbf{（3）本研究的分层框架}    
+    
+本研究采用目标条件分层强化学习框架\cite{proposal_ref36}。高层策略$\pi^H$在时间步$t = 0, T_H, 2T_H, \ldots$输出子目标：    
+\begin{equation}    
+\boldsymbol{g}_t = \pi^H(\boldsymbol{s}^H_t)    
+\label{eq:2-10}    
+\end{equation}    
+低层策略$\pi^L$在每个时间步以子目标为条件执行动作：    
+\begin{equation}    
+\boldsymbol{a}_t = \pi^L(\boldsymbol{s}^L_t, \boldsymbol{g}_t)    
+\label{eq:2-11}    
+\end{equation}    
+    
+两层策略的职责划分如下：\textbf{低层控制策略}负责追踪子目标位置/速度、维持姿态稳定、避免碰撞（地形利用的第一层次），决策频率与仿真步长一致；\textbf{高层战术策略}负责选择子目标位置、判断攻击时机、协调多追击者配合、利用地形进行战术决策（地形利用的高级层次），决策频率较低（每$T_H$步决策一次）。    
+
+% === 分层框架架构图 ===  
+\begin{figure}[htbp]  
+\centering  
+\includegraphics[width=0.5\paperwidth]{HRL.png}
+\caption{分层强化学习框架架构图。高层策略（战术层）以低频率输出子目标（目标位置/航向），低层策略（控制层）以高频率执行推进器控制。两层通过子目标接口解耦，分别处理战术规划和运动控制问题。地形信息分层传递：低层接收局部避障信息，高层接收战术语义特征。}  
+\label{fig:hierarchical_framework}  
+\end{figure}  
+\textbf{（4）分阶段训练策略}    
+    
+本研究采用分阶段训练：\textbf{阶段一}，在简化的子目标追踪任务中预训练低层策略；\textbf{阶段二}，冻结低层参数，将其视为可靠执行器，训练高层策略；\textbf{阶段三}（可选），解冻低层进行联合微调。这种策略降低了训练复杂度，便于调试分析，且低层策略可跨任务复用。    
+  
+  
+\subsubsection{基于PPO-LSTM的低层运动控制策略学习}    
+    
+低层控制策略是分层框架的基石，目标是学习稳定、鲁棒的运动控制技能，同时具备基础的地形避障能力。    
+    
+\textbf{（1）低层控制问题的MDP建模}    
+    
+将低层控制建模为MDP $\mathcal{M}^L = \langle \mathcal{S}^L, \mathcal{A}^L, P^L, R^L, \gamma^L \rangle$。    
+    
+状态空间$\mathcal{S}^L$设计充分考虑六自由度维稳和局部环境感知需求：    
+\begin{equation}    
+\boldsymbol{s}^L = \begin{bmatrix}    
+\boldsymbol{e}_p^\top & \boldsymbol{\eta}_2^\top & \boldsymbol{e}_\psi & \boldsymbol{\nu}^\top & \boldsymbol{g}^\top & \boldsymbol{o}_{local}^\top    
+\end{bmatrix}^\top \in \mathbb{R}^{d_s}    
+\label{eq:2-12}    
+\end{equation}    
+其中$\boldsymbol{e}_p = \boldsymbol{p} - \boldsymbol{g}_{pos}$为位置误差，$\boldsymbol{\eta}_2$为欧拉角状态（横摇$\phi$和纵摇$\theta$需保持在$\pm 15°$内），$\boldsymbol{\nu}$为速度向量，$\boldsymbol{g}$为高层子目标，$\boldsymbol{o}_{local}$为局部环境感知信息（包含前方障碍物距离、局部地形坡度等，用于实现基础避障）。    
+    
+动作空间$\mathcal{A}^L$采用离散化设计，每个动作$a_k$对应一组推进器推力档位组合：    
+\begin{equation}    
+\mathcal{A}^L = \{a_1, a_2, \ldots, a_K\}, \quad a_k \leftrightarrow (\tau_1^{(k)}, \tau_2^{(k)}, \ldots, \tau_n^{(k)})    
+\label{eq:2-13}    
+\end{equation}    
+选择离散动作空间的理由包括：学习稳定性更好、与执行器物理约束兼容、便于与安全层结合\cite{proposal_ref27}。    
+    
+\textbf{（2）多目标奖励函数设计}    
+    
+奖励函数设计为多目标复合形式：    
+\begin{equation}    
+R^L = R_{track} + R_{stable} + R_{safe} + R_{efficiency}    
+\label{eq:2-14}    
+\end{equation}    
+    
+位置追踪奖励：    
+\begin{equation}    
+R_{track} = -\omega_1 \|\boldsymbol{e}_p\|^2 - \omega_2 |\boldsymbol{e}_\psi|^2 + \omega_3 \cdot (\|\boldsymbol{e}_p^{t}\| - \|\boldsymbol{e}_p^{t+1}\|)    
+\label{eq:2-15}    
+\end{equation}    
+    
+姿态稳定奖励：    
+\begin{equation}    
+R_{stable} = -\omega_4 (|\phi|^2 + |\theta|^2) - \omega_5 \|[p, q, r]\|^2 - \omega_6 \cdot \mathbb{I}[|\phi| > \phi_{max} \text{ or } |\theta| > \theta_{max}]    
+\label{eq:2-16}    
+\end{equation}    
+该奖励项确保低层控制器严格维持横摇角和纵摇角在安全范围内。    
+    
+安全奖励（包含地形避障）：  
+\begin{equation}    
+R_{safe} = \begin{cases}    
+-R_{collision} & \text{if collision with terrain/obstacle} \\    
+-\omega_7 \cdot (d_{safe} - d_{obs}) & \text{if } d_{obs} < d_{safe} \\    
+0 & \text{otherwise}    
+\end{cases}    
+\label{eq:2-17}    
+\end{equation}    
+其中$d_{obs}$为到最近障碍物/地形的距离。该奖励项使低层策略学会基础的地形避障能力。  
+  
+能效奖励惩罚过大控制量以节省能量：  
+\begin{equation}    
+R_{efficiency} = -\omega_8 \sum_{i=1}^{n} |\tau_i|    
+\label{eq:2-18}    
+\end{equation}    
+    
+\textbf{（3）PPO算法}    
+    
+选择近端策略优化（PPO）作为核心算法\cite{proposal_ref27}，其通过裁剪概率比限制策略更新幅度。定义概率比$r_t(\theta) = \pi_\theta(a_t|s_t)/\pi_{\theta_{old}}(a_t|s_t)$，裁剪目标函数为：    
+\begin{equation}    
+L^{CLIP}(\theta) = \hat{\mathbb{E}}_t \left[\min\left(r_t(\theta)\hat{A}_t, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\right)\right]    
+\label{eq:2-19}    
+\end{equation}    
+其中$\hat{A}_t$为优势函数估计，$\epsilon$为裁剪参数。该机制确保每次更新不会让策略偏离太远，保证训练稳定性。    
+    
+\textbf{（4）LSTM网络}    
+    
+在策略网络中引入LSTM层处理部分可观测性\cite{proposal_ref28}。水下环境中传感器噪声、通信延迟、洋流未知等因素导致状态部分可观测，LSTM通过维护隐状态$\boldsymbol{h}_t$从历史观测序列推断真实状态。LSTM的门控机制包括遗忘门、输入门、输出门：    
+\begin{align}    
+\boldsymbol{f}_t &= \sigma(\mathbf{W}_f [\boldsymbol{h}_{t-1}, \boldsymbol{x}_t] + \boldsymbol{b}_f) \label{eq:2-20}\\    
+\boldsymbol{c}_t &= \boldsymbol{f}_t \odot \boldsymbol{c}_{t-1} + \sigma(\mathbf{W}_i [\boldsymbol{h}_{t-1}, \boldsymbol{x}_t] + \boldsymbol{b}_i) \odot \tanh(\mathbf{W}_c [\boldsymbol{h}_{t-1}, \boldsymbol{x}_t] + \boldsymbol{b}_c) \label{eq:2-21}\\    
+\boldsymbol{h}_t &= \sigma(\mathbf{W}_o [\boldsymbol{h}_{t-1}, \boldsymbol{x}_t] + \boldsymbol{b}_o) \odot \tanh(\boldsymbol{c}_t) \label{eq:2-22}    
+\end{align}    
+    
+网络架构采用MLP编码器（2层，128-64单元）提取特征，LSTM层（32单元）处理时序依赖，Actor头输出动作概率分布，Critic头输出状态价值。    
+
+% === PPO-LSTM网络架构图 ===  
+\begin{figure}[htbp]  
+\centering  
+\includegraphics[width=0.5\paperwidth]{PPO-LSTM.png} 
+\caption{PPO-LSTM低层控制网络架构图。输入状态经MLP编码器（128-64单元）提取特征，送入LSTM层（32单元）处理时序依赖。输出分为Actor头（Softmax输出动作概率分布）和Critic头（线性层输出状态价值）。LSTM隐状态在episode内持续传递。}  
+\label{fig:ppo_lstm_arch}  
+\end{figure}  
+      
+\textbf{（5）域随机化}    
+    
+为提升策略鲁棒性，训练中引入域随机化\cite{proposal_ref29}，随机化参数包括：附加质量系数$M_A^{(i)} \sim \mathcal{N}(\bar{M}_A^{(i)}, 0.2\bar{M}_A^{(i)})$、阻尼系数$D^{(i)} \sim \mathcal{N}(\bar{D}^{(i)}, 0.3\bar{D}^{(i)})$、推进器效率$\eta_{\tau} \sim \mathcal{U}[0.85, 1.0]$、洋流速度$V_c \sim \mathcal{U}[-V_{c,max}, V_{c,max}]$、地形高度扰动等。    
+
+\subsubsection{融合地形感知的一追一非对称追逃博弈策略学习}    
+    
+在低层控制策略稳定收敛后，本阶段研究一追一追逃博弈的高层策略，并在此场景中逐步引入地形利用能力。    
+    
+\textbf{（1）非对称性设定与警戒区域机制}    
+    
+本研究的问题设定受自然界捕食行为启发\cite{proposal_ref30}。设定追击者与逃逸者的非对称运动学参数：    
+\begin{equation}    
+v_P^{max} < v_E^{max}, \quad a_P^{max} > a_E^{max}    
+\label{eq:2-23}    
+\end{equation}    
+即追击者最大速度劣于逃逸者，但加速度（机动能力）占优。    
+    
+引入警戒区域机制：逃逸者$E$拥有半径为$d_{alert}$的感知区域，当追击者$P$在区域外时，$E$以正常速度$v_E^{normal}$运动；当$P$进入警戒区域时，$E$被惊动，加速至$v_E^{max}$逃离。该机制增加问题难度，迫使追击者学会利用地形遮挡视线进行隐蔽接近\cite{proposal_ref19}。  
+  
+\textbf{（2）地形特征提取与编码}  
+  
+为支持地形利用策略的学习，需要从环境中提取战术相关的地形特征。采用分层的地形特征提取方案：  
+  
+\textbf{底层感知}：从传感器（仿真中直接获取）获得局部高度图$\mathcal{H}_{local} = \{h_{ij}\}$，覆盖以当前位置为中心的局部区域。  
+  
+\textbf{几何特征提取}：  
+\begin{equation}    
+\text{坡度：} \|\nabla h\| = \sqrt{(\partial h/\partial x)^2 + (\partial h/\partial y)^2}    
+\label{eq:2-24}    
+\end{equation}    
+\begin{equation}    
+\text{粗糙度：} \sigma_h = \sqrt{\frac{1}{|\mathcal{N}|}\sum_{(x',y') \in \mathcal{N}}(h(x',y') - \bar{h})^2}    
+\label{eq:2-25}    
+\end{equation}    
+  
+\textbf{战术语义特征提取}：  
+  
+可通行性评分\cite{proposal_ref17}：  
+\begin{equation}    
+T(x, y, z) = \mathbb{I}[z - h(x,y) > \delta_{safe}] \cdot \mathbb{I}[\|\nabla h\| < \theta_{max}] \cdot \mathbb{I}[\sigma_h < \sigma_{max}]    
+\label{eq:2-26}    
+\end{equation}    
+  
+遮蔽性评分（量化视线遮挡能力）\cite{proposal_ref19}：  
+\begin{equation}    
+O(x, y, z) = \frac{1}{2\pi}\int_0^{2\pi} \mathbb{I}[\text{LOS}(x,y,z,\theta) \text{ blocked within } r_{view}] d\theta    
+\label{eq:2-27}    
+\end{equation}    
+  
+死角指数（可逃逸方向的受限程度）：  
+\begin{equation}    
+D(x, y) = 1 - \frac{1}{2\pi}\int_0^{2\pi} \mathbb{I}[T(x + r\cos\theta, y + r\sin\theta) = 1] d\theta    
+\label{eq:2-28}    
+\end{equation}    
+  
+瓶颈指数（通道宽度）：  
+\begin{equation}    
+B(x, y) = \min_{\theta \in [0, 2\pi)} W(x, y, \theta)    
+\label{eq:2-29}    
+\end{equation}    
+其中$W(x, y, \theta)$为从$(x,y)$沿方向$\theta$的可通行宽度。  
+  
+\textbf{特征编码网络}：  
+\begin{equation}    
+\boldsymbol{f}_T = \text{CNN}(\mathcal{H}_{local}) \oplus \boldsymbol{f}_{semantic}    
+\label{eq:2-30}    
+\end{equation}    
+其中CNN提取局部高度图的空间特征，$\boldsymbol{f}_{semantic} = [T_{avg}, O_{max}, D_{local}, B_{min}]$为语义特征向量，$\oplus$表示拼接。  
+    
+\textbf{（3）分阶段追逃策略框架}  
+  
+将追逃过程分解为两个阶段：  
+  
+\textbf{阶段一：隐蔽接近}——目标是在不惊动逃逸者的前提下尽可能接近；需要利用地形的遮蔽性特征$O(x,y,z)$，选择在视线盲区内的移动路径；策略特点为低速、隐蔽、迂回接近、观察逃逸者运动模式；终止条件为距离小于攻击距离$d_{attack}$或被发现。  
+  
+\textbf{阶段二：快速捕获}——触发条件为追击者主动发起攻击或被发现；需要利用地形的死角指数$D(x,y)$，将逃逸者驱赶向不利地形；策略特点为高速、利用加速度优势快速变向响应；终止条件为成功捕获（距离小于$r_{capture}$）或超时。  
+  
+阶段切换由策略自主决定，综合考虑距离和逃逸者所处地形的有利程度。  
+\begin{figure}[htbp]  
+\centering  
+\includegraphics[width=0.5\paperwidth]{onebyone.png} 
+\caption{一追一追逃过程的两阶段示意图}  
+\label{fig:ppo_lstm_arch}  
+\end{figure}     
+\textbf{（4）高层策略的MDP建模}    
+    
+高层状态空间融入地形感知信息：    
+\begin{equation}    
+\boldsymbol{s}^H = \begin{bmatrix}    
+\boldsymbol{p}_{rel}^\top & \boldsymbol{v}_P^\top & \boldsymbol{v}_E^\top & d_{PE} & \theta_{PE} & \boldsymbol{f}_{vis}^\top & \boldsymbol{f}_T^\top & phase    
+\end{bmatrix}^\top    
+\label{eq:2-31}    
+\end{equation}    
+其中$\boldsymbol{p}_{rel}$为相对位置，$d_{PE}$为追逃距离，$\boldsymbol{f}_{vis}$为视线遮挡特征（追击者是否在逃逸者视野内），$\boldsymbol{f}_T$为地形战术特征，$phase$为当前阶段。  
+    
+高层动作空间设计：    
+\begin{equation}    
+\boldsymbol{a}^H = (\Delta \boldsymbol{p}_{target}, a_{attack})    
+\label{eq:2-32}    
+\end{equation}    
+其中$\Delta \boldsymbol{p}_{target} \in \mathbb{R}^3$为传递给低层的目标位置增量，$a_{attack} \in \{0, 1\}$为是否发起攻击的决策。    
+    
+\textbf{（5）融合地形感知的奖励函数设计}    
+    
+高层奖励函数针对两阶段设计，并融入地形利用激励：    
+\begin{equation}    
+R^H = \begin{cases}    
+\alpha_1 R_{approach} + \alpha_2 R_{invisible} + \alpha_3 R_{terrain\_stealth} - \alpha_4 R_{time} & \text{阶段一} \\    
+\beta_1 R_{distance} + \beta_2 R_{terrain\_herd} + \beta_3 R_{capture} - \beta_4 R_{time} & \text{阶段二}    
+\end{cases}    
+\label{eq:2-33}    
+\end{equation}    
+    
+隐蔽接近阶段的接近奖励：    
+\begin{equation}    
+R_{approach} = (d_{PE}^{t} - d_{PE}^{t+1}) + \lambda \cdot \mathbb{I}[d_{PE}^{t+1} < d_{threshold}]    
+\label{eq:2-34}    
+\end{equation}    
+    
+隐蔽奖励激励在不惊动目标的前提下接近：    
+\begin{equation}    
+R_{invisible} = \begin{cases}    
++r_{inv} & \text{if } P \notin \text{AlertZone}(E) \text{ and } d_{PE}^{t+1} < d_{PE}^{t} \\    
+-r_{alert} & \text{if } P \in \text{AlertZone}(E) \text{ and } E \text{ accelerates}    
+\end{cases}    
+\label{eq:2-35}    
+\end{equation}    
+  
+地形隐蔽奖励激励利用遮蔽性高的位置：  
+\begin{equation}    
+R_{terrain\_stealth} = \omega_S \cdot O(\boldsymbol{p}_P) \cdot (d_{PE}^t - d_{PE}^{t+1}) \cdot \mathbb{I}[E \text{ not alerted}]    
+\label{eq:2-36}    
+\end{equation}    
+  
+地形驱赶奖励激励将逃逸者驱赶向不利地形：  
+\begin{equation}    
+R_{terrain\_herd} = \omega_T \cdot (D(\boldsymbol{p}_E^{t+1}) - D(\boldsymbol{p}_E^t))    
+\label{eq:2-37}    
+\end{equation}    
+    
+捕获奖励：    
+\begin{equation}    
+R_{capture} = \begin{cases}    
++R_{success} & \text{if } d_{PE} \leq r_{capture} \\    
+-R_{timeout} & \text{if } t > T_{max}    
+\end{cases}    
+\label{eq:2-38}    
+\end{equation}    
+    
+\textbf{（6）逃逸者策略库与课程学习}    
+    
+设计多种规则驱动的逃逸策略，逐步增加智能程度\cite{proposal_ref31}：静止目标、随机游走、纯贪婪逃离（$\boldsymbol{v}_E = v_E^{max} \cdot (\boldsymbol{p}_E - \boldsymbol{p}_P)/\|\boldsymbol{p}_E - \boldsymbol{p}_P\|$）、边界感知逃离、地形感知逃离（主动利用地形掩护）。    
+    
+训练采用课程学习：Level 1静止目标（开放空间），Level 2慢速随机游走（开放空间），Level 3随机游走加警戒（简单障碍物），Level 4纯贪婪逃离加警戒（复杂地形），Level 5地形感知逃离（复杂地形）。通过渐进式课程，策略逐步掌握从基础追踪到地形利用的完整能力。  
+
+\subsubsection{融合地形利用与目标预测的多追一协同追逃策略学习}    
+    
+在一追一策略成熟后，研究扩展到多追一协同场景，并引入目标轨迹预测机制以进一步弥补速度劣势。    
+    
+\textbf{（1）多追击者协同的必要性}    
+    
+在非对称设定下，单个追击者在开放空间中难以保证捕获逃逸者\cite{proposal_ref7}。根据Apollonius圆分析，当$v_P < v_E$时，逃逸者只需保持在追击者主导区域外即可永远不被捕获。多追击者协同的价值在于：空间封锁限制逃逸方向、区域收缩压缩安全空间、协同地形利用形成封锁网、战术配合实现包抄驱赶诱捕\cite{proposal_ref9}。    
+    
+\textbf{（2）地形感知的目标预测网络（TA-TP Net）}  
+  
+在速度劣势条件下，"先预测后决策"是一种有效的补偿策略\cite{proposal_ref11}。本研究借鉴Zhang等人提出的目标预测网络思想，设计地形感知的目标预测网络（Terrain-Aware Target Prediction Network, TA-TP Net）。  
+  
+\textbf{网络架构}：采用基于LSTM的序列到序列结构\cite{proposal_ref32}：  
+\begin{equation}    
+\hat{\boldsymbol{p}}_E^{t+1:t+k} = \text{TA-TP Net}(\boldsymbol{p}_E^{t-n+1:t}, \{\boldsymbol{p}_{P_i}^{t-n+1:t}\}, \boldsymbol{v}_E^{t-n+1:t}, \mathcal{H}_{local}^E)    
+\label{eq:2-39}    
+\end{equation}    
+其中输入包括：逃逸者历史位置序列、所有追击者历史位置序列、逃逸者历史速度、以及逃逸者周围的局部地形高度图$\mathcal{H}_{local}^E$。输出为未来$k$步的预测轨迹$\hat{\boldsymbol{p}}_E^{t+1:t+k}$。  
+  
+\textbf{地形约束的融入}：与原始TP Net不同，本研究的TA-TP Net显式考虑地形对目标运动的约束：  
+\begin{itemize}  
+    \item \textbf{可通行性掩码}：预测结果通过可通行性函数$T(x,y,z)$过滤，确保预测轨迹不穿越不可通行区域  
+    \item \textbf{地形特征输入}：局部地形高度图作为额外输入，使网络学会目标在地形约束下的运动模式  
+    \item \textbf{概率化输出}：可扩展为输出多条可能轨迹及其概率，反映逃逸者决策的不确定性  
+\end{itemize}  
+  
+\textbf{训练方式}：TA-TP Net采用监督学习独立训练\cite{proposal_ref11}。在强化学习探索过程中，维护一个目标轨迹回放缓冲区$\mathcal{T}$，存储$(历史观测, 未来轨迹)$对。训练损失为：  
+\begin{equation}    
+\mathcal{L}_{TP} = \frac{1}{k}\sum_{i=1}^{k} \|\hat{\boldsymbol{p}}_E^{t+i} - \boldsymbol{p}_E^{t+i}\|^2    
+\label{eq:2-40}    
+\end{equation}    
+  
+\textbf{（3）马尔可夫博弈建模}    
+    
+将多追一场景建模为马尔可夫博弈\cite{proposal_ref8}：    
+\begin{equation}    
+\mathcal{G} = \langle \mathcal{N}, \mathcal{S}, \{\mathcal{A}_i\}_{i \in \mathcal{N}}, P, \{R_i\}_{i \in \mathcal{N}}, \gamma \rangle    
+\label{eq:2-41}    
+\end{equation}    
+其中$\mathcal{N} = \{P_1, P_2, \ldots, P_N, E\}$为参与者集合。追击者团队共享奖励（合作博弈）。    
+    
+对于每个追击者$i$，其局部观测融入地形特征和目标预测：    
+\begin{equation}    
+\boldsymbol{o}_i = \begin{bmatrix}    
+\boldsymbol{p}_{P_i} - \boldsymbol{p}_E & \boldsymbol{v}_{P_i} & \boldsymbol{v}_E & \{\boldsymbol{p}_{P_j} - \boldsymbol{p}_{P_i}\}_{j \neq i} & \boldsymbol{f}_{T,i} & \hat{\boldsymbol{p}}_E^{t+1:t+k}    
+\end{bmatrix}^\top    
+\label{eq:2-42}    
+\end{equation}    
+包含：相对于逃逸者的位置、自身速度、逃逸者速度、队友相对位置、局部地形特征、以及目标预测轨迹。  
+  
+\textbf{（4）融合地形与预测的协同奖励函数}    
+    
+团队奖励设计综合考虑协同接近、地形利用和预测拦截：    
+\begin{equation}    
+R_{team} = R_{min\_dist} + R_{encircle} + R_{terrain\_block} + R_{predict\_intercept} + R_{capture} + R_{collision}    
+\label{eq:2-43}    
+\end{equation}    
+    
+最近距离奖励（激励整体接近目标）：    
+\begin{equation}    
+R_{min\_dist} = \omega_1 \cdot \left(\min_i d_{i,E}^{t} - \min_i d_{i,E}^{t+1}\right)    
+\label{eq:2-44}    
+\end{equation}    
+    
+围捕奖励（激励形成包围圈）\cite{proposal_ref33}：    
+\begin{equation}    
+R_{encircle} = \omega_2 \cdot \text{AngularCoverage}(\{P_i\}, E) = \omega_2 \cdot \frac{1}{2\pi} \sum_{i=1}^{N} \Delta\theta_i    
+\label{eq:2-45}    
+\end{equation}    
+其中$\Delta\theta_i$为相邻追击者从逃逸者视角的张角，覆盖度接近1表示完全包围。    
+    
+地形封锁奖励（激励占据关键地形位置）：    
+\begin{equation}    
+R_{terrain\_block} = \omega_3 \cdot \sum_i \mathbb{I}[\boldsymbol{p}_{P_i} \in \mathcal{B}_{critical}] \cdot \mathbb{I}[d(\boldsymbol{p}_{P_i}, \boldsymbol{p}_E) < d_{relevant}]    
+\label{eq:2-46}    
+\end{equation}    
+其中$\mathcal{B}_{critical}$为瓶颈指数$B(x,y)$低于阈值的关键封锁位置集合。  
+  
+预测拦截奖励（激励基于预测的提前布局）：  
+\begin{equation}    
+R_{predict\_intercept} = \omega_4 \cdot \sum_i \mathbb{I}[d(\boldsymbol{p}_{P_i}^{t+1}, \hat{\boldsymbol{p}}_E^{t+k}) < d(\boldsymbol{p}_{P_i}^{t}, \boldsymbol{p}_E^t)]    
+\label{eq:2-47}    
+\end{equation}    
+当追击者向预测的未来位置移动（而非简单追向当前位置）时获得奖励，鼓励"提前拦截"行为。  
+  
+分散奖励（防止聚集）：    
+\begin{equation}    
+R_{spread} = -\omega_5 \cdot \mathbb{I}[\min_{i \neq j} \|\boldsymbol{p}_{P_i} - \boldsymbol{p}_{P_j}\| < d_{min}]    
+\label{eq:2-48}    
+\end{equation}    
+    
+\textbf{（5）MAPPO算法与CTDE范式}    
+    
+采用集中训练、分散执行（CTDE）范式下的多智能体PPO（MAPPO）算法\cite{proposal_ref34}。关键设计包括：    
+\begin{itemize}    
+    \item \textbf{共享策略网络}：所有追击者使用同一策略网络$\pi_\theta$，输入为局部观测$\boldsymbol{o}_i$（包含地形特征和目标预测）  
+    \item \textbf{集中式价值网络}：价值函数$V_\phi(\boldsymbol{s})$以全局状态为输入，包含所有追击者和逃逸者的完整信息以及全局地形特征    
+    \item \textbf{TA-TP Net共享}：所有追击者共享同一个目标预测网络，输出统一的预测轨迹供各追击者决策使用  
+    \item \textbf{独立优势估计}：各追击者使用自己的优势函数估计$\hat{A}_i$进行策略更新  
+\end{itemize}    
+    
+通过适当的奖励设计，期望涌现出以下协同战术\cite{proposal_ref9}：包抄（多方向接近形成包围）、驱赶（迫使目标向不利地形移动）、封锁（占据瓶颈切断逃逸路线）、拦截（基于预测提前移动到拦截点）。  
+
+\begin{figure}[htbp]  
+\centering  
+\includegraphics[width=0.5\paperwidth]{CTDE.png} 
+\caption{多追一协同追逃策略的CTDE网络架构图}  
+\label{fig:ppo_lstm_arch}  
+\end{figure}  
+
+\textbf{（6）分层信息流设计}  
+  
+地形信息和预测信息在分层框架中的传递遵循关注点分离原则：  
+\begin{itemize}  
+    \item \textbf{低层接收}：局部避障信息$\boldsymbol{o}_{local}$（前方障碍物距离、可通行性、局部坡度），专注于"如何安全到达目标位置"  
+    \item \textbf{高层接收}：地形战术特征$\boldsymbol{f}_T$（死角分布、瓶颈位置、遮蔽性）和目标预测$\hat{\boldsymbol{p}}_E^{t+1:t+k}$，专注于"选择什么目标位置能最好地利用地形和预测优势"  
+\end{itemize}  
+  
+这种设计实现了信息的层次化利用：低层处理短时域的安全导航问题，高层处理长时域的战术规划问题，两者通过子目标接口有机协同。  
+
+\subsection{可行性分析}    
+    
+本研究的可行性从理论基础、技术条件、研究基础三个维度进行分析。    
+    
+\subsubsection{理论可行性}    
+    
+\textbf{分层强化学习的成熟性}：分层强化学习已在复杂控制任务中得到广泛验证\cite{proposal_ref35,proposal_ref36}。Option框架、Feudal Networks、HIRO等方法为时间抽象和目标条件策略提供了坚实的理论基础。本研究采用的高低层分离架构在机器人导航、操作等领域已有成功应用先例。    
+    
+\textbf{多智能体强化学习的理论支撑}：MAPPO等CTDE算法在StarCraft多智能体挑战（SMAC）等基准测试中展现出优异的协同学习能力\cite{proposal_ref34}。共享参数机制和集中式价值函数的设计为多追击者协同提供了可靠的算法框架。追逃博弈作为经典的多智能体问题，其马尔可夫博弈建模方法已有完善的理论体系\cite{proposal_ref5}。    
+    
+\textbf{目标预测方法的有效性}：基于LSTM的轨迹预测方法在多个领域（行人轨迹预测、车辆轨迹预测）已得到验证\cite{proposal_ref32}。Zhang等人的工作证明了将目标预测与强化学习策略结合的有效性\cite{proposal_ref11}，为本研究的TA-TP Net设计提供了直接参考。  
+  
+\textbf{地形表示与处理的理论基础}：地形特征提取方法在地形分析领域已有成熟理论\cite{proposal_ref17}。卷积神经网络处理空间结构数据的能力已在图像、点云等领域得到充分验证，将其应用于高度图编码具有理论合理性。视线约束对追逃博弈均衡结构的影响已有理论分析\cite{proposal_ref19}。  
+    
+\subsubsection{技术可行性}    
+    
+\textbf{仿真平台的成熟性}：Unity引擎结合ML-Agents工具包为强化学习研究提供了高效的仿真训练环境，支持复杂物理仿真、并行化训练和灵活的环境配置\cite{proposal_ref37}。    
+    
+\textbf{算法实现的可行性}：PPO、LSTM、CNN等核心算法组件在主流深度学习框架中均有成熟实现。ML-Agents原生支持PPO和LSTM网络，MAPPO可在此基础上扩展实现。目标预测网络采用标准的序列到序列架构，实现难度适中。    
+    
+\textbf{渐进式研究设计降低风险}：技术路线采用由简到繁的渐进设计，每个阶段都建立在前一阶段成功的基础上。若某阶段遇到困难，可通过简化问题设定、调整算法参数或采用替代方案解决。    
+    
+\subsubsection{研究基础}    
+    
+\textbf{相关领域研究积累}：研究团队在强化学习、多智能体系统、机器人控制等领域具有研究基础，熟悉PPO、MARL等核心算法的原理和实现。前期文献调研为本研究提供了清晰的问题定义和方法选择依据。    
+    
+\textbf{开发工具链的掌握}：研究者具备Unity开发和ML-Agents使用经验，能够快速搭建仿真环境和训练流程。Python、PyTorch等工具的熟练使用为算法实现和实验分析提供保障。    
+    
+综上所述，本研究在理论、技术和研究基础方面均具备可行性，研究目标的实现有充分保障。    

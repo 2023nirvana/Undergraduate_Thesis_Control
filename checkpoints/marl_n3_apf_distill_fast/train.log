@@ -1,0 +1,17 @@
+[JSRL] enabled: rho0=1.0, ks=0.1, jsrl_episodes=1000000
+[upd   321 step   328704] sr=0.50 rew=-44.83 ring=1.29 ang_err=2.92 ep_len=208.2 uni=0.36 a_loss=0.0000 c_loss=4.8790 ent=0.000 kl=0.0000 bc=0.5543 guide=1.00 (24s)
+[upd   322 step   329728] sr=0.44 rew=-201.84 ring=1.28 ang_err=3.09 ep_len=227.6 uni=0.33 a_loss=0.4131 c_loss=5.2690 ent=1.841 kl=0.0947 bc=0.2278 guide=1.00 (49s)
+  [eval] sr=0.00 ep_len=300.0 uni=0.16
+[upd   323 step   330752] sr=0.50 rew=-334.79 ring=1.16 ang_err=3.41 ep_len=239.9 uni=0.27 a_loss=-0.6212 c_loss=9.3837 ent=1.838 kl=-0.0656 bc=0.1244 guide=1.00 (143s)
+[upd   324 step   331776] sr=0.53 rew=-490.39 ring=1.08 ang_err=3.40 ep_len=233.0 uni=0.28 a_loss=-1.1489 c_loss=9.9674 ent=1.833 kl=-0.1122 bc=0.1481 guide=1.00 (166s)
+  [eval] sr=0.00 ep_len=300.0 uni=0.20
+[upd   325 step   332800] sr=0.50 rew=-467.71 ring=1.09 ang_err=3.35 ep_len=241.4 uni=0.28 a_loss=0.2017 c_loss=5.6968 ent=1.828 kl=0.8107 bc=0.1536 guide=1.00 (261s)
+[upd   326 step   333824] sr=0.50 rew=-485.55 ring=1.06 ang_err=3.43 ep_len=245.2 uni=0.26 a_loss=-0.5736 c_loss=5.7746 ent=1.827 kl=-0.0897 bc=0.1559 guide=1.00 (285s)
+  [eval] sr=0.10 ep_len=282.5 uni=0.19
+[upd   327 step   334848] sr=0.43 rew=-454.22 ring=1.11 ang_err=3.45 ep_len=253.1 uni=0.26 a_loss=-0.2068 c_loss=7.7504 ent=1.827 kl=0.0139 bc=0.1689 guide=1.00 (374s)
+[upd   328 step   335872] sr=0.39 rew=-469.55 ring=1.09 ang_err=3.49 ep_len=257.6 uni=0.25 a_loss=-0.1194 c_loss=5.4340 ent=1.828 kl=-0.2826 bc=0.0977 guide=1.00 (398s)
+  [eval] sr=0.00 ep_len=300.0 uni=0.23
+[upd   329 step   336896] sr=0.40 rew=-485.40 ring=1.05 ang_err=3.53 ep_len=260.2 uni=0.24 a_loss=-0.0285 c_loss=5.3032 ent=1.828 kl=0.2989 bc=0.1207 guide=1.00 (492s)
+[upd   330 step   337920] sr=0.39 rew=-462.20 ring=1.07 ang_err=3.48 ep_len=262.7 uni=0.25 a_loss=-0.4084 c_loss=5.8950 ent=1.828 kl=-0.0697 bc=0.1608 guide=1.00 (516s)
+  [eval] sr=0.10 ep_len=290.8 uni=0.21
+DONE. best_eval_sr=0.30

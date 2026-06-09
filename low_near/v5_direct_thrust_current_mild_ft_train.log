@@ -1,0 +1,104 @@
+Using device: cuda
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+2D V3 Direct Thrust Environment initialized:
+  obs_dim=8, act_dim=8 (8 thrusters)
+  thrust_scale=40.0 N
+  target range: [0.3, 1.0] m
+  reach_threshold=0.1 m
+  max_episode_seconds=30.0
+  num_envs=4
+  current: enabled=True, type=None, speed=[0.0, 0.3] m/s, random_dir=True
+Network parameters: 10,065
+Initialized model from: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust/checkpoints/best.pth
+Start training for 73 updates (300000 timesteps)
+  [Eval] steps=8192 reward=170.218 succ=100.00% final_err=0.0825
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/best.pth
+  [Eval] steps=12288 reward=166.289 succ=100.00% final_err=0.0885
+  [Eval] steps=16384 reward=168.086 succ=100.00% final_err=0.0830
+  [Eval] steps=20480 reward=172.343 succ=100.00% final_err=0.0826
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=28672 reward=167.203 succ=100.00% final_err=0.0888
+  [Eval] steps=32768 reward=170.023 succ=100.00% final_err=0.0885
+  [Eval] steps=36864 reward=163.398 succ=100.00% final_err=0.0866
+Update 10/73 | Steps 40960 | TrainRew 4.495 | Loss 32.3657 | SuccRate 100.00%
+  [Eval] steps=40960 reward=160.463 succ=100.00% final_err=0.0884
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=45056 reward=163.407 succ=100.00% final_err=0.0861
+  [Eval] steps=53248 reward=169.643 succ=100.00% final_err=0.0898
+  [Eval] steps=57344 reward=165.657 succ=100.00% final_err=0.0836
+  [Eval] steps=61440 reward=170.296 succ=100.00% final_err=0.0826
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=65536 reward=170.082 succ=100.00% final_err=0.0884
+  [Eval] steps=73728 reward=164.275 succ=100.00% final_err=0.0861
+  [Eval] steps=77824 reward=172.720 succ=100.00% final_err=0.0893
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/best.pth
+Update 20/73 | Steps 81920 | TrainRew 4.098 | Loss 32.4452 | SuccRate 100.00%
+  [Eval] steps=81920 reward=166.864 succ=100.00% final_err=0.0837
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=86016 reward=169.415 succ=100.00% final_err=0.0846
+  [Eval] steps=90112 reward=168.245 succ=100.00% final_err=0.0863
+  [Eval] steps=98304 reward=157.262 succ=100.00% final_err=0.0899
+  [Eval] steps=102400 reward=163.476 succ=100.00% final_err=0.0894
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=106496 reward=165.300 succ=100.00% final_err=0.0853
+  [Eval] steps=110592 reward=172.595 succ=100.00% final_err=0.0855
+  [Eval] steps=118784 reward=167.945 succ=100.00% final_err=0.0827
+Update 30/73 | Steps 122880 | TrainRew 4.469 | Loss 21.8994 | SuccRate 100.00%
+  [Eval] steps=122880 reward=165.012 succ=100.00% final_err=0.0850
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=126976 reward=166.493 succ=100.00% final_err=0.0869
+  [Eval] steps=131072 reward=163.733 succ=100.00% final_err=0.0816
+  [Eval] steps=135168 reward=169.241 succ=100.00% final_err=0.0859
+  [Eval] steps=143360 reward=171.895 succ=100.00% final_err=0.0865
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=147456 reward=168.175 succ=100.00% final_err=0.0902
+  [Eval] steps=151552 reward=162.104 succ=100.00% final_err=0.0859
+  [Eval] steps=155648 reward=168.576 succ=100.00% final_err=0.0868
+Update 40/73 | Steps 163840 | TrainRew 4.942 | Loss 20.2051 | SuccRate 100.00%
+  [Eval] steps=163840 reward=170.969 succ=100.00% final_err=0.0848
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=167936 reward=162.215 succ=100.00% final_err=0.0846
+  [Eval] steps=172032 reward=165.862 succ=100.00% final_err=0.0871
+  [Eval] steps=176128 reward=162.193 succ=100.00% final_err=0.0894
+  [Eval] steps=180224 reward=162.416 succ=100.00% final_err=0.0845
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=188416 reward=163.821 succ=100.00% final_err=0.0881
+  [Eval] steps=192512 reward=174.798 succ=100.00% final_err=0.0929
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/best.pth
+  [Eval] steps=196608 reward=168.196 succ=100.00% final_err=0.0855
+  [Eval] steps=200704 reward=167.002 succ=100.00% final_err=0.0893
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+Update 50/73 | Steps 204800 | TrainRew 4.486 | Loss 29.7379 | SuccRate 100.00%
+  [Eval] steps=208896 reward=166.986 succ=100.00% final_err=0.0890
+  [Eval] steps=212992 reward=163.485 succ=100.00% final_err=0.0893
+  [Eval] steps=217088 reward=165.183 succ=100.00% final_err=0.0860
+  [Eval] steps=221184 reward=177.174 succ=100.00% final_err=0.0787
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/best.pth
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=225280 reward=167.286 succ=100.00% final_err=0.0872
+  [Eval] steps=233472 reward=164.029 succ=100.00% final_err=0.0858
+  [Eval] steps=237568 reward=166.301 succ=100.00% final_err=0.0861
+  [Eval] steps=241664 reward=172.604 succ=100.00% final_err=0.0789
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+Update 60/73 | Steps 245760 | TrainRew 4.760 | Loss 18.1264 | SuccRate 100.00%
+  [Eval] steps=245760 reward=164.343 succ=100.00% final_err=0.0844
+  [Eval] steps=253952 reward=167.064 succ=100.00% final_err=0.0838
+  [Eval] steps=258048 reward=170.441 succ=100.00% final_err=0.0807
+  [Eval] steps=262144 reward=173.526 succ=100.00% final_err=0.0817
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+  [Eval] steps=266240 reward=165.888 succ=100.00% final_err=0.0859
+  [Eval] steps=270336 reward=172.072 succ=100.00% final_err=0.0837
+  [Eval] steps=278528 reward=172.370 succ=100.00% final_err=0.0882
+  [Eval] steps=282624 reward=166.464 succ=100.00% final_err=0.0883
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/latest.pth
+Update 70/73 | Steps 286720 | TrainRew 4.738 | Loss 8.4170 | SuccRate 100.00%
+  [Eval] steps=286720 reward=162.574 succ=100.00% final_err=0.0847
+  [Eval] steps=290816 reward=171.995 succ=100.00% final_err=0.0892
+  [Eval] steps=299008 reward=168.141 succ=100.00% final_err=0.0833
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/checkpoints/final.pth
+Saved training curves: /root/autodl-tmp/pursue_20260302/low_near/v5_direct_thrust_current_mild_ft/training_curves.png
+Training finished.

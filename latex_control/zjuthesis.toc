@@ -1,0 +1,219 @@
+\contentsline {part}{第一部分\hspace {1em}毕业论文（设计）}{{\zjuromanfont Ⅰ}}{section*.1}%
+\cftpagenumbersoff {section}
+\contentsline {section}{原创性声明及使用授权书}{{\zjuromanfont Ⅰ}}{section*.2}%
+\cftpagenumberson {section}
+\contentsline {section}{致谢}{{\zjuromanfont Ⅰ}}{section*.3}%
+\contentsline {section}{摘要}{{\zjuromanfont Ⅲ}}{section*.4}%
+\contentsline {section}{\numberline {1}绪论}{1}{section.1.0.1}%
+\contentsline {subsection}{\numberline {1.1}研究背景与意义}{1}{subsection.1.0.1.1}%
+\contentsline {subsection}{\numberline {1.2}国内外研究现状}{2}{subsection.1.0.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}追逃博弈与协同围捕方法}{2}{subsubsection.1.0.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}水下机器人动力学建模与控制}{3}{subsubsection.1.0.1.2.2}%
+\contentsline {subsubsection}{\numberline {1.2.3}地形感知与复杂环境表示}{4}{subsubsection.1.0.1.2.3}%
+\contentsline {subsubsection}{\numberline {1.2.4}强化学习、分层学习与多智能体协同}{5}{subsubsection.1.0.1.2.4}%
+\contentsline {subsubsection}{\numberline {1.2.5}现有研究不足与本文切入点}{6}{subsubsection.1.0.1.2.5}%
+\contentsline {subsection}{\numberline {1.3}本文主要研究内容}{6}{subsection.1.0.1.3}%
+\contentsline {subsection}{\numberline {1.4}论文组织结构}{7}{subsection.1.0.1.4}%
+\contentsline {section}{\numberline {2}系统建模与分层强化学习框架}{9}{section.1.0.2}%
+\contentsline {subsection}{\numberline {2.1}AUV 动力学模型与执行约束}{9}{subsection.1.0.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}六自由度动力学基础}{9}{subsubsection.1.0.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}二维追踪任务中的约束化模型}{10}{subsubsection.1.0.2.1.2}%
+\contentsline {subsection}{\numberline {2.2}强化学习理论基础}{11}{subsection.1.0.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}马尔可夫决策过程与值函数}{11}{subsubsection.1.0.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}策略梯度与行动者-评论家方法}{12}{subsubsection.1.0.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}从 TRPO 到 PPO 的近端策略优化}{12}{subsubsection.1.0.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}确定性策略梯度与 TD3}{13}{subsubsection.1.0.2.2.4}%
+\contentsline {subsubsection}{\numberline {2.2.5}在线与离线强化学习的对比}{15}{subsubsection.1.0.2.2.5}%
+\contentsline {subsection}{\numberline {2.3}高层追逃任务接口与分层执行机制}{16}{subsection.1.0.2.3}%
+\contentsline {subsection}{\numberline {2.4}地形、逃逸者与非对称设定}{17}{subsection.1.0.2.4}%
+\contentsline {subsection}{\numberline {2.5}经典追逃制导律}{19}{subsection.1.0.2.5}%
+\contentsline {subsubsection}{\numberline {2.5.1}纯追踪与偏置纯追踪}{19}{subsubsection.1.0.2.5.1}%
+\contentsline {subsubsection}{\numberline {2.5.2}先导追踪：朝预测拦截点机动}{20}{subsubsection.1.0.2.5.2}%
+\contentsline {subsubsection}{\numberline {2.5.3}比例导引与增强比例导引}{20}{subsubsection.1.0.2.5.3}%
+\contentsline {subsubsection}{\numberline {2.5.4}常方位（碰撞航线）追踪}{21}{subsubsection.1.0.2.5.4}%
+\contentsline {subsubsection}{\numberline {2.5.5}六类制导律的统一比较}{21}{subsubsection.1.0.2.5.5}%
+\contentsline {subsection}{\numberline {2.6}海流扰动与不确定性建模}{22}{subsection.1.0.2.6}%
+\contentsline {subsection}{\numberline {2.7}分阶段训练流程}{22}{subsection.1.0.2.7}%
+\contentsline {section}{\numberline {3}基于连续动作 PPO 的低层运动控制策略}{25}{section.1.0.3}%
+\contentsline {subsection}{\numberline {3.1}问题分析：低层控制器的必要性}{25}{subsection.1.0.3.1}%
+\contentsline {subsection}{\numberline {3.2}低层目标到达任务的统一建模}{26}{subsection.1.0.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}观测空间}{26}{subsubsection.1.0.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}动作空间：从速度指令到推进器直接推力}{26}{subsubsection.1.0.3.2.2}%
+\contentsline {subsection}{\numberline {3.3}奖励函数设计}{27}{subsection.1.0.3.3}%
+\contentsline {subsection}{\numberline {3.4}连续动作 PPO 训练方法}{28}{subsection.1.0.3.4}%
+\contentsline {subsection}{\numberline {3.5}训练设置与鲁棒性设计}{30}{subsection.1.0.3.5}%
+\contentsline {subsection}{\numberline {3.6}对比实验与分析}{32}{subsection.1.0.3.6}%
+\contentsline {subsubsection}{\numberline {3.6.1}速度接口控制器：远距离子目标到达}{32}{subsubsection.1.0.3.6.1}%
+\contentsline {subsubsection}{\numberline {3.6.2}速度接口控制器：1\,m 内精细到达与奖励对比}{32}{subsubsection.1.0.3.6.2}%
+\contentsline {subsubsection}{\numberline {3.6.3}初始状态随机化的影响}{33}{subsubsection.1.0.3.6.3}%
+\contentsline {subsubsection}{\numberline {3.6.4}直接推力控制器：从速度接口到 8 推进器}{34}{subsubsection.1.0.3.6.4}%
+\contentsline {subsubsection}{\numberline {3.6.5}随机海流扰动下的鲁棒性微调与评估}{36}{subsubsection.1.0.3.6.5}%
+\contentsline {subsubsection}{\numberline {3.6.6}三维直接推力控制器}{37}{subsubsection.1.0.3.6.6}%
+\contentsline {paragraph}{三维直接推力控制器（3D-DTC）的 MDP 形式化。}{37}{paragraph*.22}%
+\contentsline {paragraph}{对照实验观察。}{38}{paragraph*.25}%
+\contentsline {paragraph}{多种子统计：训练随机性与评估随机性。}{41}{paragraph*.30}%
+\contentsline {paragraph}{多种子分项奖励学习曲线。}{42}{paragraph*.32}%
+\contentsline {subsection}{\numberline {3.7}低层控制器在分层系统中的作用}{43}{subsection.1.0.3.7}%
+\contentsline {subsection}{\numberline {3.8}本章小结}{44}{subsection.1.0.3.8}%
+\contentsline {section}{\numberline {4}融合专家先验与离线强化学习的一追一追逃策略}{45}{section.1.0.4}%
+\contentsline {subsection}{\numberline {4.1}问题分析：直接在线强化学习的冷启动困难}{45}{subsection.1.0.4.1}%
+\contentsline {subsection}{\numberline {4.2}一追一高层 MDP 统一建模}{46}{subsection.1.0.4.2}%
+\contentsline {subsection}{\numberline {4.3}传统专家策略与数据收集}{48}{subsection.1.0.4.3}%
+\contentsline {subsection}{\numberline {4.4}DAgger 数据聚合}{49}{subsection.1.0.4.4}%
+\contentsline {subsection}{\numberline {4.5}离线强化学习预训练}{49}{subsection.1.0.4.5}%
+\contentsline {subsubsection}{\numberline {4.5.1}TD3+BC：策略约束的最简实现}{50}{subsubsection.1.0.4.5.1}%
+\contentsline {subsubsection}{\numberline {4.5.2}IQL：用 expectile 回归回避数据外查询}{50}{subsubsection.1.0.4.5.2}%
+\contentsline {subsubsection}{\numberline {4.5.3}BPPO：把 PPO 剪切搬到离线数据}{51}{subsubsection.1.0.4.5.3}%
+\contentsline {subsection}{\numberline {4.6}PPO 在线微调与 KL 约束}{54}{subsection.1.0.4.6}%
+\contentsline {subsection}{\numberline {4.7}整体训练流程概览}{58}{subsection.1.0.4.7}%
+\contentsline {subsection}{\numberline {4.8}实验评价}{58}{subsection.1.0.4.8}%
+\contentsline {subsubsection}{\numberline {4.8.1}传统专家策略对比}{59}{subsubsection.1.0.4.8.1}%
+\contentsline {subsubsection}{\numberline {4.8.2}离线预训练算法对比}{60}{subsubsection.1.0.4.8.2}%
+\contentsline {paragraph}{DAgger 数据收集统计.}{62}{paragraph*.46}%
+\contentsline {paragraph}{专家轨迹示意.}{62}{paragraph*.48}%
+\contentsline {subsubsection}{\numberline {4.8.3}在线微调与多地图泛化}{63}{subsubsection.1.0.4.8.3}%
+\contentsline {subsubsection}{\numberline {4.8.4}典型失败案例分析}{64}{subsubsection.1.0.4.8.4}%
+\contentsline {paragraph}{成功与失败轨迹细节面板.}{65}{paragraph*.52}%
+\contentsline {subsubsection}{\numberline {4.8.5}超参数与结构消融研究}{66}{subsubsection.1.0.4.8.5}%
+\contentsline {paragraph}{消融可视化证据。}{68}{paragraph*.54}%
+\contentsline {subsection}{\numberline {4.9}本章小结}{69}{subsection.1.0.4.9}%
+\contentsline {section}{\numberline {5}基于 MAPPO 与引导残差策略的多追一协同围捕}{71}{section.1.0.5}%
+\contentsline {subsection}{\numberline {5.1}多追一协同围捕问题描述}{72}{subsection.1.0.5.1}%
+\contentsline {subsection}{\numberline {5.2}多智能体决策过程建模}{73}{subsection.1.0.5.2}%
+\contentsline {subsection}{\numberline {5.3}围捕奖励设计}{74}{subsection.1.0.5.3}%
+\contentsline {subsection}{\numberline {5.4}MAPPO 集中训练分散执行框架}{76}{subsection.1.0.5.4}%
+\contentsline {subsection}{\numberline {5.5}基于 JSRL 的围捕引导策略}{77}{subsection.1.0.5.5}%
+\contentsline {subsection}{\numberline {5.6}引导残差高层策略}{80}{subsection.1.0.5.6}%
+\contentsline {subsection}{\numberline {5.7}实验设置与结果分析}{80}{subsection.1.0.5.7}%
+\contentsline {subsubsection}{\numberline {5.7.1}地形预测引导的预测时长消融}{83}{subsubsection.1.0.5.7.1}%
+\contentsline {subsubsection}{\numberline {5.7.2}残差权重 $\alpha $ 与障碍配置消融}{85}{subsubsection.1.0.5.7.2}%
+\contentsline {subsubsection}{\numberline {5.7.3}多地图与扰动鲁棒性扩展实验}{86}{subsubsection.1.0.5.7.3}%
+\contentsline {subsubsection}{\numberline {5.7.4}典型行为的定性分析}{88}{subsubsection.1.0.5.7.4}%
+\contentsline {subsection}{\numberline {5.8}本章小结}{89}{subsection.1.0.5.8}%
+\contentsline {section}{\numberline {6}总结与展望}{91}{section.1.0.6}%
+\contentsline {subsection}{\numberline {6.1}全文工作总结}{91}{subsection.1.0.6.1}%
+\contentsline {subsection}{\numberline {6.2}主要创新点}{92}{subsection.1.0.6.2}%
+\contentsline {subsection}{\numberline {6.3}不足与展望}{92}{subsection.1.0.6.3}%
+\contentsline {chapter}{\zihao {-4}\heiti 参考文献}{95}{figure.caption.70}%
+\contentsline {section}{作者简历}{99}{section*.71}%
+\cftpagenumbersoff {section}
+\contentsline {section}{本科生毕业论文（设计）任务书}{101}{section*.72}%
+\cftpagenumberson {section}
+\cftpagenumbersoff {section}
+\contentsline {section}{浙江大学本科生毕业论文（设计）考核表}{101}{section*.73}%
+\cftpagenumberson {section}
+\cftpagenumbersoff {section}
+\contentsline {section}{浙江大学本科生毕业论文专家评阅意见（1）}{101}{section*.74}%
+\cftpagenumberson {section}
+\cftpagenumbersoff {section}
+\contentsline {section}{浙江大学本科生毕业论文专家评阅意见（2）}{101}{section*.75}%
+\cftpagenumberson {section}
+\cftpagenumbersoff {section}
+\contentsline {section}{论文检测简洁报告单}{101}{section*.76}%
+\cftpagenumberson {section}
+\cftpagenumbersoff {section}
+\contentsline {section}{根据评阅意见进行修改说明}{101}{section*.77}%
+\cftpagenumberson {section}
+\cftpagenumbersoff {section}
+\contentsline {section}{浙江大学本科生毕业论文（设计）现场答辩记录表}{101}{section*.78}%
+\cftpagenumberson {section}
+\setcounter {tocdepth}{0}
+\contentsline {part}{第二部分\hspace {1em}文献综述和开题报告}{101}{part.2}%
+\cftpagenumbersoff {chapter}
+\contentsline {chapter}{文献综述和开题报告封面}{103}{section*.79}%
+\cftpagenumberson {chapter}
+\cftpagenumbersoff {chapter}
+\contentsline {chapter}{指导教师对文献综述和开题报告具体内容要求}{104}{section*.80}%
+\cftpagenumberson {chapter}
+\contentsline {chapter}{\numberline {一、\hspace {.3em}}文献综述}{1}{chapter.2.1}%
+\contentsline {section}{\numberline {1}研究背景}{1}{section.2.1.1}%
+\contentsline {subsection}{\numberline {1.1}非对称追逃博弈问题的理论基础}{1}{subsection.2.1.1.1}%
+\contentsline {subsection}{\numberline {1.2}水下环境特性与多机器人协同需求}{2}{subsection.2.1.1.2}%
+\contentsline {subsection}{\numberline {1.3}深度强化学习的发展及其在机器人领域的应用}{3}{subsection.2.1.1.3}%
+\contentsline {section}{\numberline {2}国内外研究现状}{5}{section.2.1.2}%
+\contentsline {subsection}{\numberline {2.1}非对称追逃博弈理论与方法研究}{5}{subsection.2.1.2.1}%
+\contentsline {subsection}{\numberline {2.2}水下多机器人协同与强化学习策略研究}{6}{subsection.2.1.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}水下多机器人协同控制}{6}{subsubsection.2.1.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}水下机器人强化学习控制}{6}{subsubsection.2.1.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}分层强化学习与层次化决策框架}{7}{subsubsection.2.1.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}水下机器人非线性动力学建模与控制}{9}{subsubsection.2.1.2.2.4}%
+\contentsline {subsection}{\numberline {2.3}环境建模与地形感知方法比较}{10}{subsection.2.1.2.3}%
+\contentsline {subsection}{\numberline {2.4}地形与战术协同的研究意义}{11}{subsection.2.1.2.4}%
+\contentsline {subsection}{\numberline {2.5}存在问题}{12}{subsection.2.1.2.5}%
+\contentsline {subsubsection}{\numberline {2.5.1}非对称博弈建模与策略设计的系统性不足}{12}{subsubsection.2.1.2.5.1}%
+\contentsline {subsubsection}{\numberline {2.5.2}水下场景的针对性研究匮乏}{12}{subsubsection.2.1.2.5.2}%
+\contentsline {subsubsection}{\numberline {2.5.3}动力学建模非线性与学习控制的融合不足}{13}{subsubsection.2.1.2.5.3}%
+\contentsline {subsubsection}{\numberline {2.5.4}地形感知与博弈策略的耦合深度不足}{13}{subsubsection.2.1.2.5.4}%
+\contentsline {subsubsection}{\numberline {2.5.5}综合性研究空白}{14}{subsubsection.2.1.2.5.5}%
+\contentsline {section}{\numberline {3}研究展望}{14}{section.2.1.3}%
+\contentsline {subsection}{\numberline {3.1}融合地形感知的非对称追逃多智能体强化学习框架}{14}{subsection.2.1.3.1}%
+\contentsline {subsection}{\numberline {3.2}分层多智能体深度强化学习架构设计}{15}{subsection.2.1.3.2}%
+\contentsline {subsection}{\numberline {3.3}高保真水下仿真与系统验证路径}{16}{subsection.2.1.3.3}%
+\contentsline {subsection}{\numberline {3.4}技术挑战与未来方向}{16}{subsection.2.1.3.4}%
+\contentsline {section}{\numberline {4}参考文献}{18}{section.2.1.4}%
+\contentsline {chapter}{\numberline {二、\hspace {.3em}}开题报告}{23}{chapter.2.2}%
+\contentsline {section}{\numberline {1}问题提出的背景}{23}{section.2.2.1}%
+\contentsline {subsection}{\numberline {1.1}背景介绍}{23}{subsection.2.2.1.1}%
+\contentsline {subsubsection}{\numberline {1.1.1}项目提出的原因}{24}{subsubsection.2.2.1.1.1}%
+\contentsline {subsection}{\numberline {1.2}本研究的意义和目的}{24}{subsection.2.2.1.2}%
+\contentsline {section}{\numberline {2}项目的主要研究内容和技术路线}{25}{section.2.2.2}%
+\contentsline {subsection}{\numberline {2.1}主要研究内容}{25}{subsection.2.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}阶段一：水下机器人动力学建模与分析}{26}{subsubsection.2.2.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}阶段二：低层运动控制策略学习}{26}{subsubsection.2.2.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}阶段三：融合地形感知的一追一追逃博弈策略}{27}{subsubsection.2.2.2.1.3}%
+\contentsline {subsubsection}{\numberline {2.1.4}阶段四：融合协同地形利用与目标预测的多追一策略}{28}{subsubsection.2.2.2.1.4}%
+\contentsline {subsection}{\numberline {2.2}技术路线}{29}{subsection.2.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}水下机器人六自由度动力学建模}{30}{subsubsection.2.2.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}分层强化学习框架设计}{33}{subsubsection.2.2.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}基于PPO-LSTM的低层运动控制策略学习}{34}{subsubsection.2.2.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}融合地形感知的一追一非对称追逃博弈策略学习}{37}{subsubsection.2.2.2.2.4}%
+\contentsline {subsubsection}{\numberline {2.2.5}融合地形利用与目标预测的多追一协同追逃策略学习}{40}{subsubsection.2.2.2.2.5}%
+\contentsline {subsection}{\numberline {2.3}可行性分析}{44}{subsection.2.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}理论可行性}{44}{subsubsection.2.2.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}技术可行性}{45}{subsubsection.2.2.2.3.2}%
+\contentsline {subsubsection}{\numberline {2.3.3}研究基础}{45}{subsubsection.2.2.2.3.3}%
+\contentsline {section}{\numberline {3}研究计划进度安排及预期目标}{46}{section.2.2.3}%
+\contentsline {subsection}{\numberline {3.1}进度安排}{46}{subsection.2.2.3.1}%
+\contentsline {subsection}{\numberline {3.2}预期目标}{46}{subsection.2.2.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}理论与方法目标}{46}{subsubsection.2.2.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}系统实现目标}{46}{subsubsection.2.2.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}验证与成果目标}{47}{subsubsection.2.2.3.2.3}%
+\contentsline {section}{\numberline {4}参考文献}{49}{section.2.2.4}%
+\contentsline {chapter}{\numberline {三、\hspace {.3em}}外文翻译}{51}{chapter.2.3}%
+\contentsline {section}{摘要}{53}{section*.92}%
+\contentsline {section}{\numberline {1}引言}{53}{section.2.3.1}%
+\contentsline {section}{\numberline {2}问题描述}{56}{section.2.3.2}%
+\contentsline {subsection}{\numberline {2.1}围捕控制场景}{56}{subsection.2.3.2.1}%
+\contentsline {subsection}{\numberline {2.2}基于ROS2的仿真平台}{57}{subsection.2.3.2.2}%
+\contentsline {section}{\numberline {3}预备知识}{58}{section.2.3.3}%
+\contentsline {subsection}{\numberline {3.1}多智能体强化学习}{58}{subsection.2.3.3.1}%
+\contentsline {subsection}{\numberline {3.2}课程学习}{59}{subsection.2.3.3.2}%
+\contentsline {subsection}{\numberline {3.3}跳跃启动强化学习}{60}{subsection.2.3.3.3}%
+\contentsline {section}{\numberline {4}面向策略的围捕控制学习}{60}{section.2.3.4}%
+\contentsline {subsection}{\numberline {4.1}JSRL的引导策略}{61}{subsection.2.3.4.1}%
+\contentsline {subsection}{\numberline {4.2}通过多课程调节器训练}{63}{subsection.2.3.4.2}%
+\contentsline {subsection}{\numberline {4.3}MARL框架设计}{64}{subsection.2.3.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}奖励函数}{64}{subsubsection.2.3.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}状态空间和通信协议}{66}{subsubsection.2.3.4.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3}网络结构}{67}{subsubsection.2.3.4.3.3}%
+\contentsline {section}{\numberline {5}仿真与结果}{68}{section.2.3.5}%
+\contentsline {subsection}{\numberline {5.1}仿真设置}{68}{subsection.2.3.5.1}%
+\contentsline {subsection}{\numberline {5.2}MRA-RLEC的可扩展性和鲁棒性}{69}{subsection.2.3.5.2}%
+\contentsline {subsection}{\numberline {5.3}消融测试}{72}{subsection.2.3.5.3}%
+\contentsline {subsection}{\numberline {5.4}与其他围捕算法的比较}{73}{subsection.2.3.5.4}%
+\contentsline {subsection}{\numberline {5.5}性能分析}{75}{subsection.2.3.5.5}%
+\contentsline {subsection}{\numberline {5.6}ROS2中不同逃跑策略下的实验}{77}{subsection.2.3.5.6}%
+\contentsline {section}{\numberline {6}结论与未来工作}{79}{section.2.3.6}%
+\contentsline {section}{\numberline {7}外文翻译参考文献}{80}{section.2.3.7}%
+\contentsline {chapter}{\numberline {四、\hspace {.3em}}外文原文}{83}{chapter.2.4}%
+\setcounter {tocdepth}{-1}
+\setcounter {tocdepth}{0}
+\cftpagenumbersoff {chapter}
+\contentsline {chapter}{浙江大学本科生文献综述和开题报告考核表}{97}{section*.112}%
+\cftpagenumberson {chapter}
+\cftpagenumbersoff {chapter}
+\contentsline {chapter}{浙江大学本科生毕业论文（设计）开题答辩记录表}{97}{section*.113}%
+\cftpagenumberson {chapter}
+\cftpagenumbersoff {chapter}
+\contentsline {chapter}{控制学院本科生毕业论文（设计）中期检查表}{97}{section*.114}%
+\cftpagenumberson {chapter}

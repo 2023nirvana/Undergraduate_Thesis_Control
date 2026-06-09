@@ -1,0 +1,8 @@
+\phantomsection
+\ifthenelse{\equal{\Type}{design}}
+	{\addcontentsline{toc}{part}{第一部分\hspace{1em}毕业设计}}
+	{\addcontentsline{toc}{part}{第一部分\hspace{1em}毕业论文（设计）}}
+
+\inputpage{final}{promise}
+\ifthenelse{\equal{\BlindReview}{true}}{}{\inputbody{final/acknowledgement}}
+\inputbody{final/abstract}

@@ -57,6 +57,15 @@ class LowLevelAUV2DEnvV3DirectThrust(gym.Env):
         init_yaw_rate_range: float = 0.0,
         # ---------- 推力缩放 ----------
         thrust_scale: float = 40.0,  # action * thrust_scale = 推力(N)
+        # ---------- 海流扰动 ----------
+        current_enabled: Optional[bool] = None,
+        current_type: Optional[str] = None,
+        current_speed_min: float = 0.0,
+        current_speed_max: float = 0.0,
+        current_random_direction: bool = True,
+        current_angle: float = 0.0,
+        current_variation_amplitude: Optional[float] = None,
+        current_variation_frequency: Optional[float] = None,
     ):
         if config_path is None:
             config_path = os.path.join(PROJECT_ROOT, "configs/low_level_config_2d.yaml")
@@ -93,6 +102,18 @@ class LowLevelAUV2DEnvV3DirectThrust(gym.Env):
 
         # ---------- 推力缩放 ----------
         self.thrust_scale = float(thrust_scale)
+
+        # ---------- 海流扰动 ----------
+        # 默认沿用 env_config.yaml 中的水流模型；若训练脚本显式传参，则在此覆盖。
+        self.current_enabled = current_enabled
+        self.current_type = current_type
+        self.current_speed_min = float(current_speed_min)
+        self.current_speed_max = float(current_speed_max)
+        self.current_random_direction = bool(current_random_direction)
+        self.current_angle = float(current_angle)
+        self.current_variation_amplitude = current_variation_amplitude
+        self.current_variation_frequency = current_variation_frequency
+        self._apply_current_config(initial=True)
 
         # ---------- 空间定义 ----------
         # 8 维动作：直接对应 8 个推进器
@@ -146,6 +167,45 @@ class LowLevelAUV2DEnvV3DirectThrust(gym.Env):
             0.0, 0.0, 0.0,
             0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
         ])
+
+    def _apply_current_config(self, initial: bool = False):
+        """按显式参数覆盖底层水流模型。
+
+        训练鲁棒底层控制时，每个 episode 可随机采样一个二维水平海流；
+        未传入任何 current_* 参数时，保持原始 env_config.yaml 行为。
+        """
+        wc = self.inner.water_current
+        has_random_current = self.current_speed_max > 0.0
+
+        if self.current_enabled is not None:
+            wc.enabled = bool(self.current_enabled)
+        elif has_random_current:
+            wc.enabled = True
+
+        if self.current_type is not None:
+            wc.type = self.current_type
+
+        if self.current_variation_amplitude is not None:
+            wc.variation_amplitude = float(self.current_variation_amplitude)
+        if self.current_variation_frequency is not None:
+            wc.variation_frequency = float(self.current_variation_frequency)
+
+        if has_random_current:
+            rng = self.inner.np_random
+            speed_lo = min(self.current_speed_min, self.current_speed_max)
+            speed_hi = max(self.current_speed_min, self.current_speed_max)
+            speed = float(rng.uniform(speed_lo, speed_hi))
+            if self.current_random_direction:
+                angle = float(rng.uniform(-np.pi, np.pi))
+            else:
+                angle = self.current_angle
+            wc.base_velocity = np.array([
+                speed * np.cos(angle),
+                speed * np.sin(angle),
+                0.0,
+            ], dtype=float)
+        elif initial and self.current_enabled is False:
+            wc.base_velocity = np.zeros(3, dtype=float)
 
     def _get_observation(self) -> np.ndarray:
         eta = self.inner.dynamics.eta
@@ -289,6 +349,7 @@ class LowLevelAUV2DEnvV3DirectThrust(gym.Env):
 
     def reset(self, seed: Optional[int] = None, options: Optional[Dict] = None) -> Tuple[np.ndarray, Dict[str, Any]]:
         _, _ = self.inner.reset(seed=seed, options=options)
+        self._apply_current_config(initial=False)
         self._enforce_2d_state()
         self._sample_2d_target()
         self._enforce_2d_state()
@@ -311,6 +372,9 @@ class LowLevelAUV2DEnvV3DirectThrust(gym.Env):
             "target_distance": self.prev_pos_error,
             "target_pos": target[:2].tolist(),
             "init_pos": eta[:2].tolist(),
+            "current_enabled": bool(self.inner.water_current.enabled),
+            "current_type": self.inner.water_current.type,
+            "current_velocity": self.inner.water_current.base_velocity.tolist(),
         }
         self.episode_count += 1
         return obs, info

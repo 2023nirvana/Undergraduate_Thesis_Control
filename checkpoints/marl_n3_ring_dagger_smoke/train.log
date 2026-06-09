@@ -1,0 +1,4 @@
+[init] resume=checkpoints/marl_n3_ring_bc_resume/best.pth base_best=0.45 low=low_near/v5_direct_thrust/checkpoints/best.pth
+[env] progress=0.200 batch_steps=64 behavior_guide_ratio=0.25
+[upd 0001] loss=0.01502 roll_sr=0.00 ev_sr=0.00 ev_len=300.0 ring=1.50 angle=3.22
+DONE best_eval_sr=0.45

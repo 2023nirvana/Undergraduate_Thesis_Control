@@ -1,0 +1,110 @@
+[
+  {
+    "update": 1,
+    "steps": 24576,
+    "train_mean_reward": 5.131449049499276,
+    "train_loss": 49.69367651641369,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 166.7912386637859,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 2,
+    "steps": 49152,
+    "train_mean_reward": 5.126561544321735,
+    "train_loss": 60.35741299390793,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 164.20269944260863,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 3,
+    "steps": 73728,
+    "train_mean_reward": 5.1380641195428,
+    "train_loss": 43.32697211205959,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 170.81842329809618,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 4,
+    "steps": 98304,
+    "train_mean_reward": 5.1152456620067595,
+    "train_loss": 58.776537999510765,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 171.99707867471216,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 5,
+    "steps": 122880,
+    "train_mean_reward": 5.165744008214956,
+    "train_loss": 45.312686905264854,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 170.56376663169482,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 6,
+    "steps": 147456,
+    "train_mean_reward": 5.25669736905022,
+    "train_loss": 48.31230507791042,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 168.3136201165538,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 7,
+    "steps": 172032,
+    "train_mean_reward": 5.163311617655542,
+    "train_loss": 46.941225200891495,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 173.1596269607147,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 8,
+    "steps": 196608,
+    "train_mean_reward": 5.218754401653026,
+    "train_loss": 33.34787651896477,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 173.55984498166828,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 9,
+    "steps": 221184,
+    "train_mean_reward": 5.236475277981966,
+    "train_loss": 32.62311938405037,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 174.3551739379213,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 10,
+    "steps": 245760,
+    "train_mean_reward": 5.211623035144086,
+    "train_loss": 32.37293192744255,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 171.2715041460518,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 11,
+    "steps": 270336,
+    "train_mean_reward": 5.269603695818341,
+    "train_loss": 42.76962371170521,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 173.21141455701803,
+    "eval_success_rate": 1.0
+  },
+  {
+    "update": 12,
+    "steps": 294912,
+    "train_mean_reward": 5.248733882967507,
+    "train_loss": 66.85500498116016,
+    "train_success_rate": 1.0,
+    "eval_mean_reward": 170.4132169983164,
+    "eval_success_rate": 1.0
+  }
+]

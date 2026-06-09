@@ -1,0 +1,16 @@
+\newcounter{d}
+\setcounter{d}{\value{page}}
+
+\newpage
+\thispagestyle{empty}  % 当前页无页眉页脚
+\mbox{}  % 插入一个空盒子确保页面是真的存在
+\newpage
+
+\setcounter{page}{\value{d}}  % 恢复页码
+\stepcounter{page}  % 递增页码以继续文档
+
+\vspace{-3mm}
+\tableofcontents
+\vspace{-3mm}
+
+\clearpage

@@ -1,0 +1,37 @@
+{
+  "PurePursuit": {
+    "catch_rate": 0.9,
+    "avg_steps": 30.022222222222222,
+    "avg_min_dist": 1.2495104908943175
+  },
+  "LeadPursuit": {
+    "catch_rate": 0.96,
+    "avg_steps": 24.895833333333332,
+    "avg_min_dist": 1.0509891903400421
+  },
+  "ProNav(N=4.0)": {
+    "catch_rate": 0.98,
+    "avg_steps": 35.95918367346939,
+    "avg_min_dist": 0.9954437124729156
+  },
+  "AugProNav(N=4.0)": {
+    "catch_rate": 0.88,
+    "avg_steps": 31.25,
+    "avg_min_dist": 1.3776894986629487
+  },
+  "ConstantBearing(K=8.0)": {
+    "catch_rate": 0.94,
+    "avg_steps": 42.1063829787234,
+    "avg_min_dist": 1.0345219850540162
+  },
+  "DeviatedPursuit(δ=20.0°)": {
+    "catch_rate": 0.92,
+    "avg_steps": 27.67391304347826,
+    "avg_min_dist": 1.1164987635612489
+  },
+  "Expert(pred=2.0s)": {
+    "catch_rate": 0.94,
+    "avg_steps": 30.872340425531913,
+    "avg_min_dist": 1.1487583410739899
+  }
+}

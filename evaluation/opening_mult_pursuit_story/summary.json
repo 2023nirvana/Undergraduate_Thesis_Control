@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "policy": "terrain_pred_residual",
+    "residual_alpha": 0.2,
+    "prediction_horizon": 2.0,
+    "prediction_blend": 0.65,
+    "ckpt": "checkpoints/marl_n3_ring_bc_resume/best.pth",
+    "low_ckpt": "low_near/v5_direct_thrust/checkpoints/best.pth",
+    "curriculum_progress": 0.18944
+  },
+  "terrain_pred_residual": {
+    "episodes": 20,
+    "success_rate": 0.7,
+    "mean_high_steps": 206.35,
+    "mean_final_distance_error": 1.2691338062286377,
+    "mean_final_angle_error": 1.2297595739364624,
+    "mean_final_uniformity": 0.7137176394462585,
+    "mean_min_obstacle_clearance": 0.012912675738334656,
+    "mean_min_pair_distance": 3.851165771484375,
+    "seeds": [
+      13000,
+      13001,
+      13002,
+      13003,
+      13004,
+      13005,
+      13006,
+      13007,
+      13008,
+      13009,
+      13010,
+      13011,
+      13012,
+      13013,
+      13014,
+      13015,
+      13016,
+      13017,
+      13018,
+      13019
+    ]
+  }
+}

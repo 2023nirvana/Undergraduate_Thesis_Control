@@ -1,0 +1,19 @@
+Using device: cuda
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+3D V3 Direct Thrust Environment initialized:
+  obs_dim=10, act_dim=8 (8 thrusters)
+  thrust_scale=40.0 N
+  target range: [1.0, 3.0] m
+  reach_threshold=0.1 m
+  max_episode_seconds=60.0
+  num_envs=4
+  current: enabled=None, type=None, speed=[0.0, 0.0] m/s, random_dir=True
+Network parameters: 10,321
+Start training for 366 updates (1500000 timesteps)
+  [Eval] steps=8192 reward=-628.361 succ=0.00% final_err=2.3386
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_long_dist/checkpoints/best.pth
+  [Eval] steps=12288 reward=-594.797 succ=0.00% final_err=1.9148
+Saved checkpoint: /root/autodl-tmp/pursue_20260302/low_near_3d/v5_3d_long_dist/checkpoints/best.pth

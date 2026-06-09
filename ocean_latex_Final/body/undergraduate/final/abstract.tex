@@ -1,0 +1,33 @@
+\newcounter{b}
+\setcounter{b}{\value{page}}
+
+\newpage
+\thispagestyle{empty}  % 当前页无页眉页脚
+\mbox{}  % 插入一个空盒子确保页面是真的存在
+\newpage
+
+
+\setcounter{page}{\value{b}}  % 恢复页码
+\stepcounter{page}  % 递增页码以继续文档
+\begin{center}
+    \bfseries \zihao{3} 摘~要
+\end{center}
+摘要部分
+
+\textbf{关键词：}
+\newcounter{c}
+\setcounter{c}{\value{page}}
+
+\newpage
+\thispagestyle{empty}  % 当前页无页眉页脚
+\mbox{}  % 插入一个空盒子确保页面是真的存在
+\newpage
+
+\setcounter{page}{\value{c}}  % 恢复页码
+\stepcounter{page}  % 递增页码以继续文档
+\begin{center}
+    \bfseries \zihao{3} Abstract
+\end{center}
+
+
+\textbf{Keywords:} 

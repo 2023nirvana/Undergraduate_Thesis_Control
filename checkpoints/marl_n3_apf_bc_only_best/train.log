@@ -1,0 +1,14 @@
+[JSRL] enabled: rho0=1.0, ks=2.0, jsrl_episodes=2000
+[upd   321 step   328704] sr=0.50 rew=-44.83 ring=1.29 ang_err=2.92 ep_len=208.2 uni=0.36 a_loss=0.0000 c_loss=0.0000 ent=0.000 kl=0.0000 bc=0.2667 guide=1.00 (25s)
+[upd   322 step   329728] sr=0.44 rew=-201.84 ring=1.28 ang_err=3.09 ep_len=227.6 uni=0.33 a_loss=0.0000 c_loss=0.0000 ent=0.000 kl=0.0000 bc=0.1830 guide=1.00 (49s)
+  [eval] sr=0.00 ep_len=300.0 uni=0.19
+  [save] new best -> sr=0.00
+[upd   323 step   330752] sr=0.42 rew=-334.99 ring=1.17 ang_err=3.40 ep_len=240.5 uni=0.27 a_loss=0.0000 c_loss=0.0000 ent=0.000 kl=0.0000 bc=0.1045 guide=1.00 (144s)
+[upd   324 step   331776] sr=0.47 rew=-490.60 ring=1.08 ang_err=3.40 ep_len=233.3 uni=0.28 a_loss=0.0000 c_loss=0.0000 ent=0.000 kl=0.0000 bc=0.1249 guide=1.00 (167s)
+  [eval] sr=0.10 ep_len=272.9 uni=0.38
+  [save] new best -> sr=0.10
+[upd   325 step   332800] sr=0.45 rew=-468.16 ring=1.10 ang_err=3.35 ep_len=241.7 uni=0.28 a_loss=0.0000 c_loss=0.0000 ent=0.000 kl=0.0000 bc=0.1377 guide=1.00 (255s)
+[upd   326 step   333824] sr=0.46 rew=-487.28 ring=1.07 ang_err=3.43 ep_len=245.2 uni=0.26 a_loss=0.0000 c_loss=0.0000 ent=0.000 kl=0.0000 bc=0.1317 guide=1.00 (279s)
+  [eval] sr=0.20 ep_len=278.1 uni=0.22
+  [save] new best -> sr=0.20
+DONE. best_eval_sr=0.20

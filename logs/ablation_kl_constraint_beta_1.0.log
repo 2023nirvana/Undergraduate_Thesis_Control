@@ -1,0 +1,115 @@
+Device: cuda
+Creating SubprocVecEnv with 4 workers ...
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+Loaded pretrained (TD3Actor→AC): checkpoints/td3bc_v4_2m/best.pth
+Online PPO: 195 updates, 256 steps × 4 envs = 1024/update [reward-norm]
+Reward params: {'R_catch': 150.0, 'R_fail': -50.0, 'alpha': 5.0, 'c_sg': 10.0, 'd_sg_safe': 1.5, 'c_path': 5.0, 'lam_time': 0.02}
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:236: UserWarning: [33mWARN: Box low's precision lowered by casting to float32, current low.dtype=float64[0m
+  gym.logger.warn(
+/root/miniconda3/lib/python3.12/site-packages/gymnasium/spaces/box.py:306: UserWarning: [33mWARN: Box high's precision lowered by casting to float32, current high.dtype=float64[0m
+  gym.logger.warn(
+  Update 1/195 | steps=1024 | ep_rew=11.7 | ep_len=74 | sr=61.54% | pi=0.045 vf=14.4 ent=1.838 kl=-0.519 clip=0.31 | beta=0.983 lr=1.0e-05 | FPS=60
+    [Reward] event=88.5 shaping=51.2 sg_obs=-126.4 time=-1.5
+  Update 10/195 | steps=10240 | ep_rew=-55.9 | ep_len=65 | sr=67.19% | pi=0.029 vf=26.2 ent=1.840 kl=-4.300 clip=0.15 | beta=0.829 lr=9.6e-06 | FPS=63
+    [Reward] event=92.9 shaping=40.6 sg_obs=-188.0 time=-1.3
+    [Eval] rew=19.82±289.0  sr=80.00%  steps=57  cap_steps=42
+    [Eval Reward] event=117.5 shaping=45.4 sg_obs=-141.9 time=-1.1
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/ablation_kl_constraint_beta_1.0/best.pth
+  Update 20/195 | steps=20480 | ep_rew=-131.5 | ep_len=97 | sr=64.88% | pi=0.022 vf=17.9 ent=1.841 kl=-6.769 clip=0.14 | beta=0.659 lr=9.1e-06 | FPS=48
+    [Reward] event=66.7 shaping=59.2 sg_obs=-255.5 time=-1.9
+    [Eval] rew=-58.09±259.6  sr=50.00%  steps=82  cap_steps=44
+    [Eval Reward] event=75.0 shaping=49.9 sg_obs=-181.4 time=-1.6
+  Update 30/195 | steps=30720 | ep_rew=-35.1 | ep_len=84 | sr=59.59% | pi=0.005 vf=24.6 ent=1.842 kl=-11.099 clip=0.11 | beta=0.488 lr=8.7e-06 | FPS=42
+    [Reward] event=85.0 shaping=60.3 sg_obs=-178.7 time=-1.7
+    [Eval] rew=-160.51±278.1  sr=40.00%  steps=95  cap_steps=58
+    [Eval Reward] event=55.0 shaping=40.5 sg_obs=-254.1 time=-1.9
+  Update 40/195 | steps=40960 | ep_rew=-283.1 | ep_len=109 | sr=55.68% | pi=0.010 vf=31.1 ent=1.843 kl=-11.077 clip=0.08 | beta=0.317 lr=8.2e-06 | FPS=38
+    [Reward] event=31.2 shaping=41.8 sg_obs=-353.9 time=-2.2
+    [Eval] rew=-118.95±309.2  sr=55.00%  steps=85  cap_steps=57
+    [Eval Reward] event=80.0 shaping=57.9 sg_obs=-255.2 time=-1.7
+    [Eval] rew=-60.61±229.7  sr=60.00%  steps=90  cap_steps=70
+    [Eval Reward] event=82.5 shaping=50.1 sg_obs=-191.4 time=-1.8
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/ablation_kl_constraint_beta_1.0/latest.pth
+  Update 50/195 | steps=51200 | ep_rew=10.1 | ep_len=80 | sr=53.44% | pi=0.078 vf=39.9 ent=1.843 kl=-8.821 clip=0.05 | beta=0.147 lr=7.7e-06 | FPS=33
+    [Reward] event=112.5 shaping=58.3 sg_obs=-159.1 time=-1.6
+    [Eval] rew=-31.47±209.0  sr=45.00%  steps=82  cap_steps=36
+    [Eval Reward] event=65.0 shaping=42.4 sg_obs=-137.2 time=-1.6
+  Update 60/195 | steps=61440 | ep_rew=-24.9 | ep_len=61 | sr=53.29% | pi=0.010 vf=48.2 ent=1.843 kl=0.000 clip=0.04 | beta=0.000 lr=7.3e-06 | FPS=33
+    [Reward] event=109.1 shaping=40.0 sg_obs=-172.8 time=-1.2
+    [Eval] rew=-19.78±227.8  sr=55.00%  steps=85  cap_steps=56
+    [Eval Reward] event=80.0 shaping=42.6 sg_obs=-140.7 time=-1.7
+  Update 70/195 | steps=71680 | ep_rew=-35.1 | ep_len=85 | sr=52.78% | pi=0.002 vf=21.0 ent=1.843 kl=0.000 clip=0.03 | beta=0.000 lr=6.8e-06 | FPS=33
+    [Reward] event=75.0 shaping=59.9 sg_obs=-168.3 time=-1.7
+    [Eval] rew=-46.56±220.6  sr=60.00%  steps=79  cap_steps=52
+    [Eval Reward] event=87.5 shaping=48.1 sg_obs=-180.6 time=-1.6
+  Update 80/195 | steps=81920 | ep_rew=33.8 | ep_len=75 | sr=51.29% | pi=0.016 vf=30.5 ent=1.844 kl=0.000 clip=0.04 | beta=0.000 lr=6.4e-06 | FPS=33
+    [Reward] event=104.5 shaping=44.7 sg_obs=-113.9 time=-1.5
+    [Eval] rew=-132.41±315.2  sr=50.00%  steps=80  cap_steps=41
+    [Eval Reward] event=72.5 shaping=49.2 sg_obs=-252.5 time=-1.6
+  Update 90/195 | steps=92160 | ep_rew=-43.4 | ep_len=73 | sr=50.33% | pi=0.002 vf=31.7 ent=1.844 kl=0.000 clip=0.05 | beta=0.000 lr=5.9e-06 | FPS=34
+    [Reward] event=81.8 shaping=40.8 sg_obs=-164.5 time=-1.5
+    [Eval] rew=-83.69±295.4  sr=55.00%  steps=80  cap_steps=48
+    [Eval Reward] event=82.5 shaping=52.4 sg_obs=-216.9 time=-1.6
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/ablation_kl_constraint_beta_1.0/latest.pth
+  Update 100/195 | steps=102400 | ep_rew=-1.1 | ep_len=76 | sr=50.99% | pi=-0.003 vf=29.3 ent=1.844 kl=0.000 clip=0.02 | beta=0.000 lr=5.4e-06 | FPS=34
+    [Reward] event=90.0 shaping=45.8 sg_obs=-135.3 time=-1.5
+    [Eval] rew=4.36±201.5  sr=65.00%  steps=74  cap_steps=49
+    [Eval Reward] event=97.5 shaping=47.7 sg_obs=-139.4 time=-1.5
+  Update 110/195 | steps=112640 | ep_rew=-118.8 | ep_len=98 | sr=50.23% | pi=0.021 vf=26.5 ent=1.844 kl=0.000 clip=0.06 | beta=0.000 lr=5.0e-06 | FPS=34
+    [Reward] event=61.1 shaping=50.2 sg_obs=-228.2 time=-2.0
+    [Eval] rew=-44.45±263.6  sr=60.00%  steps=83  cap_steps=59
+    [Eval Reward] event=87.5 shaping=55.0 sg_obs=-185.3 time=-1.7
+  Update 120/195 | steps=122880 | ep_rew=-61.3 | ep_len=76 | sr=49.63% | pi=0.004 vf=30.6 ent=1.844 kl=0.000 clip=0.04 | beta=0.000 lr=4.5e-06 | FPS=34
+    [Reward] event=68.2 shaping=38.1 sg_obs=-166.0 time=-1.5
+    [Eval] rew=2.09±151.1  sr=45.00%  steps=94  cap_steps=62
+    [Eval Reward] event=65.0 shaping=50.7 sg_obs=-111.8 time=-1.9
+  Update 130/195 | steps=133120 | ep_rew=-163.8 | ep_len=117 | sr=49.39% | pi=0.012 vf=9.5 ent=1.844 kl=0.000 clip=0.05 | beta=0.000 lr=4.0e-06 | FPS=34
+    [Reward] event=18.8 shaping=55.6 sg_obs=-235.8 time=-2.3
+    [Eval] rew=31.49±172.8  sr=75.00%  steps=67  cap_steps=49
+    [Eval Reward] event=112.5 shaping=47.5 sg_obs=-127.2 time=-1.3
+  Update 140/195 | steps=143360 | ep_rew=76.5 | ep_len=74 | sr=50.04% | pi=0.098 vf=28.8 ent=1.844 kl=0.000 clip=0.03 | beta=0.000 lr=3.6e-06 | FPS=34
+    [Reward] event=122.7 shaping=57.4 sg_obs=-102.1 time=-1.5
+    [Eval] rew=60.17±175.7  sr=65.00%  steps=68  cap_steps=39
+    [Eval Reward] event=97.5 shaping=46.6 sg_obs=-82.5 time=-1.4
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/ablation_kl_constraint_beta_1.0/latest.pth
+  Update 150/195 | steps=153600 | ep_rew=-48.2 | ep_len=100 | sr=50.50% | pi=0.001 vf=12.9 ent=1.844 kl=0.000 clip=0.04 | beta=0.000 lr=3.1e-06 | FPS=34
+    [Reward] event=50.0 shaping=44.5 sg_obs=-140.7 time=-2.0
+    [Eval] rew=-6.49±167.1  sr=55.00%  steps=80  cap_steps=48
+    [Eval Reward] event=80.0 shaping=46.8 sg_obs=-131.7 time=-1.6
+  Update 160/195 | steps=163840 | ep_rew=-41.2 | ep_len=93 | sr=50.68% | pi=0.028 vf=22.9 ent=1.844 kl=0.000 clip=0.03 | beta=0.000 lr=2.7e-06 | FPS=35
+    [Reward] event=75.0 shaping=66.9 sg_obs=-181.2 time=-1.9
+    [Eval] rew=1.31±277.8  sr=70.00%  steps=71  cap_steps=50
+    [Eval Reward] event=105.0 shaping=49.7 sg_obs=-151.9 time=-1.4
+  Update 170/195 | steps=174080 | ep_rew=-86.2 | ep_len=96 | sr=50.59% | pi=0.010 vf=21.8 ent=1.844 kl=0.000 clip=0.04 | beta=0.000 lr=2.2e-06 | FPS=35
+    [Reward] event=61.1 shaping=63.6 sg_obs=-209.0 time=-1.9
+    [Eval] rew=-18.52±259.2  sr=55.00%  steps=73  cap_steps=35
+    [Eval Reward] event=82.5 shaping=52.3 sg_obs=-151.8 time=-1.5
+  Update 180/195 | steps=184320 | ep_rew=43.9 | ep_len=55 | sr=51.35% | pi=0.007 vf=33.9 ent=1.844 kl=0.000 clip=0.05 | beta=0.000 lr=1.7e-06 | FPS=35
+    [Reward] event=126.9 shaping=44.1 sg_obs=-126.0 time=-1.1
+    [Eval] rew=65.73±280.6  sr=80.00%  steps=51  cap_steps=33
+    [Eval Reward] event=120.0 shaping=48.2 sg_obs=-101.4 time=-1.0
+  Update 190/195 | steps=194560 | ep_rew=-58.3 | ep_len=81 | sr=51.07% | pi=0.030 vf=17.5 ent=1.844 kl=0.000 clip=0.05 | beta=0.000 lr=1.3e-06 | FPS=35
+    [Reward] event=50.0 shaping=46.5 sg_obs=-153.2 time=-1.6
+Saved: /root/autodl-tmp/pursue_20260302/checkpoints/ablation_kl_constraint_beta_1.0/final.pth
+Saved: /root/autodl-tmp/pursue_20260302/visualization/logs/ablation_kl_constraint_beta_1.0/online_ppo_curves.png
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Loaded V4 NN: obs_dim=8, act_dim=3, hidden=(64, 64)
+Online PPO fine-tuning done.

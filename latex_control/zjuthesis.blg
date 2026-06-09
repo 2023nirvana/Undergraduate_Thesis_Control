@@ -1,0 +1,43 @@
+[0] Config.pm:307> INFO - This is Biber 2.17
+[0] Config.pm:310> INFO - Logfile is 'zjuthesis.blg'
+[41] biber:340> INFO - === Tue Jun  9, 2026, 22:06:56
+[53] Biber.pm:418> INFO - Reading 'zjuthesis.bcf'
+[112] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[118] Biber.pm:972> INFO - Found 59 citekeys in bib section 1
+[118] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[118] Biber.pm:972> INFO - Found 0 citekeys in bib section 2
+[118] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[123] Biber.pm:972> INFO - Found 65 citekeys in bib section 3
+[123] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[126] Biber.pm:972> INFO - Found 37 citekeys in bib section 4
+[126] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[127] Biber.pm:972> INFO - Found 42 citekeys in bib section 5
+[127] Biber.pm:972> INFO - Found 0 citekeys in bib section 0
+[150] Biber.pm:4383> INFO - Processing section 1
+[157] Biber.pm:4574> INFO - Looking for bibtex file 'body/ref.bib' for section 1
+[162] bibtex.pm:1713> INFO - LaTeX decoding ...
+[270] bibtex.pm:1518> INFO - Found BibTeX data source 'body/ref.bib'
+[826] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[826] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[826] Biber.pm:4203> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[826] Biber.pm:4209> INFO - No sort tailoring available for locale 'en-US'
+[850] Biber.pm:4383> INFO - Processing section 3
+[850] Biber.pm:4574> INFO - Looking for bibtex file 'body/ref.bib' for section 3
+[1420] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[1420] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[1420] Biber.pm:4203> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[1420] Biber.pm:4209> INFO - No sort tailoring available for locale 'en-US'
+[1445] Biber.pm:4383> INFO - Processing section 4
+[1446] Biber.pm:4574> INFO - Looking for bibtex file 'body/ref.bib' for section 4
+[1800] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[1800] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[1800] Biber.pm:4203> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[1800] Biber.pm:4209> INFO - No sort tailoring available for locale 'en-US'
+[1814] Biber.pm:4383> INFO - Processing section 5
+[1815] Biber.pm:4574> INFO - Looking for bibtex file 'body/ref.bib' for section 5
+[2196] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[2196] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[2197] Biber.pm:4203> INFO - Sorting list 'none/global//global/global' of type 'entry' with template 'none' and locale 'en-US'
+[2197] Biber.pm:4209> INFO - No sort tailoring available for locale 'en-US'
+[2213] bbl.pm:654> INFO - Writing 'zjuthesis.bbl' with encoding 'UTF-8'
+[2416] bbl.pm:757> INFO - Output to zjuthesis.bbl

@@ -1,0 +1,125 @@
+\cleardoublepage
+
+\chapter{水下机器人动力学建模}
+
+\section{引言}
+
+水下机器人的运动控制是协同追逃策略的基础。真实的自主水下航行器（AUV）工作在三维流体环境中，受到附加质量效应、非线性水动力阻尼、重浮力耦合以及科氏力等多种复杂力的综合作用，其动力学特性与地面机器人和无人机有本质区别。本章基于Fossen提出的海洋航行器运动学与动力学标准框架\cite{fossen2011handbook}，建立用于仿真训练的六自由度AUV动力学模型，并分析关键参数及非线性特性，为后续策略学习环境的构建提供理论依据。
+
+\section{坐标系与运动学方程}
+
+\subsection{坐标系定义}
+
+描述AUV运动需要建立两类坐标系：惯性参考系（世界坐标系 $\{n\}$）和体固连坐标系（机体坐标系 $\{b\}$）。惯性坐标系固定于地球，满足牛顿定律；机体坐标系固连于AUV质心，随AUV运动。
+
+AUV的位姿状态用向量$\boldsymbol{\eta}$描述：
+\begin{equation}
+    \boldsymbol{\eta} = \begin{bmatrix} \boldsymbol{p} \\ \boldsymbol{\Theta} \end{bmatrix} = \begin{bmatrix} x & y & z & \phi & \theta & \psi \end{bmatrix}^\top
+\end{equation}
+其中$(x, y, z)$为惯性系下的位置坐标，$(\phi, \theta, \psi)$分别为横滚角、俯仰角和偏航角（ZYX欧拉角表示）。
+
+AUV的速度状态用机体系速度向量$\boldsymbol{\nu}$描述：
+\begin{equation}
+    \boldsymbol{\nu} = \begin{bmatrix} \boldsymbol{v} \\ \boldsymbol{\omega} \end{bmatrix} = \begin{bmatrix} u & v & w & p & q & r \end{bmatrix}^\top
+\end{equation}
+其中$(u, v, w)$为机体系下的线速度分量，$(p, q, r)$为角速度分量。
+
+\subsection{运动学方程}
+
+惯性系位姿$\boldsymbol{\eta}$与机体系速度$\boldsymbol{\nu}$之间的变换关系由运动学方程给出：
+\begin{equation}
+    \dot{\boldsymbol{\eta}} = \boldsymbol{J}(\boldsymbol{\eta})\boldsymbol{\nu}
+    \label{eq:kinematics}
+\end{equation}
+其中$\boldsymbol{J}(\boldsymbol{\eta}) \in \mathbb{R}^{6\times6}$为变换雅可比矩阵，可分块表示为：
+\begin{equation}
+    \boldsymbol{J}(\boldsymbol{\eta}) = \begin{bmatrix} \boldsymbol{R}_b^n(\boldsymbol{\Theta}) & \boldsymbol{0}_{3\times3} \\ \boldsymbol{0}_{3\times3} & \boldsymbol{T}_\Theta(\boldsymbol{\Theta}) \end{bmatrix}
+\end{equation}
+$\boldsymbol{R}_b^n(\boldsymbol{\Theta}) \in SO(3)$为从机体系到惯性系的旋转矩阵：
+\begin{equation}
+    \boldsymbol{R}_b^n = \begin{bmatrix}
+        c\psi c\theta & c\psi s\theta s\phi - s\psi c\phi & c\psi s\theta c\phi + s\psi s\phi \\
+        s\psi c\theta & s\psi s\theta s\phi + c\psi c\phi & s\psi s\theta c\phi - c\psi s\phi \\
+        -s\theta      & c\theta s\phi                    & c\theta c\phi
+    \end{bmatrix}
+\end{equation}
+其中$s(\cdot)$和$c(\cdot)$分别表示正弦和余弦函数。$\boldsymbol{T}_\Theta$为欧拉角速率变换矩阵，在俯仰角$\theta \neq \pm 90°$时可逆。
+
+\section{动力学方程}
+
+\subsection{Fossen标准动力学模型}
+
+基于Newton-Euler方程，AUV在机体坐标系下的6自由度动力学方程为\cite{fossen2011handbook}：
+\begin{equation}
+    \boldsymbol{M}\dot{\boldsymbol{\nu}} + \boldsymbol{C}(\boldsymbol{\nu})\boldsymbol{\nu} + \boldsymbol{D}(\boldsymbol{\nu})\boldsymbol{\nu} + \boldsymbol{g}(\boldsymbol{\eta}) = \boldsymbol{\tau} + \boldsymbol{\tau}_\text{ext}
+    \label{eq:dynamics}
+\end{equation}
+各项含义如下：
+\begin{itemize}
+    \item $\boldsymbol{M} = \boldsymbol{M}_{RB} + \boldsymbol{M}_A$：总质量矩阵，包含刚体质量矩阵$\boldsymbol{M}_{RB}$与附加质量矩阵$\boldsymbol{M}_A$；
+    \item $\boldsymbol{C}(\boldsymbol{\nu}) = \boldsymbol{C}_{RB}(\boldsymbol{\nu}) + \boldsymbol{C}_A(\boldsymbol{\nu})$：科氏力-离心力矩阵，包含刚体科氏项与附加质量科氏项；
+    \item $\boldsymbol{D}(\boldsymbol{\nu})$：水动力阻尼矩阵，通常由线性阻尼$\boldsymbol{D}_L$与非线性阻尼$\boldsymbol{D}_{NL}(\boldsymbol{\nu})$组成；
+    \item $\boldsymbol{g}(\boldsymbol{\eta})$：重力与浮力的恢复力/力矩向量；
+    \item $\boldsymbol{\tau}$：推进系统产生的控制力/力矩向量；
+    \item $\boldsymbol{\tau}_\text{ext}$：外部扰动力（如海流）。
+\end{itemize}
+
+\subsection{附加质量效应}
+
+附加质量是水下机器人动力学的重要特征，来源于AUV加速运动时需带动周围流体一起运动的惯性效应。对于具有一定几何对称性的AUV，附加质量矩阵$\boldsymbol{M}_A$为对角矩阵或块对角矩阵：
+\begin{equation}
+    \boldsymbol{M}_A = -\text{diag}(X_{\dot{u}},\, Y_{\dot{v}},\, Z_{\dot{w}},\, K_{\dot{p}},\, M_{\dot{q}},\, N_{\dot{r}})
+\end{equation}
+其中各系数为水动力导数，需通过流体计算（CFD）或实验辨识获得。附加质量使得AUV在不同运动方向上呈现出明显差异的惯性，给精确控制带来挑战。
+
+\subsection{水动力阻尼}
+
+AUV受到的水动力阻尼由多种机制共同贡献，包括蒙皮摩擦阻力、形状阻力、波浪阻尼等。在较低速度下阻尼接近线性，在较高速度下非线性阻尼占主导：
+\begin{equation}
+    \boldsymbol{D}(\boldsymbol{\nu}) = \boldsymbol{D}_L + \boldsymbol{D}_{NL}(\boldsymbol{\nu})
+\end{equation}
+通常采用各分量独立的一阶和二阶（绝对值）阻尼模型：
+\begin{equation}
+    D_{ii}(\boldsymbol{\nu}) = d_{L,ii} + d_{NL,ii}|\nu_i|
+\end{equation}
+
+\subsection{恢复力}
+
+AUV受到重力$W = mg$与浮力$B = \rho_w g V$的共同作用。当AUV配置为中性浮力（$W \approx B$）且质心与浮心在水平方向重合时，恢复力简化为：
+\begin{equation}
+    \boldsymbol{g}(\boldsymbol{\eta}) \approx \begin{bmatrix} (W-B)\sin\theta \\ -(W-B)\cos\theta\sin\phi \\ -(W-B)\cos\theta\cos\phi \\ z_G W \cos\theta\sin\phi \\ z_G W \sin\theta \\ 0 \end{bmatrix}
+\end{equation}
+其中$z_G$为质心相对于浮心的竖直方向偏移量，$z_G > 0$时（质心低于浮心）系统具有"钟摆效应"自稳特性，有利于姿态稳定。
+
+\section{仿真模型参数化}
+
+本文所采用的AUV仿真模型（\texttt{VelocityCappedDirectThrustEnv}）基于上述Fossen框架实现，主要参数如\autoref{tab:auv-params}所示。
+
+\begin{table}[ht]
+    \centering
+    \caption{AUV仿真模型主要参数}
+    \label{tab:auv-params}
+    \begin{tabularx}{\linewidth}{|c|c|X<{\centering}|}
+        \hline
+        参数 & 数值 & 说明 \\ \hline
+        $m$ & 11.5 kg & 刚体质量 \\ \hline
+        $V$ & 0.0115 m$^3$ & 排水体积（近似中性浮力） \\ \hline
+        $v_{\max}$ & 0.65 m/s & 最大线速度限制（正反向相同） \\ \hline
+        $dt$ & 0.02 s & 仿真时间步长 \\ \hline
+        动作维度 & 8 & 直接推力指令（3平移+3旋转+2辅助） \\ \hline
+    \end{tabularx}
+\end{table}
+
+模型在每个仿真步（$dt = 0.02$ s）内对式\eqref{eq:dynamics}进行数值积分，同时应用速度约束以模拟推进器的物理限制。速度约束通过分量软饱和实现，保证速度在$[-v_{\max}, v_{\max}]$范围内，防止数值发散并使仿真行为更贴近实际AUV的性能边界。
+
+\section{非线性特性分析与学习控制的必要性}
+
+上述动力学模型呈现出显著的非线性特性：（1）科氏力$\boldsymbol{C}(\boldsymbol{\nu})\boldsymbol{\nu}$与速度成二次方关系，在高速机动时产生强烈的轴间耦合；（2）阻尼矩阵$\boldsymbol{D}(\boldsymbol{\nu})$随速度变化，线性控制器设计时采用的固定参数难以适应全速度范围；（3）欧拉角运动学方程在大角度运动时呈现强非线性；（4）水动力参数存在较大不确定性，精确辨识成本极高。
+
+传统PID控制器在单轴稳定任务中可取得可接受效果，但面对三维空间的六自由度耦合运动，参数整定困难，且对模型不确定性鲁棒性有限。滑模控制、反步法等非线性控制方法虽具备更强的理论保证，但均依赖精确已知的水动力参数，实际应用中参数失配问题突出。
+
+基于强化学习的控制策略通过与仿真环境的大量交互，无需精确水动力参数即可学习鲁棒的控制律，且天然适应多目标耦合控制场景。本文采用的分层策略框架中，低层控制器通过PPO算法在仿真环境中训练，充分利用神经网络的非线性拟合能力应对AUV动力学的复杂性。
+
+\section{本章小结}
+
+本章基于Fossen标准框架建立了六自由度AUV动力学模型，详细阐述了运动学方程与动力学方程的各项组成，分析了附加质量效应、非线性水动力阻尼及恢复力的物理机制，并介绍了仿真模型的参数化设计。通过对模型非线性特性的分析，论证了采用深度强化学习方法进行AUV运动控制的合理性。所建立的仿真环境将作为后续低层控制策略训练与高层协同决策研究的基础平台。

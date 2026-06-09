@@ -1,0 +1,44 @@
+[
+  {
+    "policy": "Base V5",
+    "current": "0.00-0.30 m/s",
+    "success_rate": 1.0,
+    "avg_error": 0.08380964978771918,
+    "median_steps": 29.7
+  },
+  {
+    "policy": "Base V5",
+    "current": "0.30-0.60 m/s",
+    "success_rate": 1.0,
+    "avg_error": 0.08323437595282188,
+    "median_steps": 29.7
+  },
+  {
+    "policy": "Mild FT",
+    "current": "0.00-0.30 m/s",
+    "success_rate": 1.0,
+    "avg_error": 0.08369463413828268,
+    "median_steps": 29.3
+  },
+  {
+    "policy": "Mild FT",
+    "current": "0.30-0.60 m/s",
+    "success_rate": 1.0,
+    "avg_error": 0.08491967741940502,
+    "median_steps": 29.4
+  },
+  {
+    "policy": "Moderate FT",
+    "current": "0.00-0.30 m/s",
+    "success_rate": 1.0,
+    "avg_error": 0.08279410110805921,
+    "median_steps": 29.3
+  },
+  {
+    "policy": "Moderate FT",
+    "current": "0.30-0.60 m/s",
+    "success_rate": 1.0,
+    "avg_error": 0.08328785189141955,
+    "median_steps": 29.1
+  }
+]

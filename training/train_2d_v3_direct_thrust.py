@@ -141,6 +141,14 @@ class Continuous2DTrainerV3:
             init_velocity_range=self.args.init_velocity_range,
             init_yaw_rate_range=self.args.init_yaw_rate_range,
             thrust_scale=self.args.thrust_scale,
+            current_enabled=self.args.current_enabled,
+            current_type=self.args.current_type,
+            current_speed_min=self.args.current_speed_min,
+            current_speed_max=self.args.current_speed_max,
+            current_random_direction=not self.args.current_fixed_direction,
+            current_angle=self.args.current_angle,
+            current_variation_amplitude=self.args.current_variation_amplitude,
+            current_variation_frequency=self.args.current_variation_frequency,
         )
         self.train_env = VecLowLevelAUV2DEnvV3DirectThrust(num_envs=self.num_envs, **env_kwargs)
         self.eval_env = LowLevelAUV2DEnvV3DirectThrust(**env_kwargs)
@@ -155,6 +163,12 @@ class Continuous2DTrainerV3:
         print(f"  reach_threshold={self.args.reach_threshold} m")
         print(f"  max_episode_seconds={self.args.max_episode_seconds}")
         print(f"  num_envs={self.num_envs}")
+        print(
+            "  current: "
+            f"enabled={self.args.current_enabled}, type={self.args.current_type}, "
+            f"speed=[{self.args.current_speed_min}, {self.args.current_speed_max}] m/s, "
+            f"random_dir={not self.args.current_fixed_direction}"
+        )
 
     def _init_network(self):
         training_config = self.config["training"]
@@ -176,8 +190,25 @@ class Continuous2DTrainerV3:
         total_params = sum(p.numel() for p in self.model.parameters())
         print(f"Network parameters: {total_params:,}")
 
+        if self.args.init_checkpoint:
+            ckpt_path = self.args.init_checkpoint
+            if not os.path.isabs(ckpt_path):
+                ckpt_path = os.path.join(PROJECT_ROOT, ckpt_path)
+            ckpt = torch.load(ckpt_path, map_location=self.device, weights_only=False)
+            state_dict = ckpt.get("model", ckpt)
+            missing, unexpected = self.model.load_state_dict(state_dict, strict=False)
+            print(f"Initialized model from: {ckpt_path}")
+            if missing:
+                print(f"  missing keys: {missing}")
+            if unexpected:
+                print(f"  unexpected keys: {unexpected}")
+
     def collect_rollouts(self):
         obs_buf, act_buf, rew_buf, done_buf, val_buf, logp_buf = [], [], [], [], [], []
+        # Per-term reward accumulators (averaged over all env steps in the rollout).
+        reward_term_keys = ("reward_reach", "reward_improve", "reward_heading", "reward_vel_align", "reward_time")
+        reward_term_sums = {k: 0.0 for k in reward_term_keys}
+        reward_term_count = 0
         obs, _ = self.train_env.reset()
 
         for _ in range(self.n_steps):
@@ -202,6 +233,10 @@ class Continuous2DTrainerV3:
                     self.success_count += 1
                 if dones[i]:
                     self.episode_count += 1
+                for k in reward_term_keys:
+                    if k in info:
+                        reward_term_sums[k] += float(info[k])
+            reward_term_count += len(infos)
 
             obs = next_obs
 
@@ -229,6 +264,7 @@ class Continuous2DTrainerV3:
             "advantages": advantages,
             "returns": returns,
             "mean_reward": float(np.mean(rewards_arr)),
+            "reward_terms": {k: (reward_term_sums[k] / max(1, reward_term_count)) for k in reward_term_keys},
         }
 
     def train_step(self, rollout_data: dict):
@@ -274,11 +310,14 @@ class Continuous2DTrainerV3:
         rewards = []
         success = 0
         final_errors = []
+        reward_term_keys = ("reward_reach", "reward_improve", "reward_heading", "reward_vel_align", "reward_time")
+        ep_term_sums = {k: [] for k in reward_term_keys}
 
         for _ in range(num_episodes):
             obs, _ = self.eval_env.reset()
             done = False
             ep_reward = 0.0
+            ep_term_acc = {k: 0.0 for k in reward_term_keys}
 
             while not done:
                 with torch.no_grad():
@@ -288,6 +327,9 @@ class Continuous2DTrainerV3:
 
                 obs, reward, term, trunc, info = self.eval_env.step(action_np)
                 ep_reward += reward
+                for k in reward_term_keys:
+                    if k in info:
+                        ep_term_acc[k] += float(info[k])
                 done = term or trunc
                 if done:
                     final_errors.append(info.get("pos_error", float("nan")))
@@ -295,12 +337,15 @@ class Continuous2DTrainerV3:
                         success += 1
 
             rewards.append(ep_reward)
+            for k in reward_term_keys:
+                ep_term_sums[k].append(ep_term_acc[k])
 
         return {
             "mean_reward": float(np.mean(rewards)),
             "success_rate": float(success / max(1, num_episodes)),
             "std_reward": float(np.std(rewards)),
             "mean_final_error": float(np.nanmean(final_errors)) if final_errors else float("nan"),
+            "reward_terms": {k: float(np.mean(v)) if v else float("nan") for k, v in ep_term_sums.items()},
         }
 
     def train(self):
@@ -315,6 +360,8 @@ class Continuous2DTrainerV3:
         save_freq = int(self.config["training"].get("save_freq", 20000))
         last_eval_mean_reward = np.nan
         last_eval_success_rate = np.nan
+        reward_term_keys = ("reward_reach", "reward_improve", "reward_heading", "reward_vel_align", "reward_time")
+        last_eval_terms = {k: float("nan") for k in reward_term_keys}
 
         for update in range(1, num_updates + 1):
             rollout_data = self.collect_rollouts()
@@ -337,6 +384,7 @@ class Continuous2DTrainerV3:
                 eval_metrics = self.evaluate(num_episodes=int(self.config["training"].get("eval_episodes", 10)))
                 last_eval_mean_reward = float(eval_metrics["mean_reward"])
                 last_eval_success_rate = float(eval_metrics["success_rate"])
+                last_eval_terms = {k: float(eval_metrics["reward_terms"].get(k, float("nan"))) for k in reward_term_keys}
                 print(
                     f"  [Eval] steps={current_steps} reward={eval_metrics['mean_reward']:.3f} "
                     f"succ={eval_metrics['success_rate']:.2%} final_err={eval_metrics['mean_final_error']:.4f}",
@@ -349,7 +397,7 @@ class Continuous2DTrainerV3:
             if current_steps % save_freq < timesteps_per_update:
                 self.save_checkpoint("latest")
 
-            self.history.append({
+            row = {
                 "update": int(update),
                 "steps": int(current_steps),
                 "train_mean_reward": float(rollout_data["mean_reward"]),
@@ -357,7 +405,11 @@ class Continuous2DTrainerV3:
                 "train_success_rate": float(success_rate),
                 "eval_mean_reward": float(last_eval_mean_reward),
                 "eval_success_rate": float(last_eval_success_rate),
-            })
+            }
+            for k in reward_term_keys:
+                row[f"train_{k}"] = float(rollout_data["reward_terms"].get(k, float("nan")))
+                row[f"eval_{k}"] = float(last_eval_terms.get(k, float("nan")))
+            self.history.append(row)
 
             if update % 20 == 0:
                 self.save_training_history()
@@ -385,6 +437,10 @@ class Continuous2DTrainerV3:
         json_path = os.path.join(self.out_dir, "training_metrics.json")
         fields = ["update", "steps", "train_mean_reward", "train_loss",
                    "train_success_rate", "eval_mean_reward", "eval_success_rate"]
+        reward_term_keys = ("reward_reach", "reward_improve", "reward_heading", "reward_vel_align", "reward_time")
+        for k in reward_term_keys:
+            fields.append(f"train_{k}")
+            fields.append(f"eval_{k}")
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()
@@ -484,6 +540,26 @@ def main():
     # 推力缩放
     parser.add_argument("--thrust-scale", type=float, default=40.0,
                         help="动作缩放到推力的系数 (N)，默认40N")
+    # 海流扰动。默认 None 表示沿用 env_config.yaml；传 0/1 可显式关闭/开启。
+    parser.add_argument("--current-enabled", type=lambda x: bool(int(x)), default=None,
+                        help="是否启用海流扰动: 1=启用, 0=关闭, 不传则沿用配置")
+    parser.add_argument("--current-type", type=str, default=None,
+                        choices=[None, "constant", "variable", "tidal", "spatial"],
+                        help="海流类型；不传则沿用配置")
+    parser.add_argument("--current-speed-min", type=float, default=0.0,
+                        help="每个 episode 随机海流水平速度下界 (m/s)")
+    parser.add_argument("--current-speed-max", type=float, default=0.0,
+                        help="每个 episode 随机海流水平速度上界 (m/s)，>0 时启用随机海流")
+    parser.add_argument("--current-fixed-direction", action="store_true",
+                        help="固定海流方向，不随机采样方向")
+    parser.add_argument("--current-angle", type=float, default=0.0,
+                        help="固定海流方向角 (rad)，仅在 --current-fixed-direction 时使用")
+    parser.add_argument("--current-variation-amplitude", type=float, default=None,
+                        help="时变海流扰动幅值；不传则沿用配置")
+    parser.add_argument("--current-variation-frequency", type=float, default=None,
+                        help="时变海流频率；不传则沿用配置")
+    parser.add_argument("--init-checkpoint", type=str, default=None,
+                        help="从已有 V5 checkpoint 初始化，再继续在当前扰动设置下训练")
     args = parser.parse_args()
 
     config_path = args.config

@@ -1,0 +1,431 @@
+\cleardoublepage
+
+\section{系统建模与理论基础}
+\label{sec:preliminaries}
+
+为支撑后续章节的算法设计与稳定性证明，本章首先建立海洋动态环境下 USV--AUV 协同作业系统的数学模型，进而引入约束马尔科夫决策过程（CMDP）框架与 Lyapunov 稳定性理论作为统一的分析工具。具体地：\ref{sec:auv-model} 节给出协同数据采集系统总体架构与水平面 3-DOF AUV 运动学模型；\ref{sec:env-model} 节用 Lamb--Oseen 涡叠加与浅水波动方程刻画海洋动态扰动，并形式化“扰动旋钮”$\bar w$ 与 OOD 工况；\ref{sec:comm-model} 节给出水声信道的 Thorp 衰减、香农容量与时变协同拓扑的图论刻画；\ref{sec:cmdp} 节将多 AUV 协同问题形式化为含安全约束的 CMDP；\ref{sec:lyapunov} 节回顾经典 Lyapunov 稳定性、神经候选 Lyapunov 函数、BLF 与 PPC 等关键工具。
+
+为了避免后续章节在符号层面反复解释，本章先给出全文统一记号表。表\,\ref{tab:global-notation}\,列出状态、动作、策略、扰动与通信图相关的核心符号；表\,\ref{tab:task-metrics}\,列出训练日志和实验表格中反复出现的工程指标。本文后续所有定理、算法和实验若无特别说明，均沿用这两张表中的约定。
+
+\begin{table}[htbp]
+\centering\small
+\caption{全文主要记号表。}
+\label{tab:global-notation}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{>{$}c<{$} >{\raggedright\arraybackslash}X}
+\toprule
+\text{记号} & 含义 \\
+\midrule
+M,N & AUV 与 IoUT 节点数 \\
+\boldsymbol q_i,\hat{\boldsymbol q}_i & AUV 真实/USBL 估计位置 \\
+\boldsymbol p_i^{\rm tar} & 当前锁定目标节点位置 \\
+\mathcal S,\mathcal A,\pi_\theta & CMDP 状态/动作空间与随机策略 \\
+Q_\omega,L_\phi & 奖励 Critic 与 Lyapunov Critic \\
+\lambda,\alpha_{\rm ent},\alpha_3 & Lyapunov 乘子、SAC 熵温度、段内下降率 \\
+\tau_k^{(i)} & AUV 的第 $k$ 次“锁定--悬停--重选”切换时刻 \\
+\bar w,\widehat w_t & 三通道统一扰动强度与 EALF 在线估计 \\
+\rho(t),B(e) & PPC 漏斗边界、BLF 障碍 Lyapunov 函数 \\
+\mathcal G_t,\boldsymbol L_t,\lambda_2 & 通信图、Laplacian 与 Fiedler 代数连通度 \\
+c_{\rm comm} & CALF 注入 Lyapunov 通道的通信代价 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{任务与实验关键指标。}
+\label{tab:task-metrics}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X}
+\toprule
+指标 & 定义 \\
+\midrule
+idu / data\,[Mbits] & 成功卸载次数 / 累计上传数据量 \\
+crash & AUV 碰撞或越界步数 \\
+USBL error & USBL 定位误差均值/RMSE \\
+Jain$_{\rm idu}$ / $N_{\rm DO}$ & 任务完成公平性 / 未服务节点数 \\
+ec / $\overline\lambda_2$ & episode 能耗 / 平均 Fiedler 连通度 \\
+CALF cost / OOD & 通信代价 / 分布外扰动强度 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{协同数据采集系统与 AUV 运动学建模}
+\label{sec:auv-model}
+
+考虑由一艘水面无人艇（USV）、$M$ 艘 AUV 与 $N$ 个海底固定 IoUT 传感节点组成的协同数据采集系统。USV 作为水面汇聚平台，借助水平声学多普勒流速剖面仪（HADCP）感知海域洋流场，并通过水声定位向 AUV 广播自身位姿；$M$ 艘 AUV 在固定深度 $H$ 处执行水平面机动，依次访问数据缓冲量最大的目标 IoUT 节点完成数据上传\cite{final_ref3}。鉴于 AUV 通常工作于近似定深的水平采集层、且姿态控制与水平推进存在解耦的工程实现，本文沿用开题报告的简化思路，将 AUV 运动建模为水平面三自由度（3-DOF）模型。
+
+记 AUV $m$ 在大地坐标系下的水平位置为 $\boldsymbol{q}_m(t) = (x_m, y_m) \in \mathbb{R}^2$，相对水体的自航速度为 $\boldsymbol{v}_m^{\mathrm{rel}}(t)$，所处位置的环境流速为 $\boldsymbol{v}_{\mathrm{env}}(\boldsymbol{q}_m(t), t)$，则其水平面运动学方程为
+\begin{equation}
+\dot{\boldsymbol{q}}_m(t) = \boldsymbol{v}_m^{\mathrm{rel}}(t) + \boldsymbol{v}_{\mathrm{env}}\bigl(\boldsymbol{q}_m(t), t\bigr),
+\label{eq:auv-kine}
+\end{equation}
+即 AUV 实际轨迹由自主推进与环境流场共同决定\cite{final_ref29}。在离散时间步长 $\Delta t$ 下，\eqref{eq:auv-kine} 通过一阶欧拉法离散为
+\begin{equation}
+\boldsymbol{q}_m(t+1) = \boldsymbol{q}_m(t) + \bigl[\boldsymbol{v}_m^{\mathrm{rel}}(t) + \boldsymbol{v}_{\mathrm{env}}(\boldsymbol{q}_m(t), t)\bigr]\,\Delta t.
+\label{eq:auv-disc}
+\end{equation}
+自航速度的幅值受推进器物理上界约束 $\|\boldsymbol{v}_m^{\mathrm{rel}}\| \le v_{\max}$，方向由航向角控制；具体取值与归一化方式将在第\,\ref{sec:cmdp}\,节随动作空间一并给出。AUV 的能量消耗由航行和悬停两段组成：航行阻力与速度三次方成正比、悬停功率近似为常数\cite{final_ref8}，相应的累计能耗将作为代价的一部分进入后续 CMDP 形式化。
+
+\subsection{海洋动态环境与扰动建模}
+\label{sec:env-model}
+
+海洋流场可分解为大尺度准定常背景洋流与中小尺度湍流涡旋两个分量\cite{final_ref8}。其中背景洋流 $\boldsymbol{v}_c$ 在研究海域内可视为时空均匀，主要由温盐环流与风生流叠加而来；湍流涡旋则源于 Navier--Stokes 方程在高雷诺数下的非线性失稳，是 AUV 真正的“分布外”扰动源。直接求解 Navier--Stokes 方程在 RL 仿真规模下计算上不可行，故本文采用 Lamb--Oseen 涡叠加进行参数化建模，并在第\,4\,章中进一步讨论该扰动模型对鲁棒控制的影响。
+
+设研究海域内同时存在 $K$ 个相互独立的二维涡旋结构，第 $k$ 个涡的中心位置为 $\boldsymbol{c}_k = (c_k^x, c_k^y)$、环量为 $\Gamma_k$、核心半径为 $\delta_k$。该涡在空间位置 $\boldsymbol{q} = (x, y)$ 处诱导的切向速度为
+\begin{equation}
+v_\theta^{(k)}(r_k) = \frac{\Gamma_k}{2\pi r_k}\Bigl(1 - e^{-r_k^2/\delta_k^2}\Bigr),
+\quad r_k = \|\boldsymbol{q} - \boldsymbol{c}_k\|,
+\label{eq:lamb-oseen}
+\end{equation}
+其中 $\Gamma_k$ 的正负决定涡的旋转方向。将切向速度分解到笛卡尔坐标后按势流叠加原理求和，可得 $K$ 个涡旋共同作用下的湍流速度场
+\begin{equation}
+\boldsymbol{v}_{\mathrm{turb}}(\boldsymbol{q}) = \sum_{k=1}^{K} v_\theta^{(k)}(r_k)\cdot
+\Bigl(-\tfrac{y - c_k^y}{r_k},\ \tfrac{x - c_k^x}{r_k}\Bigr).
+\label{eq:turb-sum}
+\end{equation}
+在每条仿真轨迹的初始化阶段，$\boldsymbol{c}_k$ 在水平边界框内均匀采样，$\Gamma_k$ 在 $[\Gamma_{\min}, \Gamma_{\max}]$ 间均匀采样且符号随机，$\delta_k$ 在 $[\delta_{\min}, \delta_{\max}]$ 间均匀采样，由此实现训练分布的多样化覆盖。最终，AUV 在位置 $\boldsymbol{q}$ 处感受到的总环境流速为
+\begin{equation}
+\boldsymbol{v}_{\mathrm{env}}(\boldsymbol{q}, t) = \boldsymbol{v}_c + \boldsymbol{v}_{\mathrm{turb}}(\boldsymbol{q}),
+\label{eq:env-vel}
+\end{equation}
+其幅值在仿真中被截断到经验上界 $v_{\mathrm{env}}^{\max}$（默认 $0.4\,\mathrm{m/s}$）以匹配真实近海流速量级。
+
+为进一步刻画水面波动对 USV 汇聚平台测高与水声定位的扰动，本文额外引入一维浅水波动方程
+\begin{equation}
+\frac{\partial u}{\partial t} = -g\,\frac{\partial \eta}{\partial \zeta},\quad
+\frac{\partial \eta}{\partial t} = -H\,\frac{\partial u}{\partial \zeta},
+\quad \zeta \in \{x, y\},
+\label{eq:tidewave}
+\end{equation}
+对其在 $x$、$y$ 两个方向分别离散并施加正弦边界激励，便得到时变潮波高程 $\eta(x, y, t)$。USV 在水声定位时取 $\eta(\cdot,\cdot,t) + H$ 为有效作用深度，进而通过十字阵 USBL 解算 AUV 的相对位置；该过程的相位估计噪声构成观测扰动通道。
+
+为统一刻画训练分布与评估分布之间的差距，引入单一“扰动旋钮”$\bar{w}\in[0,\bar{w}_{\max}]$。$\bar{w}=0$ 时所有参数取标称值；$\bar{w}>0$ 时按物理维度同步注入三类扰动\cite{final_ref14}：
+\begin{enumerate}[label=(\roman*),itemsep=0pt,leftmargin=2em]
+\item \textbf{执行器扰动}：$\boldsymbol{v}_m^{\mathrm{rel}}$ 的归一化指令叠加方差为 $(\bar{w}\sigma_a)^2$ 的高斯噪声；
+\item \textbf{观测扰动}：USBL 估计位置叠加幅值为 $\bar{w}\sigma_o$ 的有界扰动；
+\item \textbf{环境扰动}：涡旋强度整体放大 $(1 + \bar{w}\mu_c)$ 倍，等价于环量 $\Gamma_k$ 的未知乘性偏移。
+\end{enumerate}
+记由 $\bar{w}$ 参数化的扰动系统为 $\mathcal{M}_{\bar{w}}$；当 $\bar{w}$ 超过训练阶段使用的最大值 $\bar{w}^\star$ 时，对应工况称为分布外（Out-of-Distribution, OOD）场景，是评估 LAC[EPB] 鲁棒边界扩展的关键测试集。
+
+\subsection{水声通信与协同拓扑建模}
+\label{sec:comm-model}
+
+水声通信是 IoUT 与多 AUV 协同唯一可行的远距离通信手段，其带宽窄、时延大、衰减强烈的物理特性\cite{final_ref4,final_ref35}从根本上限制了协同拓扑的连通性。本节首先给出 AUV--AUV、AUV--IoUT 链路的路径损耗与信道容量模型，再用图论刻画时变协同拓扑的代数连通度。
+
+\paragraph{路径损耗与信道容量。}水声信号在传播过程中同时经历几何扩散损耗与频率相关的吸收损耗\cite{final_ref3}。对于距离为 $d$（km）、载波频率为 $f$（kHz）的链路，传输损耗（dB）为
+\begin{equation}
+\mathrm{TL}(d, f) = k\cdot 10\log_{10} d + \alpha(f)\cdot d,
+\label{eq:tl}
+\end{equation}
+其中扩展因子 $k$ 在球面与柱面扩展之间，本文取实际海洋经验值 $k=1.5$；吸收系数 $\alpha(f)$ 由 Thorp 经验公式给出
+\begin{equation}
+\alpha(f) = \frac{0.11\,f^2}{1+f^2} + \frac{44\,f^2}{4100+f^2} + 2.75\!\times\!10^{-4}\,f^2 + 0.003\quad[\mathrm{dB/km}].
+\label{eq:thorp}
+\end{equation}
+\eqref{eq:thorp} 表明 $\alpha(f)$ 随频率单调上升，水声通信只能使用较低载波（典型 10--50\,kHz），因而可用带宽 $B_w$ 与最大有效作用距离 $d_{\mathrm{comm}}$ 同时受限。设发射声源级为 $P_T$（dB re $1\,\mu$Pa）、海面环境噪声级为 $N_0$（dB），在距离 $d$ 处的接收信噪比与香农容量为
+\begin{equation}
+\mathrm{SNR}(d) = 10^{(P_T - \mathrm{TL}(d,f) - N_0)/10},\quad
+R(d) = B_w\,\log_2\bigl(1 + \mathrm{SNR}(d)\bigr).
+\label{eq:shannon}
+\end{equation}
+\eqref{eq:shannon} 既用于刻画 AUV 到目标 IoUT 节点的数据上传速率，也用于描述 AUV--AUV 间的协同消息传递能力。本文实验取 $f=25$\,kHz、$B_w=10\,$kHz、$P_T=170$、$N_0=70$、$d_{\mathrm{comm}}=100\,$m，并按一阶有效作用门限 $\mathbb{I}[d \le d_{\mathrm{comm}}]$ 截断 $R(d)$。
+
+\paragraph{时变拓扑与代数连通度。}令 AUV 集合 $\mathcal{V} = \{1,2,\dots,M\}$，$d_{i,j}(t) = \|\boldsymbol{q}_i - \boldsymbol{q}_j\|$ 为相对距离。定义归一化链路质量 $\psi_{i,j}(t) = R(d_{i,j})/R_{\max}\cdot\mathbb{I}[d_{i,j}\le d_{\mathrm{comm}}]\in[0,1]$，构造时变邻接矩阵 $\boldsymbol{W}(t) = (\psi_{i,j}(t))$、度矩阵 $\boldsymbol{D}(t) = \mathrm{diag}(\boldsymbol{W}(t)\boldsymbol{1})$，从而得到拉普拉斯矩阵
+\begin{equation}
+\boldsymbol{L}(t) = \boldsymbol{D}(t) - \boldsymbol{W}(t).
+\label{eq:laplacian}
+\end{equation}
+$\boldsymbol{L}(t)$ 的第二小特征值 $\lambda_2(\boldsymbol{L}(t))$ 即 Fiedler 值\cite{review_ref7,final_ref34}，它定量刻画图的代数连通度：$\lambda_2 > 0$ 当且仅当通信图连通，$\lambda_2$ 越大则一致性收敛速率 $O(e^{-\lambda_2 t})$ 越快。当海流--海浪扰动或编队几何分布使 $\lambda_2$ 跌破阈值 $\epsilon_0$ 时，多 AUV 协同将出现拓扑撕裂式失稳，这正是第\,5\,章 CALF 所要应对的核心机制，也是与第\,4\,章单体鲁棒性正交的第四类失稳通道。
+
+\subsection{受约束马尔科夫决策过程}
+\label{sec:cmdp}
+
+\paragraph{CMDP 元组。}将多 AUV 协同数据采集问题嵌入到约束马尔科夫决策过程（Constrained Markov Decision Process, CMDP）框架\cite{final_ref16,final_ref37}，形式化为元组
+\begin{equation}
+\mathcal{M} \triangleq (\mathcal{S},\,\mathcal{A},\,P,\,r,\,c,\,c_{\mathrm{safe}},\,\rho_0,\,\gamma),
+\label{eq:cmdp-tuple}
+\end{equation}
+其中 $\mathcal{S}$、$\mathcal{A}$ 分别为状态空间与动作空间，$P:\mathcal{S}\times\mathcal{A}\to\Delta(\mathcal{S})$ 为转移核，$r$ 为任务奖励，$c\ge 0$、$c_{\mathrm{safe}}\ge 0$ 分别为跟踪与安全代价，$\rho_0$ 为初态分布，$\gamma\in(0,1)$ 为折扣因子。
+
+\paragraph{状态空间。}对于第 $i$ 艘 AUV，其在 $t$ 时刻的局部观测 $s_i\in\mathcal{S}\subset\mathbb{R}^{n_s}$ 写为
+\begin{equation}
+s_i(t) = \mathrm{vec}\Bigl(\bigl\{\tfrac{\boldsymbol{q}_j-\boldsymbol{q}_i}{R_b}\bigr\}_{j\ne i},\ \tfrac{\boldsymbol{p}_i^{\mathrm{tar}}-\boldsymbol{q}_i}{R_b},\ \tfrac{\hat{\boldsymbol{q}}_i}{R_b},\ \tfrac{\mathrm{FX}_i}{T},\ \tfrac{N_{\mathrm{DO}}}{N}\Bigr),
+\label{eq:state-vec}
+\end{equation}
+其中 $R_b = \|(X_{\max}, Y_{\max})\|$ 为边界范数，$\hat{\boldsymbol{q}}_i$ 为 USBL 估计位置，$\mathrm{FX}_i,N_{\mathrm{DO}},T$ 见 \eqref{eq:reward}。联合状态记 $S = (s_1,\dots,s_M)$。
+
+\paragraph{动作空间。}动作 $a_i\in\mathcal{A} = [-1,1]^2$ 经
+\begin{equation}
+v_i = \tfrac{1}{2}(a_i^v+1)(v_{\max}-v_{\min}) + v_{\min},\qquad
+\theta_i = a_i^\theta\,\pi
+\label{eq:act-decode}
+\end{equation}
+还原为速度幅值与航向角，进而生成 $\boldsymbol{v}_m^{\mathrm{rel}} = v_i(\cos\theta_i,\sin\theta_i)$，代入 \eqref{eq:auv-disc} 完成一步推进。
+
+\paragraph{转移核与初始分布。}转移概率 $P(s'\mid s,a)$ 由 \eqref{eq:auv-disc}--\eqref{eq:env-vel} 的离散动力学、USBL 测量噪声以及 IoUT 节点泊松数据生成共同诱导。$\rho_0$ 在水平边界框内独立均匀采样 AUV 与传感节点位置，并强制 $\|\boldsymbol{q}_i-\boldsymbol{q}_j\|\ge 2d_0$ 以保证初态合法。
+
+\paragraph{奖励与代价。}沿用与 IoUT 任务一致的稠密奖励\cite{final_ref3}
+\begin{equation}
+r_i(t) = -w_e\|\boldsymbol{q}_i-\boldsymbol{p}_i^{\mathrm{tar}}\| - w_b\mathrm{FX}_i - w_o N_{\mathrm{DO}} + r_{\mathrm{TL}}\mathbb{I}[\text{上传成功}] - w_p P_i,
+\label{eq:reward}
+\end{equation}
+其中 $\mathrm{FX}_i,N_{\mathrm{DO}},P_i$ 分别为越界标志、数据溢出节点数与瞬时能耗。引入两条非负代价
+\begin{equation}
+\begin{aligned}
+c_i(t) &= \|\boldsymbol{q}_i - \boldsymbol{p}_i^{\mathrm{tar}}\|,\\
+c_i^{\mathrm{safe}}(t) &= \max\!\Bigl(0,\,d_0 - \min_{j\ne i}\|\boldsymbol{q}_i-\boldsymbol{q}_j\|\Bigr)\\
+&\quad + \max\!\Bigl(0,\,\max_{\zeta}|q_i^\zeta| - X_{\max} + d_0\Bigr),
+\end{aligned}
+\label{eq:costs}
+\end{equation}
+分别用于刻画跟踪性能与安全余量违反。
+
+\paragraph{折扣回报与折扣占据测度。}给定策略 $\pi(a\mid s)$，折扣回报与折扣代价定义为
+\begin{equation}
+\begin{aligned}
+J_r(\pi) &= \mathbb{E}_{\rho_0,\pi}\!\Bigl[\textstyle\sum_{t\ge 0}\gamma^t\sum_i r_i(t)\Bigr],\\
+J_c(\pi) &= \mathbb{E}_{\rho_0,\pi}\!\Bigl[\textstyle\sum_{t\ge 0}\gamma^t\sum_i c_i(t)\Bigr],\\
+J_{c_{\mathrm{safe}}}(\pi) &= \mathbb{E}_{\rho_0,\pi}\!\Bigl[\textstyle\sum_{t\ge 0}\gamma^t\sum_i c_i^{\mathrm{safe}}(t)\Bigr].
+\end{aligned}
+\label{eq:returns}
+\end{equation}
+为后续在期望意义下分析 Lyapunov 下降，引入折扣占据测度
+\begin{equation}
+d^\pi_{\rho_0}(s) \triangleq (1-\gamma)\sum_{t\ge 0}\gamma^t\,\Pr_{\pi,\rho_0}(s_t = s),
+\label{eq:occupancy}
+\end{equation}
+满足 $\sum_s d^\pi_{\rho_0}(s) = 1$；对任意函数 $f:\mathcal{S}\to\mathbb{R}$ 有
+$\sum_t\gamma^t\mathbb{E}_\pi f(s_t) = (1-\gamma)^{-1}\mathbb{E}_{s\sim d^\pi_{\rho_0}}f(s)$，可消去折扣层叠。
+
+\paragraph{CMDP 优化目标。}综合上述要素，多 AUV 协同控制的统一形式为
+\begin{equation}
+\max_{\pi}\ J_r(\pi)\qquad
+\text{s.t.}\quad J_c(\pi)\le J_c^{\max},\ \ J_{c_{\mathrm{safe}}}(\pi) \le 0,\ \ \forall\,\bar w\in[0,\bar w^\star].
+\label{eq:cmdp}
+\end{equation}
+引入对偶变量 $\lambda,\mu\ge 0$，可写出 Lagrangian
+\begin{equation}
+\mathcal{L}(\pi,\lambda,\mu) = -J_r(\pi) + \lambda\bigl(J_c(\pi) - J_c^{\max}\bigr) + \mu\,J_{c_{\mathrm{safe}}}(\pi),
+\label{eq:lagrangian}
+\end{equation}
+\eqref{eq:lagrangian} 是后续在 \eqref{eq:mean-cost-lyap} 下推导 Lyapunov-Actor-Critic 更新的基础：策略对 $\pi$ 做下降、对偶变量对 $(\lambda,\mu)$ 做上升，迭代时强制 $J_c\le J_c^{\max}$ 与 $J_{c_{\mathrm{safe}}}\le 0$ 在期望意义下满足。$\forall\,\bar w\in[0,\bar w^\star]$ 把训练扰动域显式纳入约束，构成第\,4\,章鲁棒边界扩展的形式化前提。
+
+\subsection{实验协议与可复现性约定}
+\label{sec:exp-protocol}
+
+三个阶段的实验虽然关注点不同，但采用同一套可复现原则。首先，训练环境固定为 $200\times200\,\mathrm m^2$ 水域、固定 episode 长度 $T=500$，AUV 初始位置与 IoUT 节点位置由随机种子控制。其次，所有基线算法共享相同的状态归一化、动作解码、奖励函数和碰撞判定，仅改变策略优化器或安全模块；因此表格中的差异可归因于算法机制，而不是环境接口差异。第三，训练与评估严格分离：训练阶段保存 checkpoint，评估阶段关闭探索噪声并在独立 seed 上重复 rollout。第四，对于鲁棒性实验，不只报告单一训练扰动 $\bar w=1$，而是在 $\bar w\in\{0,0.5,1,1.5,2,2.5,3,4\}$ 上扫描，以区分分布内、边界和 OOD 三类工况。第五，通信实验采用二维扫描，把扰动强度 $\bar w$ 与通信距离 $d_{\rm comm}$ 同时改变，从而避免只在某个“碰巧连通”的拓扑上得出过强结论。
+
+为保证实验结论与理论命题逐一对应，本文后续章节均采用“机制--诊断--端到端指标”的报告方式。第\,3\,章在名义场景下检查 $\lambda$ 是否进入内点、Lyapunov Critic 损失是否稳定以及任务吞吐是否提升；第\,4\,章分别检查 EALF 的 $\widehat w_t$、PPC 的误差漏斗和 BLF 的屏障峰值，再报告全模块在 OOD 扫描中的 Pareto 表现；第\,5\,章则先检查 $\lambda_2$ 与通信距离的物理关系，再报告 LAC-Comm 的二维扫描与 CALF 消融。这样的组织方式强调实验服务于理论验证，而不是单纯堆叠最终结果。
+
+\subsection{Lyapunov 稳定性与神经候选函数}
+\label{sec:lyapunov}
+
+第\,\ref{sec:cmdp}\,节给出的 CMDP \eqref{eq:cmdp} 把多 AUV 协同问题写成了一个带约束的策略优化，但目标函数 $J_r$ 与代价 $J_c$ 都只是对未来轨迹的期望和，并未直接给出"在何种条件下闭环系统真的会收敛到目标点"的判据。本节即建立这一判据。
+
+\paragraph{Lyapunov 稳定性的经典定义。}考虑连续时间自治系统
+\begin{equation}
+\dot s(t) = f(s(t)),\qquad s(0) = s_0,\qquad f(s^\star)=0,
+\label{eq:auto-sys}
+\end{equation}
+其中 $s^\star$ 为平衡点。Lyapunov 在 1892 年的博士论文中给出了如下分类\cite{final_ref18}：
+\begin{enumerate}[label=(\roman*),itemsep=0pt,leftmargin=2em]
+\item 平衡点 $s^\star$ 是\textbf{稳定}的，若 $\forall\,\varepsilon>0,\ \exists\,\delta(\varepsilon)>0$，使得 $\|s_0-s^\star\|<\delta\Rightarrow \|s(t)-s^\star\|<\varepsilon,\ \forall t\ge 0$；
+\item $s^\star$ 是\textbf{渐近稳定}的，若它稳定且存在邻域 $\mathcal{N}$ 使 $\forall\,s_0\in\mathcal{N},\ s(t)\to s^\star\ (t\to\infty)$；
+\item $s^\star$ 是\textbf{指数稳定}的，若 $\exists\,M,\eta>0$，使得 $\|s(t)-s^\star\|\le M\|s_0-s^\star\|\,e^{-\eta t}$。
+\end{enumerate}
+上述定义直接刻画轨迹本身，称为 Lyapunov 第一方法（间接法）的判据。但要逐一验证它们，原则上需要解出微分方程 \eqref{eq:auto-sys}，对非线性系统几乎不可行。
+
+\paragraph{Lyapunov 第二方法（直接法）。}为绕开求解微分方程，Lyapunov 提出借助一个标量函数 $V:\mathcal{S}\to\mathbb{R}_{\ge 0}$ 来间接判定稳定性：若存在邻域 $\mathcal{N}\ni s^\star$ 与连续可微的 $V$ 满足
+\begin{equation}
+V(s^\star)=0,\quad V(s)>0\ (\forall s\in\mathcal{N}\setminus\{s^\star\}),\quad
+\dot V(s) = \nabla V(s)^{\!\top} f(s) \le 0,
+\label{eq:lyap-intuition}
+\end{equation}
+则 $s^\star$ 稳定；若 $\dot V(s)<0$（除 $s^\star$ 外），则进一步渐近稳定\cite{final_ref18}。\eqref{eq:lyap-intuition} 的几何含义是：$V$ 的水平集 $\{s:V(s)=c\}$ 是把 $s^\star$ 包在内部的嵌套闭曲面，$\dot V\le 0$ 保证轨迹只能由外向内穿越水平集，因而无法逃离平衡点的邻域。这一"等高面单向穿越"的图像构成了后续所有变体的共同骨架。
+
+\paragraph{离散时间形式。}本文场景是按采样步推进的离散动力学 $s_{t+1}=f(s_t)$，把 \eqref{eq:lyap-intuition} 中的 $\dot V$ 替换为前向差分 $V(s_{t+1})-V(s_t)$，并用类 $\mathcal{K}_\infty$ 比较函数 $\underline\alpha,\bar\alpha,\alpha_3$ 把"正定"与"严格下降"分别量化，得到
+\begin{equation}
+\underline\alpha(\|s-s^\star\|)\le V(s)\le \bar\alpha(\|s-s^\star\|),\qquad
+V(f(s))-V(s)\le -\alpha_3(\|s-s^\star\|),
+\label{eq:classical-lyap}
+\end{equation}
+其中第一式（夹逼条件）保证 $V$ 随距离同阶变化，第二式（下降条件）保证 $V$ 沿轨迹严格递减。两式合起来即可推出 $\|s_t-s^\star\|\to 0$\cite{final_ref18}。\eqref{eq:classical-lyap} 在传统模型驱动控制中被广泛用于编队跟踪与抗扰收敛证明，但其困难也由此暴露：对高度非线性、带随机扰动的 AUV 闭环动力学，人工写出合适的 $V$ 通常并不可行。
+
+\paragraph{随机闭环下的均值代价稳定性。}进入 CMDP \eqref{eq:cmdp} 后，状态转移由 $s_{t+1}\sim P(\cdot\mid s_t,a_t)$、$a_t\sim\pi(\cdot\mid s_t)$ 两层随机性共同诱导，对任意 $V$ 都有可能存在概率为零的"坏样本"使 $V(s_{t+1})>V(s_t)$，因此 \eqref{eq:classical-lyap} 中"逐样本下降"的写法在随机闭环下既不可验证、也并非真正必要——只要轨迹在平均意义下持续向平衡点收缩，整个分布就会聚集到目标邻域。把这一观察形式化，便得到将 $V(f(s))-V(s)$ 替换为条件期望 $\mathbb{E}[V(s_{t+1})\mid s_t,a_t]-V(s_t)$ 的自然推广。
+
+进一步地，由于在 RL 训练中我们关心的并不是任意标量函数的下降，而是代价 $c$ 沿轨迹的累积，Han 等\cite{final_ref14}把下降幅度直接挂到 $c$ 上（与 Chow 等\cite{final_ref31} 在安全 RL 中给出的 Lyapunov 投影构造同源）：若存在 $V$ 满足夹逼条件并使
+\begin{equation}
+\mathbb{E}_{s_{t+1}\sim P,\,a_t\sim\pi}\!\bigl[V(s_{t+1})\bigr] - V(s_t) \le -\alpha_3\,c(s_t,a_t),
+\label{eq:mean-cost-lyap}
+\end{equation}
+则称 $\pi$ 在均值代价意义下使闭环系统稳定。\eqref{eq:mean-cost-lyap} 相对于 \eqref{eq:classical-lyap} 有三点意义：(i) 把"轨迹收敛"改写为一步条件期望的下降，可由经验回放上的样本均值无偏估计；(ii) 下降速率与代价 $c$ 直接挂钩，从而\eqref{eq:cmdp} 中的约束 $J_c\le J_c^{\max}$ 可由 $V$ 的有界性反推；(iii) 不再要求 $V$ 关于 $\|s-s^\star\|$ 严格正定，留下了用神经网络拟合 $V$ 的空间。
+
+\paragraph{神经候选 Lyapunov 函数。}\eqref{eq:mean-cost-lyap} 把构造 $V$ 的难题留了下来：人工写出在多 AUV、海流扰动、水声拓扑共同作用下仍能验证夹逼条件与下降条件的 $V$，难度并不亚于直接求解原系统。Han 等\cite{final_ref14}给出了一个"自洽"构造——既然 \eqref{eq:mean-cost-lyap} 的右端是代价 $c$，那么干脆把 $V$ 取成 $c$ 沿当前策略 $\pi$ 的折扣累积本身：
+\begin{equation}
+L^\pi(s) \triangleq \mathbb{E}_{\pi,P}\!\Bigl[\textstyle\sum_{t=0}^{\infty}\gamma^t\,c(s_t,a_t)\,\Bigm|\,s_0=s\Bigr].
+\label{eq:lyap-candidate}
+\end{equation}
+将 $t=0$ 项与 $t\ge 1$ 项分离并对未来轨迹做期望嵌套，可推得 Bellman 方程
+\begin{equation}
+L^\pi(s) = \mathbb{E}_{a\sim\pi(\cdot\mid s)}\!\Bigl[c(s,a) + \gamma\,\mathbb{E}_{s'\sim P(\cdot\mid s,a)}\,L^\pi(s')\Bigr].
+\label{eq:lyap-bellman}
+\end{equation}
+这一选择有三方面的好处：其一，$L^\pi$ 满足贝尔曼算子的不动点关系，可由神经网络 $L_\phi(s)$ 通过 TD 残差
+\begin{equation}
+\delta_\phi(s,a,s') = c(s,a) + \gamma L_\phi(s') - L_\phi(s),\qquad
+\mathcal{J}_L(\phi) = \tfrac{1}{2}\mathbb{E}\bigl[\delta_\phi^2\bigr]
+\label{eq:td-loss}
+\end{equation}
+端到端拟合，与 actor--critic 训练循环天然兼容；其二，由于 $c\ge 0$，迭代 \eqref{eq:lyap-bellman} 自动给出 $L^\pi(s)\ge 0$ 且 $L^\pi(s)=0\Leftrightarrow $ 沿轨迹 $c\equiv 0$，正定性自动满足，省去了人工设计正定二次型的步骤；其三，把 \eqref{eq:lyap-bellman} 代入 \eqref{eq:mean-cost-lyap}，下降条件变成 当前策略下 $L^\pi$ 的一步期望减少量，正好可以由策略改进直接驱动，从而把 Lyapunov 分析与策略梯度合并到同一闭环。
+
+\paragraph{采样级 Lyapunov 下降条件。}对 \eqref{eq:lyap-bellman} 两边同时减去 $L^\pi(s)$，可得到一步差分的精确表达
+\begin{equation}
+\mathbb{E}_{a\sim\pi}\!\bigl[\mathbb{E}_{s'\sim P}L^\pi(s') - L^\pi(s)\bigr] = -\frac{1-\gamma}{\gamma}\,\bigl(L^\pi(s)-\mathbb{E}_{a\sim\pi}c(s,a)\bigr) - \mathbb{E}_{a\sim\pi}c(s,a).
+\label{eq:lyap-onestep}
+\end{equation}
+因此只要存在 $\alpha_3 \in (0,1]$ 使逐样本约束
+\begin{equation}
+\Delta L^\pi(s,a) \triangleq \mathbb{E}_{s'\sim P}\bigl[L^\pi(s')\bigr] - L^\pi(s) + \alpha_3\,c(s,a) \le 0
+\label{eq:lyap-decay}
+\end{equation}
+成立，则取期望即得 \eqref{eq:mean-cost-lyap}，从而 $L^\pi$ 的折扣占据期望以 $\alpha_3$ 决定的速率收缩；在折扣占据测度 \eqref{eq:occupancy} 下进一步累加可得
+\begin{equation}
+J_c(\pi) \le \frac{1-\gamma}{\alpha_3}\,\mathbb{E}_{s\sim\rho_0}\!\bigl[L^\pi(s)\bigr],
+\label{eq:lyap-jc-bound}
+\end{equation}
+即跟踪代价被 Lyapunov 候选在初态分布上的期望线性界控制。\eqref{eq:lyap-decay} 即第\,3\,章 LAC 算法在策略改进中需要逐样本满足的核心约束；当扰动旋钮 $\bar w > 0$ 时 \eqref{eq:lyap-decay} 因目标偏差而失效，正是第\,4\,章 LAC[EPB] 通过环境自适应放大 $\alpha_3$ 来挽回的结构化原因。
+
+\paragraph{稳定性约束 Actor--Critic 更新。}在实际训练中，\eqref{eq:lyap-decay} 不能对全状态空间逐点验证，只能在折扣占据测度诱导的经验样本上近似满足。因此把它写成带乘子的策略改进问题：
+\begin{equation}
+\min_{\pi}\; \mathbb E_{s\sim d^{\pi_{\rm old}},a\sim\pi}\bigl[-Q^{\pi_{\rm old}}(s,a)+\alpha_{\rm ent}\log\pi(a|s)\bigr]
+\quad \text{s.t.}\quad
+\mathbb E\Delta L(s,a)\le0.
+\label{eq:stable-ac-primal}
+\end{equation}
+其拉格朗日函数为
+\begin{equation}
+\mathcal J_\pi(\theta,\lambda)=\mathbb E\left[\alpha_{\rm ent}\log\pi_\theta(a|s)-Q_\omega(s,a)+\lambda\Delta L_\phi(s,a)\right],\quad \lambda\ge0,
+\label{eq:stable-ac-lag}
+\end{equation}
+乘子按约束违反方向上升：
+\begin{equation}
+\lambda_{n+1}=\Pi_{[0,\lambda_{\max}]}
+\left(\lambda_n+\eta_\lambda\widehat{\mathbb E}_{\mathcal B}\Delta L_\phi(s,a)\right),
+\label{eq:stable-ac-lambda}
+\end{equation}
+其中 $\mathcal B$ 为 mini-batch。若用 $u=\log\lambda$ 参数化，则 $\lambda=e^u$ 自动为正，更新变为 $u_{n+1}=u_n+\eta_\lambda\widehat{\mathbb E}\Delta L$，这也是后续算法采用的形式。式\,\eqref{eq:stable-ac-lag}\,有一个重要解释：当 $\Delta L>0$ 时，动作使 Lyapunov 候选上升，Actor 损失被乘子放大；当 $\Delta L<0$ 时，安全下降条件满足，Actor 可以更多地追求任务 $Q$ 值。因此稳定性约束并不是额外奖励，而是策略梯度中的可行性校正项。
+
+\begin{assumption}[代价正定性]
+\label{asm:pos}
+存在平衡点 $s^*$ 以及类 $\mathcal K_\infty$ 函数 $\underline\alpha,\bar\alpha$，使得对所有可达状态有
+\begin{equation}
+\underline\alpha(\|s-s^*\|)\le L^\pi(s)\le\bar\alpha(\|s-s^*\|),\qquad
+c_\pi(s)\triangleq\mathbb E_{a\sim\pi(\cdot|s)}c(s,a)\ge \underline c(\|s-s^*\|),
+\label{eq:pos-def}
+\end{equation}
+其中 $\underline c$ 也是类 $\mathcal K_\infty$ 函数。若存在常数 $\kappa_c>0$ 使 $c_\pi(s)\ge \kappa_c L^\pi(s)$，则称代价与 Lyapunov 候选满足线性比较条件。
+\end{assumption}
+
+\begin{theorem}[稳定性约束策略的均方指数稳定性]
+\label{thm:ral-stab-local}
+设假设\,\ref{asm:pos}\,成立，且某策略 $\pi$ 对所有可达状态满足采样级下降条件
+\begin{equation}
+\mathbb E\bigl[L^\pi(s_{t+1})\mid s_t=s\bigr]-L^\pi(s)+\alpha_3 c_\pi(s)
+\le 0,
+\label{eq:stable-ac-decay}
+\end{equation}
+其中 $\alpha_3>0$。若进一步有 $c_\pi(s)\ge\kappa_cL^\pi(s)$，则闭环系统满足
+\begin{equation}
+\mathbb E L^\pi(s_t)\le(1-\alpha_3\kappa_c)^tL^\pi(s_0),
+\label{eq:lyap-exp-L}
+\end{equation}
+并且当 $\underline\alpha(r)=k_1r^2$、$\bar\alpha(r)=k_2r^2$ 时，
+\begin{equation}
+\mathbb E\|s_t-s^*\|^2\le \frac{k_2}{k_1}(1-\alpha_3\kappa_c)^t\|s_0-s^*\|^2.
+\label{eq:lyap-exp-x}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+令 $V_t=L^\pi(s_t)$。由\,\eqref{eq:stable-ac-decay}\,对 $s_t$ 条件化，有
+\begin{equation}
+\mathbb E[V_{t+1}\mid s_t]\le V_t-\alpha_3 c_\pi(s_t).
+\label{eq:proof-step1}
+\end{equation}
+利用线性比较条件 $c_\pi(s_t)\ge\kappa_cV_t$，得到
+\begin{equation}
+\mathbb E[V_{t+1}\mid s_t]\le(1-\alpha_3\kappa_c)V_t.
+\label{eq:proof-step2}
+\end{equation}
+两边对 $s_t$ 的分布取全期望，利用全期望公式，
+\begin{equation}
+\mathbb E V_{t+1}=\mathbb E\bigl[\mathbb E[V_{t+1}\mid s_t]\bigr]
+\le(1-\alpha_3\kappa_c)\mathbb EV_t.
+\label{eq:proof-step3}
+\end{equation}
+递推可得\,\eqref{eq:lyap-exp-L}。若 $L^\pi$ 满足二次夹逼，则
+\begin{equation}
+k_1\mathbb E\|s_t-s^*\|^2\le \mathbb E L^\pi(s_t)
+\le (1-\alpha_3\kappa_c)^tL^\pi(s_0)
+\le k_2(1-\alpha_3\kappa_c)^t\|s_0-s^*\|^2,
+\end{equation}
+整理即得\,\eqref{eq:lyap-exp-x}。这说明采样级 Lyapunov 约束一旦在固定平衡点邻域内成立，便能推出均方意义下的指数收敛。\qed
+\end{proof}
+
+\begin{remark}[本节定理在全文中的位置]
+定理\,\ref{thm:ral-stab-local}\,给出的是稳定性约束 Actor--Critic 的标准充分条件，其关键前提是存在固定平衡点 $s^*$ 与正定代价。第\,3\,章并不重新证明这一基础结论，而是分析多目标采集任务为什么破坏该前提，并在分段任务上恢复类似的下降结构。
+\end{remark}
+
+\paragraph{障碍 Lyapunov 函数（BLF）。}\eqref{eq:lyap-decay} 仅保证均值意义下的收敛，并不能阻止单条轨迹瞬时违反 \eqref{eq:costs} 中的硬距离约束。要把硬约束逐轨迹地嵌入 Lyapunov 框架，需要回到\eqref{eq:lyap-intuition} 的"等高面单向穿越"图像：若能找到一个标量函数，使得它在受约束区域 $\mathcal{D}=\{s:h(s)>0\}$ 内有限、在边界 $\partial\mathcal{D}$ 上发散，则只要其值沿轨迹始终保持有界，状态就不可能越过 $\partial\mathcal{D}$。
+
+这一思想最先在控制 Lyapunov 函数（CLF）与控制障碍函数（CBF）两条分支中分别成熟：CLF 沿用 Lyapunov 的正定—下降条件以保收敛\cite{final_ref18}；CBF 则要求 $h(s)$ 沿系统的不变性条件 $\dot h \ge -\alpha(h)$，从而保安全\cite{review_ref28}。两者的耦合存在固有矛盾：CBF 仅在边界附近发挥约束作用，对收敛速率毫无承诺；CLF 也无法阻止瞬时越界。Tee 等\cite{final_ref25}提出的障碍 Lyapunov 函数（Barrier Lyapunov Function, BLF）将两者合并：用一个在内部正定、在边界发散的 $V$ 同时承担"能量函数"与"障碍函数"两种角色，从而把收敛与安全统一在同一个 Lyapunov 不等式里。
+
+构造 BLF 时，"在边界发散"是核心要求；常用候选有倒数型 $1/(k_b^2-e^2)$、对数型 $\tfrac{1}{2}\log\tfrac{k_b^2}{k_b^2-e^2}$ 与正切型 $\tan(\pi e^2/(2k_b^2))$ 等。对数型在工程上最为常用，原因有三：(i) 它在 $|e|\ll k_b$ 时退化为 $\tfrac{1}{2}\,e^2/k_b^2 + O(e^4)$，与经典二次型 Lyapunov 函数兼容，便于和 \eqref{eq:lyap-decay} 复合；(ii) 它的导数 $\partial B/\partial e = e/(k_b^2-e^2)$ 仅在 $|e|\to k_b$ 时奇异，不会像倒数型那样在原点附近就出现数值病态；(iii) 它对 $e$ 是偶函数，便于给出对称约束的统一形式。综合考虑，本文采用对数型 BLF\cite{final_ref25}：设约束误差 $e\in(-k_b,k_b)$，定义
+\begin{equation}
+B(e) = \tfrac{1}{2}\log\frac{k_b^{2}}{k_b^{2} - e^{2}}.
+\label{eq:blf}
+\end{equation}
+对 \eqref{eq:blf} 求导得
+\begin{equation}
+\frac{\partial B}{\partial e} = \frac{e}{k_b^{2}-e^{2}},\qquad
+\dot B = \frac{e\,\dot e}{k_b^{2}-e^{2}},
+\label{eq:blf-deriv}
+\end{equation}
+显见 $B(0)=0$、$B$ 关于 $e$ 正定，且 $|e|\to k_b$ 时 $B(e)\to\infty$。这使得只要 $V(s) = V_0(s) + B(e(s))$ 沿轨迹保持有界，就必然有 $|e|<k_b$ 恒成立\cite{final_ref25}。在本文场景中将 $e$ 取为 $d_0 - d_{i,j}$（防碰撞）或 $|q_i^\zeta| - X_{\max}$（边界）等距离余量，将 $B(e)$ 加入代价 $c$ 即可让 \eqref{eq:lyap-candidate} 在编码跟踪误差的同时强制硬安全。该机制是第\,4\,章 LAC[EPB] 处理 OOD 安全约束的关键。
+
+\paragraph{预设性能控制（PPC）。}BLF 只规定了终态约束 $|e|<k_b$，但工程上往往还需要约束误差 $e_i = \boldsymbol{q}_i - \boldsymbol{p}_i^{\mathrm{tar}}$ 的瞬态收敛速率。为此引入预设性能函数\cite{final_ref26}
+\begin{equation}
+\rho(t) = (\rho_0-\rho_\infty)\,e^{-k\,t} + \rho_\infty,\qquad \rho_0>\rho_\infty>0,\ k>0,
+\label{eq:ppc}
+\end{equation}
+要求逐时刻满足
+\begin{equation}
+|e_i(t)| < \rho(t),\qquad \forall\,t\ge 0.
+\label{eq:ppc-funnel}
+\end{equation}
+\eqref{eq:ppc-funnel} 给出指数收紧的“收敛漏斗”：初值容差 $\rho_0$、稳态容差 $\rho_\infty$、衰减率 $k$ 均为先验指定的瞬态指标。为把约束 \eqref{eq:ppc-funnel} 写成无约束形式，定义归一化误差 $\xi_i = e_i/\rho(t)\in(-1,1)$，并施加同构变换
+\begin{equation}
+z_i = \tfrac{1}{2}\log\frac{1+\xi_i}{1-\xi_i} = \mathrm{atanh}(\xi_i),
+\label{eq:ppc-trans}
+\end{equation}
+则 $z_i\in\mathbb{R}$ 且 $|\xi_i|\to 1\Leftrightarrow z_i\to\pm\infty$。因此 \eqref{eq:ppc-funnel} 等价于 $z_i$ 有界。对 \eqref{eq:ppc-trans} 关于时间求导得
+\begin{equation}
+\dot z_i = \frac{1}{1-\xi_i^{2}}\,\dot\xi_i,\qquad
+\dot\xi_i = \frac{\dot e_i\,\rho(t) - e_i\,\dot\rho(t)}{\rho^{2}(t)},
+\label{eq:ppc-zdot}
+\end{equation}
+故对 $z_i$ 设计 Lyapunov 候选 $V_z = \tfrac{1}{2}z_i^{2}$ 并保证 $\dot V_z\le -\alpha_3 z_i^{2}$，即可推回 \eqref{eq:ppc-funnel} 全程成立。\eqref{eq:ppc-trans}--\eqref{eq:ppc-zdot} 与 \eqref{eq:lyap-decay} 可直接复合，构成第\,4\,章 LAC[EPB] 在 OOD 工况下兼顾稳态与瞬态性能的统一手柄。
+
+综上，\eqref{eq:lyap-decay}--\eqref{eq:ppc-zdot} 提供了从“数据驱动 Lyapunov 收敛”到“硬约束—瞬态性能”的完整工具集，构成本文后续三章算法设计的共同理论底座。
+
+\subsection{本章小结}
+\label{sec:ch2-summary}
+
+本章建立了贯穿全文的统一建模与理论框架。\ref{sec:auv-model}--\ref{sec:env-model} 节给出水平面 3-DOF AUV 运动学方程 \eqref{eq:auv-disc} 与 Lamb--Oseen 涡叠加扰动 \eqref{eq:env-vel}，并通过单一旋钮 $\bar w$ 同时刻画执行器、观测与环境三通道扰动，使训练分布与 OOD 评估分布之间的差距具备可量化形式；\ref{sec:comm-model} 节用 Thorp 衰减式 \eqref{eq:thorp} 与时变 Laplacian \eqref{eq:laplacian} 把水声协同的物理特性翻译为图代数连通度 $\lambda_2$ 这一标量指标；\ref{sec:cmdp} 节将多 AUV 协同问题嵌入 CMDP \eqref{eq:cmdp}，把跟踪性能、能耗与硬安全约束统一到带约束的策略优化中；\ref{sec:lyapunov} 节进一步给出 RAL 风格的采样级 Lyapunov 下降条件 \eqref{eq:lyap-decay}、BLF \eqref{eq:blf} 与 PPC \eqref{eq:ppc}，作为在 CMDP 中嵌入稳定性保障的工具集。
+
+这一框架将三类相互正交的不确定性显式分离：（i）单体抗扰与防碰撞的内部稳定性，由第\,3\,章 LAC 通过 \eqref{eq:lyap-decay} 在分布内闭合；（ii）环境扰动幅度跨越训练分布带来的鲁棒边界扩展问题，由第\,4\,章 LAC[EPB] 利用 BLF/PPC 与环境自适应的 $\alpha_3$ 在 $\bar w \in (0,\bar w^\star]$ 上闭合；（iii）水声拓扑撕裂带来的协同失稳，由第\,5\,章 CALF 通过 $\lambda_2$ 相关的协同 Lyapunov 项闭合。三条主线在符号、约束与目标层面均指向本章给出的同一组方程，从而保证后续章节在算法设计与理论证明上的一致性。
+
+\newpage

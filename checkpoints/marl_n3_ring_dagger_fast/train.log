@@ -1,0 +1,23 @@
+[init] resume=checkpoints/marl_n3_ring_bc_resume/best.pth base_best=0.45 low=low_near/v5_direct_thrust/checkpoints/best.pth
+[env] progress=0.200 batch_steps=384 behavior_guide_ratio=0.35
+[upd 0001] loss=0.04144 roll_sr=1.00
+[upd 0002] loss=0.10181 roll_sr=0.50
+[upd 0003] loss=0.06567 roll_sr=1.00
+[upd 0004] loss=0.21984 roll_sr=0.00
+[upd 0005] loss=0.18229 roll_sr=0.00 ev_sr=0.10 ev_len=284.8 ring=0.75 angle=3.16
+[upd 0006] loss=0.03841 roll_sr=1.00
+[upd 0007] loss=0.14470 roll_sr=1.00
+[upd 0008] loss=0.15761 roll_sr=0.00
+[upd 0009] loss=0.15491 roll_sr=1.00
+[upd 0010] loss=0.10204 roll_sr=0.00 ev_sr=0.05 ev_len=292.6 ring=1.35 angle=3.39
+[upd 0011] loss=0.05377 roll_sr=1.00
+[upd 0012] loss=0.12303 roll_sr=1.00
+[upd 0013] loss=0.12164 roll_sr=1.00
+[upd 0014] loss=0.17128 roll_sr=0.00
+[upd 0015] loss=0.01901 roll_sr=0.00 ev_sr=0.10 ev_len=277.8 ring=1.15 angle=3.67
+[upd 0016] loss=0.05069 roll_sr=0.00
+[upd 0017] loss=0.05855 roll_sr=0.00
+[upd 0018] loss=0.06076 roll_sr=1.00
+[upd 0019] loss=0.03966 roll_sr=1.00
+[upd 0020] loss=0.05200 roll_sr=1.00 ev_sr=0.05 ev_len=299.9 ring=0.45 angle=4.41
+DONE best_eval_sr=0.45

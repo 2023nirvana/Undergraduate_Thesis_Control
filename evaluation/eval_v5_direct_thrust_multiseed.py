@@ -14,6 +14,7 @@ v5 直接推力底层 多种子评估
 import os, sys, argparse
 import numpy as np
 import torch
+import json
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
@@ -127,6 +128,16 @@ def main():
     parser.add_argument("--init-velocity-range", type=float, default=1.0)
     parser.add_argument("--thrust-scale", type=float, default=40.0)
     parser.add_argument("--reward-heading-terminal", type=float, default=0.5)
+    parser.add_argument("--current-enabled", type=lambda x: bool(int(x)), default=None)
+    parser.add_argument("--current-type", type=str, default=None,
+                        choices=[None, "constant", "variable", "tidal", "spatial"])
+    parser.add_argument("--current-speed-min", type=float, default=0.0)
+    parser.add_argument("--current-speed-max", type=float, default=0.0)
+    parser.add_argument("--current-fixed-direction", action="store_true")
+    parser.add_argument("--current-angle", type=float, default=0.0)
+    parser.add_argument("--current-variation-amplitude", type=float, default=None)
+    parser.add_argument("--current-variation-frequency", type=float, default=None)
+    parser.add_argument("--output", type=str, default=None)
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -140,6 +151,14 @@ def main():
         init_velocity_range=args.init_velocity_range,
         thrust_scale=args.thrust_scale,
         reward_heading_terminal=args.reward_heading_terminal,
+        current_enabled=args.current_enabled,
+        current_type=args.current_type,
+        current_speed_min=args.current_speed_min,
+        current_speed_max=args.current_speed_max,
+        current_random_direction=not args.current_fixed_direction,
+        current_angle=args.current_angle,
+        current_variation_amplitude=args.current_variation_amplitude,
+        current_variation_frequency=args.current_variation_frequency,
     )
 
     print(f"\n{'='*60}")
@@ -174,6 +193,22 @@ def main():
     print(f" Mean ± Std: {mean_rate*100:.1f}% ± {std_rate*100:.1f}%")
     print(f" Min: {min(rates)*100:.1f}%  Max: {max(rates)*100:.1f}%")
     print(f"{'='*60}")
+
+    if args.output:
+        out_path = args.output
+        if not os.path.isabs(out_path):
+            out_path = os.path.join(PROJECT_ROOT, out_path)
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        payload = {
+            "args": vars(args),
+            "overall_success_rate": overall_rate,
+            "mean_seed_success_rate": mean_rate,
+            "std_seed_success_rate": std_rate,
+            "results": all_results,
+        }
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        print(f"Saved: {out_path}")
 
 
 if __name__ == "__main__":

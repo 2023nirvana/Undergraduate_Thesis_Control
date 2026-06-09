@@ -1,0 +1,349 @@
+{
+  "args": {
+    "episodes": 50,
+    "device": "cuda",
+    "ckpts": [
+      "v5_bppo_A",
+      "v5_bppo_B",
+      "v5_iql_A",
+      "v5_iql_B",
+      "v5_td3bc_A",
+      "v5_td3bc_B"
+    ],
+    "ckpt_tag": "best",
+    "terrains": [
+      "default",
+      "open",
+      "corridor",
+      "random",
+      "maze"
+    ],
+    "low_level_ckpt": "low_near/v5_direct_thrust/checkpoints/best.pth",
+    "world_size": 30.0,
+    "catch_radius": 1.0,
+    "subgoal_range": 0.7,
+    "low_steps": 50,
+    "max_steps": 6000,
+    "evader_mode": "medium",
+    "v_max_pursuer": 0.65,
+    "a_max_pursuer": 0.5,
+    "v_max_evader": 0.85,
+    "a_max_evader": 0.25,
+    "seed": 42,
+    "output": "evaluation/v5_terrain_results_50ep.json"
+  },
+  "results": {
+    "v5_bppo_A": {
+      "default": {
+        "mean_reward": 236.59435126104566,
+        "std_reward": 54.649767071100335,
+        "success_rate": 0.96,
+        "mean_steps": 35.54,
+        "mean_cap_steps": 32.020833333333336,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.08,
+        "n_episodes": 50
+      },
+      "open": {
+        "mean_reward": 250.74668454422385,
+        "std_reward": 27.082608068262395,
+        "success_rate": 0.48,
+        "mean_steps": 72.0,
+        "mean_cap_steps": 20.0,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "corridor": {
+        "mean_reward": 141.4314547632766,
+        "std_reward": 145.98224963867298,
+        "success_rate": 0.7,
+        "mean_steps": 59.3,
+        "mean_cap_steps": 33.285714285714285,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.32,
+        "n_episodes": 50
+      },
+      "random": {
+        "mean_reward": 260.7061435205598,
+        "std_reward": 50.70576788314157,
+        "success_rate": 0.98,
+        "mean_steps": 43.94,
+        "mean_cap_steps": 42.38775510204081,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      },
+      "maze": {
+        "mean_reward": 235.0305669046826,
+        "std_reward": 45.94763605793714,
+        "success_rate": 0.96,
+        "mean_steps": 36.66,
+        "mean_cap_steps": 33.1875,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.02,
+        "n_episodes": 50
+      }
+    },
+    "v5_bppo_B": {
+      "default": {
+        "mean_reward": 230.05813250583927,
+        "std_reward": 67.23858504335304,
+        "success_rate": 0.94,
+        "mean_steps": 35.54,
+        "mean_cap_steps": 30.148936170212767,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "open": {
+        "mean_reward": 247.1504214530826,
+        "std_reward": 22.565014063360426,
+        "success_rate": 0.5,
+        "mean_steps": 70.82,
+        "mean_cap_steps": 21.64,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "corridor": {
+        "mean_reward": 148.0242505512895,
+        "std_reward": 142.6891607518977,
+        "success_rate": 0.72,
+        "mean_steps": 58.66,
+        "mean_cap_steps": 34.80555555555556,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.3,
+        "n_episodes": 50
+      },
+      "random": {
+        "mean_reward": 264.0777268649647,
+        "std_reward": 39.30788573534031,
+        "success_rate": 0.98,
+        "mean_steps": 41.64,
+        "mean_cap_steps": 40.04081632653061,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.02,
+        "n_episodes": 50
+      },
+      "maze": {
+        "mean_reward": 237.8033908656185,
+        "std_reward": 40.548552788147646,
+        "success_rate": 0.98,
+        "mean_steps": 38.62,
+        "mean_cap_steps": 36.95918367346939,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.06,
+        "n_episodes": 50
+      }
+    },
+    "v5_iql_A": {
+      "default": {
+        "mean_reward": 238.96551169922424,
+        "std_reward": 57.4581838318686,
+        "success_rate": 0.96,
+        "mean_steps": 35.74,
+        "mean_cap_steps": 32.229166666666664,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      },
+      "open": {
+        "mean_reward": 250.3645056703911,
+        "std_reward": 23.847619999759868,
+        "success_rate": 0.5,
+        "mean_steps": 70.86,
+        "mean_cap_steps": 21.72,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "corridor": {
+        "mean_reward": 138.76354958777642,
+        "std_reward": 145.68393283863142,
+        "success_rate": 0.68,
+        "mean_steps": 59.72,
+        "mean_cap_steps": 31.352941176470587,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.36,
+        "n_episodes": 50
+      },
+      "random": {
+        "mean_reward": 264.8962346946196,
+        "std_reward": 47.805459396729994,
+        "success_rate": 0.96,
+        "mean_steps": 45.84,
+        "mean_cap_steps": 42.75,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "maze": {
+        "mean_reward": 229.25998873398765,
+        "std_reward": 53.176095073837324,
+        "success_rate": 0.96,
+        "mean_steps": 33.5,
+        "mean_cap_steps": 29.895833333333332,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      }
+    },
+    "v5_iql_B": {
+      "default": {
+        "mean_reward": 240.6916480847084,
+        "std_reward": 52.83533144101284,
+        "success_rate": 0.94,
+        "mean_steps": 35.68,
+        "mean_cap_steps": 30.29787234042553,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "open": {
+        "mean_reward": 239.4314845455803,
+        "std_reward": 23.21330733203459,
+        "success_rate": 0.46,
+        "mean_steps": 74.3,
+        "mean_cap_steps": 20.652173913043477,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "corridor": {
+        "mean_reward": 146.634587944095,
+        "std_reward": 143.52594560071782,
+        "success_rate": 0.72,
+        "mean_steps": 56.56,
+        "mean_cap_steps": 31.88888888888889,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.3,
+        "n_episodes": 50
+      },
+      "random": {
+        "mean_reward": 260.55858811037103,
+        "std_reward": 43.65375826862725,
+        "success_rate": 0.96,
+        "mean_steps": 44.22,
+        "mean_cap_steps": 41.0625,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.02,
+        "n_episodes": 50
+      },
+      "maze": {
+        "mean_reward": 235.34192647654965,
+        "std_reward": 64.58695285265244,
+        "success_rate": 0.98,
+        "mean_steps": 37.86,
+        "mean_cap_steps": 36.183673469387756,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      }
+    },
+    "v5_td3bc_A": {
+      "default": {
+        "mean_reward": 263.9947227348677,
+        "std_reward": 46.249125701878945,
+        "success_rate": 0.92,
+        "mean_steps": 43.68,
+        "mean_cap_steps": 37.04347826086956,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.02,
+        "n_episodes": 50
+      },
+      "open": {
+        "mean_reward": 266.7556864485317,
+        "std_reward": 33.5800593900586,
+        "success_rate": 0.56,
+        "mean_steps": 67.3,
+        "mean_cap_steps": 25.892857142857142,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "corridor": {
+        "mean_reward": 173.95744589592945,
+        "std_reward": 141.46661557836092,
+        "success_rate": 0.66,
+        "mean_steps": 66.54,
+        "mean_cap_steps": 39.0,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.24,
+        "n_episodes": 50
+      },
+      "random": {
+        "mean_reward": 265.885384775319,
+        "std_reward": 36.6942005042004,
+        "success_rate": 0.98,
+        "mean_steps": 39.34,
+        "mean_cap_steps": 37.69387755102041,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.02,
+        "n_episodes": 50
+      },
+      "maze": {
+        "mean_reward": 254.08402471324544,
+        "std_reward": 31.553747614318564,
+        "success_rate": 0.98,
+        "mean_steps": 43.34,
+        "mean_cap_steps": 41.775510204081634,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      }
+    },
+    "v5_td3bc_B": {
+      "default": {
+        "mean_reward": 261.0699921075957,
+        "std_reward": 42.165123106756766,
+        "success_rate": 0.96,
+        "mean_steps": 37.42,
+        "mean_cap_steps": 33.979166666666664,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      },
+      "open": {
+        "mean_reward": 260.6887129516035,
+        "std_reward": 27.267450691309637,
+        "success_rate": 0.54,
+        "mean_steps": 67.34,
+        "mean_cap_steps": 22.48148148148148,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.0,
+        "n_episodes": 50
+      },
+      "corridor": {
+        "mean_reward": 170.97811585356536,
+        "std_reward": 147.69782311090708,
+        "success_rate": 0.72,
+        "mean_steps": 61.06,
+        "mean_cap_steps": 38.138888888888886,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.22,
+        "n_episodes": 50
+      },
+      "random": {
+        "mean_reward": 268.1209530093551,
+        "std_reward": 39.803981590861184,
+        "success_rate": 1.0,
+        "mean_steps": 38.98,
+        "mean_cap_steps": 38.98,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.04,
+        "n_episodes": 50
+      },
+      "maze": {
+        "mean_reward": 247.71402489984703,
+        "std_reward": 31.67400983075592,
+        "success_rate": 0.98,
+        "mean_steps": 44.5,
+        "mean_cap_steps": 42.95918367346939,
+        "out_of_bounds_rate": 0.0,
+        "collision_rate": 0.02,
+        "n_episodes": 50
+      }
+    }
+  }
+}
